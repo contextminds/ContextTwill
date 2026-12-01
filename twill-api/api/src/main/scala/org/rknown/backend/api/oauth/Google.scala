@@ -3,7 +3,6 @@ package org.rknown.backend.api.oauth
 import org.apache.pekko.actor.ActorSystem
 import org.apache.pekko.http.scaladsl.Http
 import org.apache.pekko.http.scaladsl.marshallers.sprayjson.SprayJsonSupport._
-import org.apache.pekko.http.scaladsl.model.headers.{Authorization, OAuth2BearerToken}
 import org.apache.pekko.http.scaladsl.model.{HttpMethods, HttpRequest, Uri}
 import org.apache.pekko.http.scaladsl.unmarshalling.Unmarshal
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier
@@ -33,43 +32,67 @@ object Google extends ToUntyped {
     }
   }
 
-  private val verifier = {
-    val clientId = Conf[String]("cm.google.client-id").value
-    if (clientId.isEmpty) {
-      None
-    } else {
-      val transport = GoogleNetHttpTransport.newTrustedTransport
-      val jsonFactory = GsonFactory.getDefaultInstance
-      Some(new GoogleIdTokenVerifier.Builder(transport, jsonFactory).setAudience(Collections.singletonList(clientId)).build)
-    }
+  /**
+   * OAuth client ID of this deployment's own Google sign-in (`cm.google.client-id`).
+   * Google login is disabled while it is empty, which is the default: Google tokens then
+   * neither log in nor create accounts, and no token is sent to Google.
+   */
+  private val clientId: Option[String] = Conf[String]("cm.google.client-id").toOption.map(_.trim).filter(_.nonEmpty)
+
+  private val verifier = clientId.map { id =>
+    val transport = GoogleNetHttpTransport.newTrustedTransport
+    val jsonFactory = GsonFactory.getDefaultInstance
+    new GoogleIdTokenVerifier.Builder(transport, jsonFactory).setAudience(Collections.singletonList(id)).build
   }
 
+  /**
+   * Resolves a Google access token to its account's verified email address.
+   *
+   * The token must have been issued to this deployment's own client ID. Google's tokeninfo
+   * endpoint reports the token's audience, so a token that another app or website obtained
+   * from its users cannot be replayed here to log in as them.
+   */
   def loginWithAccessToken(accessToken: AccessToken.Google)(implicit actorSystem: ActorSystem, ec: ExecutionContext): Future[Option[String]] = {
     offlineMode match {
       case Some((validAccessToken, email)) =>
         Future.successful(if (accessToken == validAccessToken) Some(email) else None)
-      case None =>
-        Http().singleRequest(
-          HttpRequest(
-            HttpMethods.GET,
-            Uri("https://www.googleapis.com/oauth2/v2/userinfo"),
-            List(Authorization(OAuth2BearerToken(accessToken.token)))
-          )
-        ).flatMap { response =>
-          if (response.status.isSuccess()) {
-            Unmarshal(response.entity).to[JsObject].map(_.fields.get("email").map(_.convertTo[String]))
-          } else {
-            response.discardEntityBytes()
-            Future.successful(None)
+      case None => clientId match {
+        case None => Future.successful(None)
+        case Some(id) =>
+          Http().singleRequest(
+            HttpRequest(
+              HttpMethods.GET,
+              Uri("https://oauth2.googleapis.com/tokeninfo").withQuery(Uri.Query("access_token" -> accessToken.token))
+            )
+          ).flatMap { response =>
+            if (response.status.isSuccess()) {
+              Unmarshal(response.entity).to[JsObject].map(verifiedEmail(_, id))
+            } else {
+              response.discardEntityBytes()
+              Future.successful(None)
+            }
           }
-        }
+      }
     }
   }
 
+  /** The token's email when the token was issued to `clientId` and Google has verified the address. */
+  private def verifiedEmail(tokenInfo: JsObject, clientId: String): Option[String] = {
+    def field(name: String): Option[String] = tokenInfo.fields.get(name).collect {
+      case JsString(x) => x
+      case JsBoolean(x) => x.toString
+    }
+
+    if (field("aud").contains(clientId) && field("email_verified").contains("true")) field("email") else None
+  }
+
+  /** Resolves a Google ID token, checked against this deployment's client ID, to its verified email address. */
   def loginWithGoogleId(googleId: String)(implicit ec: ExecutionContext): Future[Option[Email]] = Future {
     verifier.flatMap { verifier =>
-      val idToken = Option(verifier.verify(googleId))
-      idToken.map(_.getPayload).map(x => Email(x.getEmail))
+      Option(verifier.verify(googleId))
+        .map(_.getPayload)
+        .filter(payload => java.lang.Boolean.TRUE.equals(payload.getEmailVerified))
+        .map(payload => Email(payload.getEmail))
     }
   }
 
