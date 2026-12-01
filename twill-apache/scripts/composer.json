@@ -3,10 +3,10 @@
     "php": ">=8.1.2",
     "nette/caching": "^3.1",
     "grpc/grpc": "^1.42.0",
-    "google/protobuf": "^v3.19.2",
+    "google/protobuf": "^v4.33.6",
     "aws/aws-sdk-php": "^3.209.8",
     "guzzlehttp/guzzle": "^7.4",
-    "mcp/sdk": "^0.6.0",
+    "mcp/sdk": "^0.7.1",
     "laminas/laminas-httphandlerrunner": "^2.13"
   },
   "autoload": {
