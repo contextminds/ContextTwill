@@ -5,7 +5,7 @@ ContextTwill (Twill for short) turns organizational documents, such as meeting m
 ## Getting started
 
 > [!WARNING]
-> Run Twill only on a trusted network: behind a VPN, or with access allowed only from selected IP addresses. Anyone who can reach Twill can create an account and use its LLM features without a usage limit, billed to your AWS account. See [Running ContextTwill safely](SECURITY.md#running-contexttwill-safely).
+> Run Twill only on a trusted network: behind a VPN, or with access allowed only from selected IP addresses. Anyone who can reach Twill can create an account and use its LLM features without a usage limit, billed to your AWS account. See [Running ContextTwill safely](SECURITY.md#running-contexttwill-safely), and [close sign-up](#close-sign-up-after-creating-accounts-recommended) once your accounts exist.
 
 ### Requirements
 
@@ -67,6 +67,65 @@ docker compose --env-file local.env up -d
 ```
 
 Once services are ready, open [http://localhost](http://localhost) on the Docker host when using the default hostname and port. Apache publishes its port on `127.0.0.1`. Use Docker Engine 28 or later for loopback-only HTTP OAuth. PostgreSQL comes from a public image. The backend starts doc2pdf containers only when needed; no permanent converter or test service starts with the application. Use one local installation per Docker Engine with the supplied conversion-owner defaults.
+
+### Close sign-up after creating accounts (recommended)
+
+Twill has no setting yet to turn off self-registration, so anyone who can open it can create an account. This matters most on a server with a public address. As a workaround, create everyone's accounts while Twill is still private, then block the sign-up endpoints in Apache. This adds to the trusted-network advice above and does not replace it.
+
+This is a temporary solution. A better one will be available in a few days.
+
+**1. Keep Twill private while sign-up is open.** Leave Apache on `127.0.0.1` (the default). Reach it only through a VPN, such as WireGuard or Tailscale, or through a TLS reverse proxy that allows only selected IP addresses.
+
+**2. Create the accounts.** Start Twill as described above and sign up each person in the UI. With email disabled (the default), new accounts are active immediately. With email enabled, each person must also open the activation link they receive before you continue, because the next step blocks activation as well.
+
+**3. Block sign-up.** Save the Apache rule under your data root. If you set `TWILL_DATA_DIR`, use that path in place of `data`:
+
+```bash
+mkdir -p data/apache
+cat > data/apache/block-signup.conf <<'EOF'
+<Location "/api/register">
+    Require all denied
+</Location>
+<Location "/api/activate-account">
+    Require all denied
+</Location>
+EOF
+```
+
+Merge the following into `compose.override.yaml` next to `compose.yaml`, creating the file if it does not exist:
+
+```yaml
+services:
+  twill-apache:
+    volumes:
+      - type: bind
+        source: ${TWILL_DATA_DIR:-./data}/apache/block-signup.conf
+        target: /etc/apache2/conf-enabled/zz-block-signup.conf
+        read_only: true
+        bind:
+          create_host_path: false
+```
+
+Recreate Apache to apply the mount:
+
+```bash
+docker compose --env-file local.env up -d twill-apache
+```
+
+Check that sign-up is refused. Add the port to the URL if you changed `TWILL_APACHE_HTTP_PORT`:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -X POST http://localhost/api/register
+```
+
+The command should print `403`. Signing in is not affected.
+
+To add someone later:
+
+- **With email enabled,** invite them to a workspace or share a graph with them. The invitation email lets them set a password without going through `/api/register`, so it works with the block in place. Check the links in the invitation templates first; see [Email and SMTP](#email-and-smtp). Any signed-in user can invite people this way.
+- **Without email,** remove the volume from `compose.override.yaml` and recreate `twill-apache`. Let the person sign up, then put the volume back and recreate `twill-apache` again. Sign-up is open in between, so keep that window short. Do not invite someone who has no account yet: Twill creates the account but cannot send them the link to set its password, and their address can then no longer be used to sign up.
+
+The [acceptance tests](#testing) sign up their own accounts through Apache, so they also need the block removed while they run.
 
 ## Testing
 

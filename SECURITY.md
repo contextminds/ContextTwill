@@ -48,7 +48,7 @@ Out of scope:
 
 **ContextTwill is currently meant to run only on trusted networks.** Run it behind a VPN or allow access only from selected IP addresses. Do not expose it to the public internet.
 
-The reason is that anyone who can reach ContextTwill can create an account. Every account can use the LLM features, such as document ingestion and the assistant, without any usage limit. These calls use the AWS Bedrock credentials in `local.env`, so they are billed to you. We plan to restrict account creation, for example to invitations, in a future version.
+The reason is that anyone who can reach ContextTwill can create an account. Every account can use the LLM features, such as document ingestion and the assistant, without any usage limit. These calls use the AWS Bedrock credentials in `local.env`, so they are billed to you. We plan to restrict account creation, for example to invitations, in a future version. Until then, you can create your accounts first and then close sign-up, as described in the [README](README.md#close-sign-up-after-creating-accounts-recommended).
 
 Also:
 
