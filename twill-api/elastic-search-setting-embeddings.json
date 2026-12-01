@@ -1,0 +1,62 @@
+{
+  "settings": {
+    "index.knn": true
+  },
+  "mappings": {
+    "properties": {
+      "snippet": {
+        "type": "binary"
+      },
+      "snippet_hash": {
+        "type": "keyword"
+      },
+      "embedding": {
+        "type": "knn_vector",
+        "dimension": 384,
+        "method": {
+          "name": "hnsw",
+          "engine": "lucene",
+          "space_type": "innerproduct"
+        }
+      },
+      "resource_uri": {
+        "type": "keyword"
+      },
+      "graphs": {
+        "type": "keyword"
+      },
+      "owners": {
+        "type": "keyword"
+      },
+      "viewers": {
+        "type": "keyword"
+      },
+      "workspaces": {
+        "type": "keyword"
+      },
+      "folders": {
+        "type": "keyword"
+      },
+      "private": {
+        "type": "boolean"
+      },
+      "tags": {
+        "type": "keyword"
+      },
+      "stags": {
+        "type": "keyword"
+      },
+      "created_at": {
+        "type": "date",
+        "format": "epoch_millis"
+      },
+      "last_modified": {
+        "type": "date",
+        "format": "epoch_millis"
+      },
+      "statuses": {
+        "type": "keyword"
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package org.rknown.backend.core.protobuf.models;
+
+enum PermissionLevel {
+  CanRead = 0;
+  CanAdd = 1;
+  CanRemove = 2;
+}

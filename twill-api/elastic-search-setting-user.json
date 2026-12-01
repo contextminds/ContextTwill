@@ -1,0 +1,71 @@
+{
+  "settings": {
+    "analysis": {
+      "tokenizer": {
+        "cm_tokenizer": {
+          "type": "edge_ngram",
+          "min_gram": 3,
+          "max_gram": 30,
+          "token_chars": [
+            "letter",
+            "digit"
+          ]
+        }
+      },
+      "analyzer": {
+        "cm_normal": {
+          "type": "custom",
+          "tokenizer": "cm_tokenizer",
+          "filter": [
+            "trim",
+            "lowercase",
+            "asciifolding"
+          ]
+        },
+        "cm_normal_search": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": [
+            "trim",
+            "lowercase",
+            "asciifolding"
+          ]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "properties": {
+      "name": {
+        "type": "text",
+        "analyzer": "cm_normal",
+        "search_analyzer": "cm_normal_search"
+      },
+      "comment": {
+        "type": "text",
+        "analyzer": "cm_normal",
+        "search_analyzer": "cm_normal_search"
+      },
+      "tags": {
+        "type": "text",
+        "analyzer": "cm_normal",
+        "search_analyzer": "cm_normal_search"
+      },
+      "private": {
+        "type": "boolean"
+      },
+      "owner": {
+        "type": "keyword"
+      },
+      "viewers": {
+        "type": "keyword"
+      },
+      "workspace": {
+        "type": "keyword"
+      },
+      "folders": {
+        "type": "keyword"
+      }
+    }
+  }
+}

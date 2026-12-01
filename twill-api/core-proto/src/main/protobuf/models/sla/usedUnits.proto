@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+import "google/protobuf/timestamp.proto";
+
+package org.rknown.backend.core.protobuf.models.sla;
+
+message UsedUnits {
+  oneof sealed_value {
+    UsedUnitsTime time = 1;
+    UsedUnitsCredit credit = 2;
+    UsedUnitsTimeCredit timeCredit = 3;
+  }
+}
+
+message UsedUnitsTime {
+  string id = 1;
+  google.protobuf.Timestamp start = 2;
+}
+
+message UsedUnitsCredit {
+  string id = 1;
+  double value = 2;
+}
+
+message UsedUnitsTimeCredit {
+  string id = 1;
+  double value = 2;
+  google.protobuf.Timestamp start = 3;
+}

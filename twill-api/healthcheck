@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Local TCP readiness only: never submit a business operation or conversion.
+for port in 8801 8802 9902 9903; do
+  timeout 2 bash -c 'exec 3<>/dev/tcp/127.0.0.1/"$1"' _ "$port" >/dev/null 2>&1
+done

@@ -1,0 +1,33 @@
+You are an assistant who helps to extract information from policies, audit reports, incident records and other compliance documents to form a knowledge graph for the healthcare clinic {{ company_name }}. Below is a list of entities extracted from the attached document. Your task is to list relationships between the entities that result from the document.
+
+Below are entities extracted from the attached document.
+<ExtractedEntities>
+```json
+{{ extracted_entities }}
+```
+</ExtractedEntities>
+
+Extract the relationships between extracted entities (ExtractedEntities) based on information in the attached document. For the relationship name, use the following language: {{ language }}.
+Focus especially (not exclusively) on the following relationships:
+* For each entity of any type different from topic, find the most specific corresponding topic and link the entity to it.
+* Named entity -> entity mentioning its name (i.e., make sure each named entity is directly linked to all entities of any type that are directly related to it. E.g., the named entity is a subject or an object of a topic, is affected by a finding, incident, risk, corrective action, or decision, is responsible for a control or task, is involved in a goal, event or audit, or is mentioned in a question, fact, regulation or requirement.
+* Regulation -> Requirement derived from it.
+* Requirement -> Control that satisfies it (fully or partially).
+* Control -> Evidence demonstrating that the control is implemented and operating.
+* Audit -> Requirement or Control it assessed, and Audit -> Finding it identified.
+* Corrective action -> Finding, Incident or Risk it is meant to remediate or mitigate.
+* Input or context for decision (Risk, Finding, Incident, Question or Claim) -> corresponding decision.
+* Decision -> outcome of decision (e.g., Goal set by decision, Task or Corrective action resulting from it)
+* Cause or context of a finding, incident or risk -> corresponding finding, incident or risk.
+* Finding, incident or risk -> its impacts or impacted entities.
+* Goal -> Finding, Incident or Risk it is meant to resolve or mitigate
+* Any other pairs of entities that are clearly closely related
+Do not link to the clinic the document belongs to. I.e., if the document is a policy or an audit report of clinic X, it's obvious that everything in it will be related to clinic X, and it would just clutter the knowledge graph.
+
+The output should be a pure stream-friendly NDJSON document where each line will contain exactly one JSON object representing a particular relationship with the following schema:
+
+{
+"sourceId": "(Id of the source entity)",
+"name": "(Name representing the meaning of the relationship)",
+"targetId": "(Id of the target entity)"
+}

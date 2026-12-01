@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rknown.local/prompts/entities-prompt-schema.json",
+  "title": "Prompt entities rendering rules",
+  "description": "Schema for prompt companion files that define which KG entities and fields are rendered into prompt variables.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "entities": {
+      "description": "Named rendering rules for KG entity lists. Code selects a rule by name and uses it to filter entities and serialize selected fields into JSON for a prompt.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entityRule"
+      }
+    },
+    "hardCodedVariables": {
+      "description": "Static prompt variables documented by the schema file. They describe variables that are supplied directly by the extractor or template context instead of being generated from KG entities.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/hardCodedVariable"
+      }
+    }
+  },
+  "$defs": {
+    "hardCodedVariable": {
+      "description": "Definition of one static prompt variable that template authors can use in the matching prompt text.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "description"],
+      "properties": {
+        "name": {
+          "description": "Variable name as it appears in the prompt template context.",
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "description": "Human-readable explanation of the variable and its expected content.",
+          "type": "string"
+        }
+      }
+    },
+    "includeRule": {
+      "description": "Controls whether a list-valued entity field is omitted, fully included, or limited to selected values before exclusions are applied.",
+      "oneOf": [
+        {
+          "description": "When false, omit the field. When true, include all available values except values listed in the matching excluded* property.",
+          "type": "boolean"
+        },
+        {
+          "description": "Include only these values from the entity field, still removing values listed in the matching excluded* property.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      ]
+    },
+    "filter": {
+      "description": "Entity-level predicate used before rendering. All filters in a rule must match for an entity to be included in the generated prompt JSON.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["by"],
+      "properties": {
+        "by": {
+          "description": "Entity field inspected by this filter: simple tags, semantic tags/types, or metadata keys.",
+          "enum": ["tag", "stag", "metadata"]
+        },
+        "oneOf": {
+          "description": "At least one value from this list must be present in the selected entity field.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "noneOf": {
+          "description": "No value from this list may be present in the selected entity field.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      },
+      "anyOf": [
+        {
+          "required": ["oneOf"]
+        },
+        {
+          "required": ["noneOf"]
+        }
+      ]
+    },
+    "entityRule": {
+      "description": "Named rule that controls which KG entities are available to a prompt and which entity fields are serialized.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "description": "Rule identifier used by extractor code, for example 'entities', 'kg', or 'context'.",
+          "type": "string",
+          "minLength": 1
+        },
+        "includeTags": {
+          "description": "Controls rendering of entity simple tags into the prompt JSON field 'tags'.",
+          "$ref": "#/$defs/includeRule"
+        },
+        "includeStags": {
+          "description": "Controls rendering of entity semantic tags/types into the prompt JSON field 'type'.",
+          "$ref": "#/$defs/includeRule"
+        },
+        "includeDesc": {
+          "description": "When true, render non-empty entity descriptions into the prompt JSON field 'description'. When false or omitted, descriptions are not included.",
+          "type": "boolean"
+        },
+        "includeDescMetadata": {
+          "description": "When descriptions are included, wrap description notes that have metadata as objects containing text and metadata instead of plain strings.",
+          "type": "boolean"
+        },
+        "includeDescTimestamp": {
+          "description": "When descriptions are included, wrap description notes that have a non-zero timestamp as objects containing text and timestamp instead of plain strings.",
+          "type": "boolean"
+        },
+        "includeMetadata": {
+          "description": "Controls which entity metadata keys are rendered into the prompt JSON as top-level fields. KgId metadata and empty string values are skipped by the renderer.",
+          "$ref": "#/$defs/includeRule"
+        },
+        "includeMetadataTimestamp": {
+          "description": "When true, metadata values that have timestamps are rendered as objects with 'value' and 'timestamp'. Otherwise only the metadata value is rendered.",
+          "type": "boolean"
+        },
+        "excludedTags": {
+          "description": "Simple tag values removed from the rendered 'tags' list after includeTags is evaluated.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "excludedStags": {
+          "description": "Semantic tag/type values removed from the rendered 'type' list after includeStags is evaluated.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "excludedMetadata": {
+          "description": "Metadata keys removed from the rendered top-level metadata fields after includeMetadata is evaluated.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "filter": {
+          "description": "Optional list of filters that decide whether an entity should be rendered by this rule. Filters are combined with logical AND.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        }
+      }
+    }
+  }
+}

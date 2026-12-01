@@ -1,0 +1,2443 @@
+openapi: 3.1.0
+info:
+  title: Twill PHP Middleware API
+  version: 0.1.0
+  summary: REST API exposed by the PHP middleware.
+  description: |-
+    Contract for PHP middleware routes under `/scripts/`, generated from the PHP entrypoints in `../bm-php/scripts/`.
+
+    These endpoints cover document ingestion, mapping-task polling, Bedrock/Claude tool streaming, and Model Context Protocol tool access.
+servers:
+  - url: http://localhost
+    description: Default Compose installation root (twill-apache) for `/api` Scala routes and `/scripts` PHP routes.
+  - url: http://localhost:8081
+    description: Local root for PHP middleware and proxy-style `/api` routes.
+tags:
+  - name: docmap
+    description: Document ingestion and mapping-task polling.
+  - name: llm
+    description: AWS Bedrock Claude streaming endpoint with tool-use support.
+x-omitted-legacy-endpoints:
+  - path: /scripts/llm-api/claude/claude.php
+    reason: Legacy non-Bedrock Claude endpoint.
+  - path: /scripts/llm-api/claude/claude-tools.php
+    reason: Legacy non-Bedrock Claude tools endpoint.
+  - path: /scripts/llm-api/claude/claude-nostream.php
+    reason: Legacy non-Bedrock Claude endpoint.
+  - path: /scripts/llm-api/aws/aws-claude-stream.php
+    reason: Older Bedrock streaming endpoint superseded by the tools endpoint.
+  - path: /scripts/llm-api/aws/aws-claude-nostream.php
+    reason: Older Bedrock non-streaming endpoint superseded by the tools endpoint.
+  - path: /scripts/docmap-api/tests/*
+    reason: Untracked/local test utilities.
+  - path: /scripts/llm-api/tests/*
+    reason: Test utilities (CLI regression gates and tool test endpoint), not a public API surface.
+paths:
+  /scripts/customizations.php:
+    get:
+      summary: List workspace customization templates or get a template
+      operationId: getWorkspaceCustomizationTemplates
+      description: |
+        Omit `t` to list the case-sensitive type IDs of readable templates in
+        lexicographic order. Supply `t` to get that template's original JSON
+        document. Listing checks file availability. The document is validated
+        when requested by type ID.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: t
+          in: query
+          required: false
+          description: Case-sensitive type ID. Must appear at most once as a scalar value.
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9_-]+$'
+          example: board
+      responses:
+        '200':
+          description: Sorted type IDs (possibly empty) when `t` is omitted, or the customization document when `t` is supplied.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: array
+                    items:
+                      type: string
+                      pattern: '^[A-Za-z0-9_-]+$'
+                  - type: object
+                    required: [model]
+                    properties:
+                      model:
+                        type: object
+                        required: [typeId, itemTypes, nodeProperties]
+                        properties:
+                          typeId:
+                            type: string
+                            pattern: '^[A-Za-z0-9_-]+$'
+                            description: Matches the requested type ID.
+        '400':
+          description: Invalid customization type, including empty, repeated, or array-valued `t`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomizationTemplateError'
+        '401':
+          description: Missing or invalid authorization.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomizationTemplateError'
+        '404':
+          description: Customization template not found for the requested type ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomizationTemplateError'
+        '405':
+          description: Request used a method other than GET.
+          headers:
+            Allow:
+              schema:
+                type: string
+                const: GET
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomizationTemplateError'
+        '500':
+          description: Templates could not be listed, or the requested document was invalid or unreadable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomizationTemplateError'
+        '503':
+          description: Authentication service unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomizationTemplateError'
+
+
+  /scripts/docmap-api/ingest_doc.php:
+    post:
+      tags:
+        - docmap
+      operationId: ingestDocument
+      security:
+        - bearerAuth: []
+      summary: Upload a supported document and enqueue graph mapping.
+      description: |
+        Accepts a multipart file upload plus a workspace id. PDF and Office
+        files create a graph, optionally move it to a folder, upload the source
+        as an attachment, and enqueue an LLM mapping task without waiting for
+        preprocessing. The worker optimizes the source asynchronously; one
+        optimized PDF is extracted directly, while two through twenty optimized
+        PDFs are compressed into one Markdown file before extraction. Plain text
+        and Markdown files use the text-ingestion path and return only a task id.
+
+        Worker optimization defaults to a 15 MiB size limit, 50 pages per split,
+        and two overlapping pages unless existing server settings override them.
+        Compression defaults to `maxOutputTokens=150000`,
+        `maxOutputTokensPerChunk=15000`, and the extraction options with
+        `llm_model=HAIKU` for the claude family or `GPT_LUNA` for openai, selected
+        centrally from BEDROCK_MODEL_FAMILY on a copy of the extraction options.
+        More than twenty splits, an invalid optimization
+        response, or compression failure makes the task fail under the existing
+        single-attempt policy. The derived extraction input never replaces the
+        original attachment URL represented in graph data.
+
+        On instances with file preprocessing disabled, uploaded PDFs are mapped
+        directly and Office documents are rejected before graph creation.
+
+        The uploaded file should use form field `file`. The endpoint also
+        accepts `document` as a backward-compatible fallback, but new clients
+        should use `file`.
+
+        `DocumentMapper::setUserToken()` receives the `Authorization` header
+        value exactly as sent by the client.
+      parameters:
+        - name: maxDocSize
+          in: query
+          required: false
+          description: Optional task-local maximum optimized PDF size in bytes; cannot exceed the existing effective server size limit (fallback 15 MiB). PDF/Office preprocessing only.
+          schema: {type: integer, minimum: 1}
+        - name: maxPages
+          in: query
+          required: false
+          description: Optional task-local maximum pages per optimized PDF; cannot exceed the existing effective server page limit (fallback 50). Omission preserves defaults.
+          schema: {type: integer, minimum: 1}
+          example: 3
+        - name: overlappingPages
+          in: query
+          required: false
+          description: Optional overlap bounded by the existing effective server overlap setting (fallback 2). Zero is valid; the existing splitter determines effective overlap.
+          schema: {type: integer, minimum: 0}
+          example: 2
+        - name: maxOutputTokensPerChunk
+          in: query
+          required: false
+          description: Optional per-part compression budget, bounded by the existing 15000-token default. Does not change extraction options or global configuration.
+          schema: {type: integer, minimum: 1, maximum: 15000}
+          example: 2048
+        - name: maxOutputTokens
+          in: query
+          required: false
+          description: Optional final compression budget, bounded by the existing 150000-token default. All supplied limits must be scalar decimal integers; arrays, fractions, exponent syntax and overflow are rejected before mutations. Overrides are invalid for text/Markdown or disabled preprocessing.
+          schema: {type: integer, minimum: 1, maximum: 150000}
+          example: 4096
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - workspaceId
+                - file
+              properties:
+                workspaceId:
+                  type: string
+                  description: Workspace id. `_my_` is treated as the user scope.
+                  examples:
+                    - ws_123
+                folderId:
+                  type: string
+                  description: Optional target folder id for the created graph.
+                docCreatedDate:
+                  type: integer
+                  format: int64
+                  minimum: -2208988800
+                  maximum: 7258118400
+                  description: |
+                    Optional document creation date, as an INTEGER number of epoch
+                    SECONDS (see ../contracts/timestamps-formats.md). This is the date
+                    the user confirmed in the upload form, and it is the workhorse rung
+                    of the date-derivation ladder in ../contracts/entity-dates.md: it
+                    becomes the document's `claimDate` (the timestamp of every status and
+                    note written from this document) and the fallback for `dc:created` of
+                    entities whose own date could not be extracted.
+
+                    Validated on receipt: a non-integer value, or a value outside the
+                    plausible bounds 1900-01-01 (`-2208988800`) .. 2200-01-01
+                    (`7258118400`), is rejected with 400 naming the field. Absence is
+                    valid and makes the ingestion time the claim date.
+                  examples:
+                    - 1781253571
+                docCreatedDateSource:
+                  type: string
+                  enum:
+                    - llm
+                    - filename
+                    - metadata
+                    - fallback
+                    - userEdited
+                  description: |
+                    Optional origin of `docCreatedDate`, describing how the client
+                    obtained the value it sent: `llm` (inferred by
+                    `infer_doc_date.php`), `filename` (a date pattern in the file name),
+                    `metadata` (the file's own modification time), `fallback` (today),
+                    `userEdited` (the user typed or changed the value).
+
+                    Passed through the task payload and recorded as `inputSource` in the
+                    provenance metadata of `itemDate` notes
+                    (../contracts/entity-dates.md). A value outside the enum is rejected
+                    with 400. Absence is valid and backward compatible.
+                  examples:
+                    - userEdited
+                options:
+                  type: string
+                  contentMediaType: application/json
+                  contentSchema:
+                    $ref: '#/components/schemas/IngestOptions'
+                  description: |
+                    JSON string containing an `IngestOptions` object. Omitted llm_model
+                    uses SONNET for claude or GPT_SOL for openai, according to
+                    BEDROCK_MODEL_FAMILY (trimmed, case-insensitive; absent/empty
+                    defaults to claude; invalid family is a configuration error).
+                    Explicit extraction models and other supplied options are preserved.
+                    Internal compression selects its own family role without mutating
+                    extraction options. Backend aliases do not require PHP model IDs.
+                  examples:
+                    - '{"language":"en","llm_model":"sonnet","mapping_llm":true,"llm_max_output_tokens":64000}'
+                file:
+                  type: string
+                  format: binary
+                  description: PDF, TXT, Markdown, DOC, DOCX, XLS, XLSX, PPT, or PPTX document.
+      responses:
+        '200':
+          description: Mapping task was queued.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/TextIngestResponse'
+                  - $ref: '#/components/schemas/PdfIngestResponse'
+              examples:
+                text:
+                  value:
+                    taskId: 52ecce1e7d1e4b23aa9e7a8c0aa74a7f84e5
+                pdf:
+                  value:
+                    taskId: 52ecce1e7d1e4b23aa9e7a8c0aa74a7f84e5
+                    graphId: Q2-Board-Pack
+                    accessibleUrl: http://localhost/api/graphs/Q2-Board-Pack/files/1718119440000.pdf
+        '400':
+          description: |
+            Invalid request. Field validation failures (`docCreatedDate` not an integer
+            or out of bounds, `docCreatedDateSource` not in the enum) return a
+            machine-readable error object naming the offending field; no graph is created
+            and no task is enqueued.
+            Invalid preprocessing query parameters return plain text naming the
+            offending field before graph creation, attachment upload or enqueue.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorObject'
+              examples:
+                docCreatedDate:
+                  value:
+                    error: invalidField
+                    details: docCreatedDate
+                    message: docCreatedDate must be an integer number of epoch seconds between -2208988800 and 7258118400.
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/PlainTextError'
+        '500':
+          $ref: '#/components/responses/PlainTextError'
+    options:
+      tags:
+        - docmap
+      operationId: ingestDocumentOptions
+      summary: CORS preflight for document ingestion.
+      security: []
+      responses:
+        '200':
+          description: Preflight accepted.
+  /scripts/docmap-api/infer_doc_date.php:
+    post:
+      tags:
+        - docmap
+      operationId: inferDocumentDate
+      security:
+        - bearerAuth: []
+      summary: Infer a document's creation date from its content, before upload.
+      description: |
+        Best-effort pre-upload date inference used by the frontend's `llm` prefill tier
+        for the upload date field (see ../contracts/entity-dates.md and
+        frontend-specification.md FR-012-3a). The client posts the staged file; the
+        endpoint uses the document-date role of BEDROCK_MODEL_FAMILY: Claude Haiku
+        through non-streaming Converse, or GPT_LUNA through Bedrock Runtime Responses,
+        with thinking false (Luna none effort) and a hard 64-token output budget.
+        It sends original PDF bytes and returns the document's own date in YYYY-MM-DD
+        form. AWS_REGION and the selected BEDROCK_*_MODEL_ID determine invocation.
+
+        The Bearer token is resolved to a user id BEFORE any model call, because the
+        endpoint spends model tokens; an unresolvable token yields 401 before model
+        configuration, credentials or client construction. No Bedrock request is made.
+
+        Inference is best-effort and never a prerequisite for ingestion. When the file
+        exceeds the Bedrock document-block size limit (~4.5 MB), has an unsupported
+        format, or the model produces no confident date, the endpoint answers
+        `{"date": null}` with HTTP 200 rather than an error, and the client silently
+        keeps its heuristic prefill. The exact size ceiling is 4,500,000 bytes.
+        GPT additionally supports complete UTF-8 txt/md/csv/html; unsupported Office
+        formats or invalid UTF-8 are skipped. Missing selected configuration, provider
+        failure, incomplete output and invalid calendar dates return date=null with
+        confidence=low, without another model. Claude's existing format path remains.
+        LLM_MOCK precedes real configuration/clients after the existing guards.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The staged document. Same formats as ingestion (PDF, TXT, Markdown).
+      responses:
+        '200':
+          description: |
+            Inference result. `date` is null whenever no confident date could be
+            produced, including the guarded cases (oversized or unsupported file), which
+            are not errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InferredDocumentDate'
+              examples:
+                inferred:
+                  value:
+                    date: '2024-06-11'
+                    confidence: high
+                none:
+                  value:
+                    date: null
+                    confidence: low
+        '400':
+          $ref: '#/components/responses/JsonError'
+        '401':
+          $ref: '#/components/responses/JsonError'
+        '405':
+          $ref: '#/components/responses/JsonError'
+        '500':
+          $ref: '#/components/responses/JsonError'
+    options:
+      tags:
+        - docmap
+      operationId: inferDocumentDateOptions
+      summary: CORS preflight for document-date inference.
+      security: []
+      responses:
+        '200':
+          description: Preflight accepted.
+  /scripts/docmap-api/mapping-result.php:
+    get:
+      tags:
+        - docmap
+      operationId: getMappingResult
+      security:
+        - bearerAuth: []
+      summary: Poll a document-mapping task result.
+      description: |
+        Resolves the shared task id returned by ingestion and listed by
+        `mapping-tasks.php`; no other id resolves a task (the older numeric
+        queue id and the external mapping task id are no longer accepted and
+        yield 404). If the final result file exists, the endpoint returns that
+        JSON file as `application/json`. While the queue item or external
+        result is not ready, an unclaimed queue item returns a waiting object.
+        A claimed item returns `state: inProgress` and may expose its active
+        `optimizing`, `compressing`, or `extracting` phase.
+
+        A failed queue record outranks a result file that has not ended: when
+        the task was cancelled, or its worker died or was reaped mid-task, the
+        file still reports `inProgress`, and the endpoint returns the record's
+        `state: failed` with its `error` instead. A result file that already
+        ended (`finished`, `error`, `failed`, `timeout`) is returned as is.
+
+        Requires a Bearer token, which is validated against the backend; an
+        unresolvable token yields 401. The task is then authorized the way
+        `mapping-tasks.php` authorizes a scope: a task in the `user` scope is
+        visible only to the user who enqueued it, and a task in a workspace
+        scope only to users who can access every workspace in that scope
+        (backend `GET /api/workspace`). Anyone else gets 403 and nothing about
+        the task.
+      parameters:
+        - name: task-id
+          in: query
+          required: true
+          description: Shared id returned by ingestion or listed by `mapping-tasks.php`.
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9_-]+$
+      responses:
+        '200':
+          description: Current task status or completed task file.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/MappingWaiting'
+                  - $ref: '#/components/schemas/MappingInProgress'
+                  - $ref: '#/components/schemas/MappingFailed'
+                  - $ref: '#/components/schemas/MappingResultFile'
+                  - $ref: '#/components/schemas/JsonValue'
+        '400':
+          $ref: '#/components/responses/JsonError'
+        '401':
+          $ref: '#/components/responses/PlainTextError'
+        '403':
+          description: The caller may not see this task (another user's `user`-scoped task, or a workspace the caller cannot access).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorObject'
+        '404':
+          $ref: '#/components/responses/JsonError'
+        '405':
+          $ref: '#/components/responses/JsonError'
+        '500':
+          $ref: '#/components/responses/JsonError'
+    options:
+      tags:
+        - docmap
+      operationId: getMappingResultOptions
+      summary: CORS preflight for mapping-result polling.
+      security: []
+      responses:
+        '200':
+          description: Preflight accepted.
+  /scripts/docmap-api/mapping-tasks.php:
+    get:
+      tags:
+        - docmap
+      operationId: listMappingTasks
+      security:
+        - bearerAuth: []
+      summary: List llm_mapping queue records for a scope.
+      description: |
+        Returns the document-mapping queue records whose scope matches the
+        given scope, newest first. The scope input is normalized the same way
+        as on enqueue: trimmed, with the `workspace:` prefix and the fixed
+        `user` token matched case-insensitively. Workspace ids themselves are
+        case-sensitive - `workspace:WS1` and `workspace:ws1` are different
+        scopes.
+
+        Requires a Bearer token, which is validated against the backend; an
+        unresolvable token yields 401. A workspace scope is then authorized
+        against the backend's `GET /api/workspace` list: every workspace named in
+        the scope must be accessible to the user, otherwise 403. The `user`
+        scope is allowed for any authenticated user and returns only records
+        the caller enqueued.
+
+        Timestamps are ISO 8601 UTC. `dateUploaded` is the time the queue
+        record was created; `startedAt`/`finishedAt` are null until the task
+        starts/finishes (`finishedAt` is set on completion or terminal
+        failure).
+      parameters:
+        - name: scope
+          in: query
+          required: true
+          description: Scope to match, `workspace:<id>` (case-sensitive id) or `user`.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of records to return (1-1000).
+          schema:
+            type: integer
+            default: 500
+            minimum: 1
+            maximum: 1000
+      responses:
+        '200':
+          description: Matching queue records, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MappingTaskList'
+              examples:
+                tasks:
+                  value:
+                    scope: workspace:ws_123
+                    count: 1
+                    tasks:
+                      - taskId: 52ecce1e7d1e4b23aa9e7a8c0aa74a7f84e5
+                        state: completed
+                        dateUploaded: '2026-06-11T09:15:02Z'
+                        startedAt: '2026-06-11T09:15:10Z'
+                        finishedAt: '2026-06-11T09:21:44Z'
+                        graphId: Q2-Board-Pack
+                        filename: 1718119440000.pdf
+                        documentName: Q2 Board Pack.pdf
+                        docCreatedDate: 1780272000
+                        docCreatedDateSource: userEdited
+        '400':
+          $ref: '#/components/responses/JsonError'
+        '401':
+          $ref: '#/components/responses/PlainTextError'
+        '403':
+          description: The user does not have access to a workspace named in the scope, or the scope names no workspace and
+            is not `user`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorObject'
+        '405':
+          $ref: '#/components/responses/JsonError'
+        '500':
+          $ref: '#/components/responses/JsonError'
+    delete:
+      tags: [docmap]
+      operationId: deleteMappingTasks
+      security:
+        - bearerAuth: []
+      summary: Delete explicitly selected own finished mapping tasks and PHP results.
+      description: |
+        Uses the authenticated enqueuing user's recorded ownership, not workspace
+        administration. Every existing requested row must have terminal status
+        completed or failed and a finish time. A known PHP result still showing
+        active or indeterminate processing prevents deletion. The complete batch
+        is checked before any deletion; pending/active rows return 409 and
+        foreign/ownerless rows return 403.
+
+        Removes only associated PHP result files and queue rows, never graphs,
+        attachments, workspaces or accounts. Missing IDs return alreadyAbsent
+        without guessed file paths. Missing known result files are harmless.
+        A file-removal failure retains its row for retry; other eligible rows
+        may have been removed. Files and database changes are not one atomic
+        transaction. No direct client SQL or administrative secret is needed.
+
+        Eligibility reflects existing PHP task/result records. Deletion does not
+        certify completion of remote work whose outcome was lost after a timeout
+        or restart, and adds no recovery behavior. To stop an unfinished task,
+        cancel it first (`POST`), then delete it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [taskIds]
+              properties:
+                taskIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: string
+                    pattern: '^[a-f0-9]{36}$'
+                  description: Explicit generated shared IDs. Duplicates are deduplicated; numeric database IDs and paths are invalid.
+      responses:
+        '200':
+          description: Per-ID deletion or alreadyAbsent result. Result order is not a request-order guarantee.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MappingTaskCleanup'
+        '400':
+          $ref: '#/components/responses/JsonError'
+        '401':
+          $ref: '#/components/responses/PlainTextError'
+        '403':
+          $ref: '#/components/responses/JsonError'
+        '409':
+          $ref: '#/components/responses/JsonError'
+        '500':
+          description: Unsafe/unreadable result or database failure, or per-ID cleanup errors. Retain reported failed rows for retry; previously removed files cannot be restored by SQL rollback.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorObject'
+                  - $ref: '#/components/schemas/MappingTaskCleanup'
+    post:
+      tags: [docmap]
+      operationId: cancelMappingTasks
+      security:
+        - bearerAuth: []
+      summary: Cancel explicitly selected own unfinished mapping tasks.
+      description: |
+        Uses the authenticated enqueuing user's recorded ownership, like
+        `DELETE`. The complete batch is checked first: a foreign or ownerless
+        row returns 403 and nothing is cancelled.
+
+        A `pending` or `in_progress` task becomes `failed` with error
+        `Cancelled by user` and a finish time; it then lists and polls like
+        any failed task. No new state value is introduced. A running worker
+        notices at its next heartbeat (within seconds while polling the
+        backend, at most one backend request otherwise) and stops without
+        saving a graph, freeing the workspace for its next queued task. The
+        backend extraction itself has no cancel operation and runs to its end;
+        its result is discarded.
+
+        The cancelled task's graph is deleted, as after any terminal failure:
+        here for a task that never started (`graphDeleted` reports the
+        outcome; the cancellation stands either way), by its worker for a
+        task that was running. Tasks already `completed` or `failed` are
+        reported as `alreadyFinished` and left unchanged.
+
+        Queue workers apply the same rule on their own: an `in_progress` task
+        whose worker has sent no heartbeat for
+        `llm_task_heartbeat_timeout_seconds` (default 900 s, never less than
+        the longest backend request timeout plus 300 s) fails with
+        `Auto-failed: no worker heartbeat for <n>s (worker lost)`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [cancel]
+              properties:
+                cancel:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: string
+                    pattern: '^[a-f0-9]{36}$'
+                  description: Explicit generated shared IDs. Duplicates are deduplicated.
+      responses:
+        '200':
+          description: Per-ID outcome, in request order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MappingTaskCancellation'
+        '400':
+          $ref: '#/components/responses/JsonError'
+        '401':
+          $ref: '#/components/responses/PlainTextError'
+        '403':
+          $ref: '#/components/responses/JsonError'
+        '500':
+          $ref: '#/components/responses/JsonError'
+    options:
+      tags:
+        - docmap
+      operationId: listMappingTasksOptions
+      summary: CORS preflight for mapping-task listing, cancellation and deletion.
+      security: []
+      responses:
+        '200':
+          description: Preflight accepted.
+  /scripts/llm-api/tools/aws-claude-tools.php:
+    post:
+      tags:
+        - llm
+      operationId: streamClaudeWithTools
+      security:
+        - bearerAuth: []
+      summary: Stream Claude or GPT responses through AWS Bedrock with knowledge-base tools.
+      description: |
+        Streams newline-delimited JSON over `text/plain`. Normal model text is
+        emitted as `{"data":"..."}` lines. Additional information may be emitted as other types of lines (`status`, `toolData`, etc.). See ./contracts/llm-chat-streaming-protocol.md for more details. Tool calls are
+        executed server-side and the endpoint recursively resumes the Bedrock
+        conversation until the selected model returns final text. Claude uses Converse;
+        configured GPT_SOL/GPT_LUNA use Bedrock Runtime Responses with AWS credentials.
+        BEDROCK_MODEL_FAMILY defaults to claude; openai changes no-m, automatic routing
+        and date defaults. AWS_REGION is global; IDs are operator-managed BEDROCK_*_MODEL_ID
+        values compatible with that region. GPT IDs have no defaults. See
+        ../bm-php/docs/bedrock-models.md for configuration and the role table.
+
+        System prompt: the workspace's `skills/{typeId}/system-prompt.txt`
+        template (`typeId` = the customization's `model.typeId`; falls back to
+        `skills/board/system-prompt.txt` when the folder or the file is missing,
+        see ./contracts/assistant-skill-catalog.md) frames the turn by default
+        (`clientName` is substituted into it). The
+        optional top-level `systemPrompt` field replaces it for a single turn
+        (see `ClaudeToolsRequest`). The messages array is NOT a system-prompt
+        channel: a first message with `role: system` is removed and its content
+        discarded — it is never promoted to the turn's system prompt.
+
+        Tool selection: `toolsToUse` (allow-list intersected with the workspace
+        catalog) wins over `tools` (explicit definitions), and with neither
+        present the full workspace catalog is sent. A tools-free turn is
+        requested with `toolsToUse: []`; note the two silent-fallback traps
+        documented on `ClaudeToolsRequest` — `toolsToUse: null` and
+        `tools: []` both arm the full catalog without an error.
+
+        Tool results: the three knowledge-base retrieval tools return the item
+        view described in ./contracts/assistant-tool-results.md.
+
+        Error handling: every line the endpoint emits is valid JSON, and any
+        failure is reported as a single typed `{"error":"..."}` line that ends
+        the turn (see ./contracts/llm-chat-streaming-protocol.md for the full
+        envelope). PHP warnings/notices are logged server-side and never injected
+        into the body, and an otherwise-fatal error is still delivered as a
+        trailing `error` line instead of truncating the stream or returning HTML.
+        Error lines never include request payloads. Debug-only parameter diagnostics use
+        copies with file contents and opaque reasoning elided. A pre-stream failure sets a
+        `4xx`/`5xx` status; once streaming has begun the status is already
+        committed to `200`, so a mid-stream failure is signalled solely by the
+        trailing `error` line. (This supersedes the two defects reported by the
+        011 frontend work on 2026-07-19 — raw HTML warning lines interleaved into
+        the body, and the untyped, payload-leaking `{"data":"Error: ..."}` error
+        — both now fixed.)
+      parameters:
+        - name: m
+          in: query
+          required: false
+          description: |
+            Selects the model through the existing request-parameter source. Explicit
+            aliases haiku/sonnet/opus/gpt_sol/gpt_luna are case-insensitive and bypass
+            classification. An exact configured GPT ID selects Responses; any unknown
+            opaque ID retains Converse pass-through. No provider/version-prefix guess
+            or ID rewriting is performed.
+
+            BEDROCK_MODEL_FAMILY defaults to claude (absent/empty), or can be openai.
+            No m: Sonnet thinking=false / GPT_SOL low effort. m=auto spends one
+            classifier call using Haiku / GPT_LUNA none; information selects Sonnet
+            thinking=true / GPT_LUNA none, deliverable selects Opus thinking=true /
+            GPT_SOL high. Invalid labels or classifier/provider failures use the active
+            family's information role. Configuration errors are not classifier fallbacks.
+
+            An explicit selection (alias or id) BYPASSES the classifier
+            entirely: no classification call is issued and the classifier's
+            outcome — had it run — cannot override the selection. `auto` is the
+            only value that spends a classifier turn.
+
+            Validation is syntactic only: at most 200 characters matching
+            `^[A-Za-z0-9._:/-]+$`. A malformed value is refused with 400 before
+            any Bedrock call. A well-formed but unusable id surfaces as the
+            provider's own typed `{"error": …}` line — no other model answers in
+            its place, and the rejected value is recorded server-side.
+
+            AWS_REGION is the single invocation region. Operators configure compatible
+            BEDROCK_*_MODEL_ID values manually; GPT IDs are required only when selected.
+            A model/region or configuration error never invokes another answer model.
+
+            The `modelSelection` debug diagnostic (see
+            contracts/llm-chat-streaming-protocol.md) reports
+            `requested`/`resolved`/`mode`/`thinking` for the turn, plus additive
+            family/adapter/region/effort diagnostics.
+          schema:
+            type: string
+          examples:
+            auto:
+              value: auto
+            alias:
+              value: opus
+            gptAlias:
+              value: gpt_sol
+            explicitId:
+              value: eu.anthropic.claude-sonnet-4-6
+        - name: thinking
+          in: query
+          required: false
+          description: |
+            Overrides thinking for an EXPLICIT alias or raw ID. Sonnet, Opus and
+            GPT_SOL aliases default true; Haiku and GPT_LUNA default false. Raw IDs
+            default false, including an exact configured GPT ID. Ignored and logged
+            as ignored for absent m and m=auto; their fixed role settings apply.
+
+            Parsed as a boolean, so the string `"false"` is false (a bare truth
+            test would misread it as true); an absent parameter is
+            distinguishable from an explicit false.
+
+            Claude true sends adaptive thinking. GPT true means high effort; false
+            means Sol low or Luna none. Sol low still reasons. GPT sends neither
+            sampling temperature nor Claude fields; chat also omits Claude temperature.
+            Provider rejection remains a typed error without silent downgrade.
+            Chat has a hard 64,000-token ceiling per round, including GPT reasoning;
+            incomplete output does not increase that ceiling or trigger a retry.
+          schema:
+            type: boolean
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaudeToolsRequest'
+            examples:
+              basic:
+                value:
+                  clientName: Acme Corp
+                  workspace: ws_123
+                  messages:
+                    - role: user
+                      content: What are the current open risks?
+                  toolsToUse:
+                    - knowledge_base_open_topics_overview
+      responses:
+        '200':
+          description: |
+            Newline-delimited stream of JSON objects. A failure that occurs after
+            streaming has begun terminates the stream with a trailing
+            `{"error":"..."}` line under this same `200` status.
+          content:
+            text/plain:
+              schema:
+                type: string
+                description: NDJSON stream; each line is one Claude stream chunk.
+              examples:
+                stream:
+                  value: |
+                    {"data":"Here are the current risks"}
+                    {"toolData":{"id":"tooluse_9f3Ak0Lp","name":"knowledge_base_open_topics_overview","phase":"started"}}
+                    {"toolData":{"id":"tooluse_9f3Ak0Lp","name":"knowledge_base_open_topics_overview","phase":"completed","context":"6 items found."}}
+                midStreamError:
+                  value: |
+                    {"data":"Here are the current risks"}
+                    {"error":"modelStreamErrorException: stream interrupted"}
+        '400':
+          description: |
+            Request rejected before streaming started (e.g. missing `messages`, or
+            an unauthenticated request). Body is a single typed NDJSON error line.
+          content:
+            text/plain:
+              schema:
+                type: string
+                description: One `{"error":"..."}` NDJSON line.
+              examples:
+                missingMessages:
+                  value: '{"error":"missing param messages"}'
+                unauthenticated:
+                  value: '{"error":"Only signed in users can use this service; provide a valid token."}'
+        '500':
+          description: |
+            Server or bootstrap error detected before streaming started. Body is a
+            single typed NDJSON error line; the request payload is not included. A
+            Bedrock/model error that occurs after streaming has already begun
+            instead keeps HTTP `200` and appends the same `{"error":"..."}` line to
+            the stream.
+          content:
+            text/plain:
+              schema:
+                type: string
+                description: One `{"error":"..."}` NDJSON line.
+              examples:
+                errorLine:
+                  value: '{"error":"validationException: malformed request"}'
+    options:
+      tags:
+        - llm
+      operationId: streamClaudeWithToolsOptions
+      summary: CORS preflight for Claude tool streaming.
+      security: []
+      responses:
+        '200':
+          description: Preflight accepted.
+  /scripts/llm-api/tools/aws-claude-bedrock-kb.php:
+    post:
+      tags:
+        - llm
+      operationId: streamBedrockKbBaseline
+      security:
+        - bearerAuth: []
+      summary: Classic-RAG baseline — answer from passages retrieved out of a Bedrock Knowledge Base.
+      description: |
+        Capability `baseline-retrieval-endpoint` (the `bedrock-kb` subject of the
+        answer-quality evaluation). Streams newline-delimited JSON over
+        `text/plain`, in the **same envelope family as
+        `aws-claude-tools.php`** — this route `require_once`s that file and
+        reuses its auth, model selection, diagnostics and
+        `callClaudeAPIWithStreaming` verbatim, so the two systems this
+        endpoint exists to compare differ only in how they reach material.
+        The one addition is the two-phase `retrieval` envelope (see
+        ./contracts/llm-chat-streaming-protocol.md, "The `retrieval`
+        envelope") plus, on a generating turn, the baseline's own system
+        prompt grounded with the retrieved passages on the **last user
+        message** — never the system block, so a consumer can hash
+        `claudeApiParams.system` to identify the prompt independent of
+        retrieval.
+
+        **No tool channel at all.** `callClaudeAPIWithStreaming` is always
+        called with an empty tools array, so `aws-claude-tools.php`'s own
+        `!empty($tools)` gate never sends Bedrock a `toolConfig` — the route
+        structurally cannot emit a `toolData` line, not merely by
+        convention. See the streaming contract for why that guarantee holds
+        even under a model that attempts a tool call.
+
+        **Refused, not silently ignored.** Unlike the chat route's
+        documented `toolsToUse: null` / `tools: []` silent-fallback traps
+        (`ClaudeToolsRequest`), this route refuses `tools`, `toolsToUse` and
+        `attachments` outright with `400` when any of them is present — a
+        caller sending them has confused two subjects. See
+        `BedrockKbRequest`.
+
+        **`generate: false`** stops the turn after the `retrieval`
+        envelope's `completed` line: no system prompt is loaded, no
+        grounding block is built, and no Bedrock model call is made. Used as
+        a retrieval-only / negative-control probe by the evaluation
+        harness.
+
+        Retrieval runs exactly once per request, for the **last user
+        message only** — prior turns in `messages` still frame the answer
+        but are never re-queried.
+
+        Error handling is exactly the chat route's: every line is valid
+        JSON, any failure is a single typed `{"error":"..."}` line that ends
+        the turn, the request payload is never included in the response,
+        and a failure detected before streaming starts sets a `4xx`/`5xx`
+        status while a mid-stream failure keeps the already-committed `200`
+        and appends the `error` line. Because the `retrieval.started` line
+        is written and flushed **before** the Bedrock `Retrieve` call, a
+        failed retrieve is always a mid-stream failure (`200` plus a
+        trailing `error` line, no `completed` line) — see
+        ./contracts/llm-chat-streaming-protocol.md for why a `started` line
+        with no `completed` line is the failure case and
+        `passageCount: 0` on a `completed` line is a result.
+      parameters:
+        - name: m
+          in: query
+          required: false
+          description: >
+            Same parameter as `aws-claude-tools.php`'s `m` — see that
+            operation's `m` parameter for the full selection/validation
+            rules. `m=auto` classifies the **ungrounded** last user message
+            (never the retrieved passages), so the baseline routes to the
+            same model the chat route would for the same question.
+          schema:
+            type: string
+        - name: thinking
+          in: query
+          required: false
+          description: >
+            Same parameter as `aws-claude-tools.php`'s `thinking` — see that
+            operation's `thinking` parameter for the full defaulting rules.
+          schema:
+            type: boolean
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BedrockKbRequest'
+            examples:
+              retrievalOnly:
+                value:
+                  workspace: ws_123
+                  messages:
+                    - role: user
+                      content: What are the current open risks?
+                  generate: false
+                  debug: true
+              generating:
+                value:
+                  workspace: ws_123
+                  messages:
+                    - role: user
+                      content: What are the current open risks?
+                  topK: 5
+      responses:
+        '200':
+          description: |
+            Newline-delimited stream of JSON objects, in the chat route's
+            envelope family plus `retrieval`. A failure that occurs after
+            streaming has begun (including a failed Bedrock `Retrieve` call)
+            terminates the stream with a trailing `{"error":"..."}` line
+            under this same `200` status.
+          content:
+            text/plain:
+              schema:
+                type: string
+                description: NDJSON stream; each line is one envelope.
+              examples:
+                retrievalOnlyTraced:
+                  value: |
+                    {"debug":{"requestId":"a1b2c3d4e5f6"}}
+                    {"status":{"state":"retrieving"}}
+                    {"retrieval":{"id":"ret_9f3ak0lp2b7c","phase":"started"}}
+                    {"retrieval":{"id":"ret_9f3ak0lp2b7c","phase":"completed","context":"2 passages retrieved.","passageCount":2,"query":"What are the current open risks?","knowledgeBaseId":"KB123ABC","topK":10,"passages":[{"order":0,"score":0.81,"documentId":"doc-1","bucket":"corpus","key":"risk-register.pdf","excerpt":"Risk register updated…"},{"order":1,"score":0.62,"bucket":"corpus","key":"minutes.pdf","excerpt":"Second passage…"}]}}
+                retrievalOnlyEmptyResult:
+                  value: |
+                    {"status":{"state":"retrieving"}}
+                    {"retrieval":{"id":"ret_1a2b3c4d5e6f","phase":"started"}}
+                    {"retrieval":{"id":"ret_1a2b3c4d5e6f","phase":"completed","context":"0 passages retrieved.","passageCount":0}}
+                generatingAnswer:
+                  value: |
+                    {"status":{"state":"retrieving"}}
+                    {"retrieval":{"id":"ret_9f3ak0lp2b7c","phase":"started"}}
+                    {"retrieval":{"id":"ret_9f3ak0lp2b7c","phase":"completed","context":"2 passages retrieved.","passageCount":2}}
+                    {"model":{"id":"eu.anthropic.claude-sonnet-4-6"}}
+                    {"status":{"state":"responding"}}
+                    {"data":"Based on the retrieved passages, the open risks are…"}
+                failedRetrieval:
+                  value: |
+                    {"status":{"state":"retrieving"}}
+                    {"retrieval":{"id":"ret_deadbeefcafe","phase":"started"}}
+                    {"error":"RetrieveException: internal server error"}
+                systemPromptUnavailable:
+                  description: >
+                    `generate` was not `false` but the baseline's own system
+                    prompt file could not be loaded. Always a mid-stream
+                    failure in practice — the retrieval envelope has already
+                    flushed by the time this is detected, so headers are
+                    already committed to `200` and the status is never
+                    flipped to `5xx`.
+                  value: |
+                    {"status":{"state":"retrieving"}}
+                    {"retrieval":{"id":"ret_9f3ak0lp2b7c","phase":"started"}}
+                    {"retrieval":{"id":"ret_9f3ak0lp2b7c","phase":"completed","context":"0 passages retrieved.","passageCount":0}}
+                    {"error":"Unable to load the system prompt for this turn."}
+        '400':
+          description: |
+            Request rejected before streaming started: missing/empty `messages`,
+            a refused `tools`/`toolsToUse`/`attachments` field, an out-of-range or
+            non-integer `topK`, a non-boolean `generate`, a malformed `m`, or an
+            unauthenticated request. Body is a single typed NDJSON error line.
+          content:
+            text/plain:
+              schema:
+                type: string
+                description: One `{"error":"..."}` NDJSON line.
+              examples:
+                missingMessages:
+                  value: '{"error":"missing param messages"}'
+                refusedField:
+                  value: '{"error":"field tools is not supported by the baseline retrieval route"}'
+                badTopK:
+                  value: '{"error":"topK must be an integer between 1 and 100"}'
+                badGenerate:
+                  value: '{"error":"generate must be a boolean"}'
+                unauthenticated:
+                  value: '{"error":"Only signed in users can use this service; provide a valid token."}'
+        '403':
+          description: |
+            The route is not enabled on this instance, or not enabled for the
+            requested workspace (`bedrock_kb_enabled` / `bedrock_kb_workspaces`,
+            an explicit allow-list with no wildcard). Refused before any
+            retrieval; the message deliberately names nothing about what the
+            index holds.
+          content:
+            text/plain:
+              schema:
+                type: string
+                description: One `{"error":"..."}` NDJSON line.
+              examples:
+                disabled:
+                  value: '{"error":"The baseline retrieval route is not enabled on this instance."}'
+                foreignWorkspace:
+                  value: '{"error":"The baseline retrieval route is not enabled for this workspace."}'
+        '500':
+          description: |
+            Server or bootstrap error detected before streaming started —
+            e.g. no Bedrock Knowledge Base configured for this instance, a
+            `bedrock_kb_type` other than `VECTOR` or `MANAGED`, or any other unexpected fault caught by the route's outer handler
+            before the first byte is written — reported as
+            `{"error":"Internal error: <exception message>"}`. Body is a
+            single typed NDJSON error line; the request payload is not
+            included. (A missing baseline system prompt is a
+            *different* failure — see the `200` response's
+            `systemPromptUnavailable` example: by the time it is detected,
+            the retrieval envelope has already streamed, so it is always a
+            mid-stream failure under the already-committed `200`, never a
+            `5xx`.)
+          content:
+            text/plain:
+              schema:
+                type: string
+                description: One `{"error":"..."}` NDJSON line.
+              examples:
+                unconfigured:
+                  value: '{"error":"No Bedrock knowledge base is configured for this instance."}'
+                unsupportedType:
+                  value: '{"error":"Unsupported bedrock_kb_type \"KENDRA\"; expected VECTOR or MANAGED."}'
+                internal:
+                  value: '{"error":"Internal error: unexpected failure detail"}'
+    options:
+      tags:
+        - llm
+      operationId: streamBedrockKbBaselineOptions
+      summary: CORS preflight for the Bedrock KB baseline route.
+      security: []
+      responses:
+        '200':
+          description: Preflight accepted.
+  /scripts/llm-api/tools/aws-claude-bedrock-kb-corpus.php:
+    get:
+      tags:
+        - llm
+      operationId: listBedrockKbCorpus
+      security:
+        - bearerAuth: []
+      summary: List what the Bedrock Knowledge Base can retrieve.
+      description: |
+        Capability `baseline-retrieval-endpoint`. Returns a **single JSON
+        document** — unlike the baseline answering route, this endpoint
+        never streams, so its HTTP status is always meaningful. Exists so
+        the answer-quality evaluation harness, which holds no cloud
+        credential, can check the baseline's retrievable set against the
+        pool its gold was curated against (corpus parity) without reaching
+        AWS directly.
+
+        Primary source is `ListKnowledgeBaseDocuments`, which reports
+        indexing state (`status`/`statusReason`) — a document that is
+        present but failed to index is exactly the case a bucket listing
+        alone would miss. When that call is unsupported for the configured
+        data source (`ValidationException` or `UnsupportedOperationException`
+        on the **first** page only — the same fault on a continuation
+        request is a typed error, never a silently restarted listing), the
+        route falls back to listing the data source's S3 bucket directly and
+        reports `source: "s3-listing"` so a consumer can decline or flag the
+        weaker source rather than trust it silently. Every cursor is tagged
+        by the source it was minted from (`kb:...` for the primary listing,
+        `s3:...` for the fallback), so a listing that started on either
+        source stays pageable to completion without ever re-attempting the
+        other; an untagged or malformed cursor is refused with a typed 400
+        rather than guessed at.
+
+        Documents are identified by `bucket`/`key`, split from the
+        underlying `s3://bucket/key` URI — never a re-parseable URI — on
+        both sources. On the primary (`kb-documents`) source only, an
+        identifier that does not resolve to an `s3://bucket/key` URI keeps
+        `locationType` and no key so it stays countable rather than
+        silently missing; the S3 fallback (`s3-listing`) enumerates a
+        bucket listing directly and always yields `bucket`/`key` for every
+        object it lists, so it never emits `locationType`. The response
+        also reports the most recent ingestion job's outcome (including a
+        `FAILED` one) as context, not as part of the answer — an ingestion
+        report failure downgrades to `ingestion.error` rather than failing a
+        listing that itself succeeded.
+
+        Same authorization as the answering route: signed-in user, instance
+        enablement, and a workspace on the allow-list — refused before any
+        AWS call, and a refusal names nothing the index holds.
+      parameters:
+        - name: workspace
+          in: query
+          required: false
+          description: >
+            Workspace id, checked against the same `bedrock_kb_workspaces`
+            allow-list as the answering route. Absent or unlisted is refused
+            with `403`.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: >
+            Page size. Clamped to `1..1000`; default `1000`. The primary
+            (`kb-documents`) source additionally caps each page at `100`,
+            its service limit (stricter than the SDK model's `1000`), so a
+            larger corpus arrives over more pages; drain `nextCursor`
+            either way.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 1000
+        - name: cursor
+          in: query
+          required: false
+          description: >
+            Opaque continuation token from a previous response's
+            `nextCursor`. Internally tagged by source (`kb:` for the
+            primary listing, `s3:` for the fallback) so it always routes
+            back to the same source it was minted from — a fallback cursor
+            never re-attempts a primary call that data source has already
+            proven unsupported, and an untagged/malformed cursor is refused
+            with a typed 400 rather than guessed at.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The corpus listing, one page at a time.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BedrockKbCorpusResponse'
+              examples:
+                primarySource:
+                  value:
+                    knowledgeBaseId: KB123ABC
+                    dataSourceId: DS456DEF
+                    source: kb-documents
+                    documents:
+                      - bucket: corpus
+                        key: risk-register.pdf
+                        status: INDEXED
+                        updatedAt: '2026-09-01T10:00:00+00:00'
+                      - bucket: corpus
+                        key: minutes.xyz
+                        status: FAILED
+                        statusReason: unsupported format
+                    nextCursor: kb:eyJrZXkiOiJuZXh0LXRva2VuIn0=
+                    ingestion:
+                      jobId: job-123
+                      status: COMPLETE
+                      startedAt: '2026-09-01T09:00:00+00:00'
+                      updatedAt: '2026-09-01T09:05:00+00:00'
+                      statistics:
+                        numberOfDocumentsScanned: 5
+                        numberOfDocumentsFailed: 0
+                fallbackSource:
+                  value:
+                    knowledgeBaseId: KB123ABC
+                    dataSourceId: DS456DEF
+                    source: s3-listing
+                    documents:
+                      - bucket: corpus
+                        key: docs/s3-fallback.pdf
+                        updatedAt: '2026-09-01T10:00:00+00:00'
+        '400':
+          description: Unauthenticated request. Refused before any config lookup or AWS call.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorObject'
+              examples:
+                unauthenticated:
+                  value:
+                    error: Only signed in users can use this service; provide a valid token.
+        '403':
+          description: |
+            The route is not enabled on this instance, or not enabled for the
+            requested workspace. Refused before any AWS call; the message
+            names nothing the index holds.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorObject'
+              examples:
+                disabled:
+                  value:
+                    error: The baseline retrieval route is not enabled on this instance.
+        '500':
+          description: |
+            No Bedrock Knowledge Base or data source configured for this
+            instance, or an unexpected server fault (logged server-side only —
+            the message never embeds transport/host details).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorObject'
+              examples:
+                unconfigured:
+                  value:
+                    error: No Bedrock knowledge base is configured for this instance.
+                noDataSource:
+                  value:
+                    error: No Bedrock data source is configured for this instance.
+                internal:
+                  value:
+                    error: Internal error while listing the knowledge base corpus.
+        '502':
+          description: |
+            An AWS fault while listing — either not shaped like the
+            "operation unsupported" fallback trigger, or a fault on a
+            **continuation** request (which can never safely restart from the
+            weaker source mid-pagination, since that would silently splice a
+            kb-documents prefix onto an unrelated S3-listing suffix) — or
+            the S3 fallback's own refusal when the data source has nothing
+            it can list, e.g. a managed knowledge base's
+            `MANAGED_KNOWLEDGE_BASE_CONNECTOR` data source, which has no S3
+            bucket. A first-page fallback failure is prefixed with the
+            `ListKnowledgeBaseDocuments` fault that triggered the fallback,
+            which is what tells an unsupported primary listing from one that
+            merely rejected a parameter. A partial or restarted set is never
+            returned as though it were whole — this status carries no
+            `documents` key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorObject'
+              examples:
+                listFault:
+                  value:
+                    error: 'ValidationException: stale or malformed nextToken'
+                fallbackRefused:
+                  value:
+                    error: 'ListKnowledgeBaseDocuments failed (ValidationException: <AWS message>); S3 fallback: The data source (type MANAGED_KNOWLEDGE_BASE_CONNECTOR) has no S3 bucket to fall back to.'
+    options:
+      tags:
+        - llm
+      operationId: listBedrockKbCorpusOptions
+      summary: CORS preflight for the Bedrock KB corpus listing.
+      security: []
+      responses:
+        '200':
+          description: Preflight accepted.
+  /scripts/llm-api/tools/mcp.php:
+    post:
+      tags:
+        - llm
+      operationId: mcpJsonRpc
+      security:
+        - bearerAuth: []
+      summary: Model Context Protocol endpoint for the knowledge-base tools.
+      description: |
+        MCP server (Streamable HTTP transport, JSON-RPC 2.0) exposing the same
+        tools as `aws-claude-tools.php`; both delegate to the shared tool layer
+        in `tool-service.php` and the catalog in `tool-defs.json`. Implemented
+        with the official `mcp/sdk` PHP package (requires PHP >= 8.1).
+
+        Supported JSON-RPC methods: `initialize`, `ping`, `tools/list`,
+        `tools/call`. Notifications (e.g. `notifications/initialized`) return
+        `202`. `GET` (server-initiated SSE streams) is not supported and
+        returns `405`. `DELETE` terminates the session identified by the
+        `Mcp-Session-Id` header.
+
+        Sessions are issued on `initialize` via the `Mcp-Session-Id` response
+        header and must be echoed back on subsequent requests, along with
+        `Mcp-Protocol-Version` after negotiation.
+
+        Tool results map the internal `{context, result, contentType}` shape to
+        MCP content: `json` results become a JSON text block (object results
+        are mirrored as `structuredContent`), `text` results become a plain
+        text block, `document` results become a base64 embedded resource. Tool
+        results whose payload carries an `error` key are flagged `isError`.
+      parameters:
+        - name: workspace
+          in: query
+          required: false
+          description: |
+            Workspace id used to scope knowledge-base tool calls
+            (`workspace:<id>`). Omitted means the single-user `user` scope.
+          schema:
+            type: string
+        - name: Mcp-Session-Id
+          in: header
+          required: false
+          description: Session id issued by the `initialize` response header.
+          schema:
+            type: string
+        - name: Mcp-Protocol-Version
+          in: header
+          required: false
+          description: Negotiated MCP protocol version (echoed after initialize).
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: A JSON-RPC 2.0 request, notification, or batch.
+            examples:
+              initialize:
+                value:
+                  jsonrpc: '2.0'
+                  id: 1
+                  method: initialize
+                  params:
+                    protocolVersion: '2025-03-26'
+                    capabilities: {}
+                    clientInfo:
+                      name: example-client
+                      version: 1.0.0
+              toolCall:
+                value:
+                  jsonrpc: '2.0'
+                  id: 2
+                  method: tools/call
+                  params:
+                    name: knowledge_base_get_strategy_context
+                    arguments:
+                      categories:
+                        - mission
+                        - objective
+      responses:
+        '200':
+          description: JSON-RPC response (may be delivered as `text/event-stream`).
+          content:
+            application/json:
+              schema:
+                type: object
+                description: JSON-RPC 2.0 response object.
+        '202':
+          description: Notification accepted (no response body).
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+        '400':
+          description: Malformed JSON-RPC payload or unsupported protocol version.
+    get:
+      tags:
+        - llm
+      operationId: mcpServerStream
+      security:
+        - bearerAuth: []
+      summary: Server-initiated SSE stream (not supported).
+      responses:
+        '405':
+          description: GET streams are not supported by this server.
+    delete:
+      tags:
+        - llm
+      operationId: mcpTerminateSession
+      security:
+        - bearerAuth: []
+      summary: Terminate the MCP session given by Mcp-Session-Id.
+      parameters:
+        - name: Mcp-Session-Id
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Session terminated.
+    options:
+      tags:
+        - llm
+      operationId: mcpOptions
+      summary: CORS preflight for the MCP endpoint.
+      security: []
+      responses:
+        '200':
+          description: Preflight accepted.
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque access token
+      description: Bearer token accepted by the Scala API and PHP middleware.
+  responses:
+    Boolean:
+      description: Boolean result.
+      content:
+        application/json:
+          schema:
+            type: boolean
+    JsonValue:
+      description: JSON value.
+      content:
+        application/json:
+          schema: {}
+    JsonArray:
+      description: JSON array.
+      content:
+        application/json:
+          schema:
+            type: array
+            items: {}
+    StringArray:
+      description: String array.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              type: string
+    PlainTextError:
+      description: Error response. Some PHP endpoints set JSON headers before emitting plain text.
+      content:
+        text/plain:
+          schema:
+            type: string
+        application/json:
+          schema:
+            type: string
+    JsonError:
+      description: JSON error object.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorObject'
+  schemas:
+    CustomizationTemplateError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    JsonValue:
+      oneOf:
+        - type: object
+          additionalProperties:
+            $ref: '#/components/schemas/JsonValue'
+        - type: array
+          items:
+            $ref: '#/components/schemas/JsonValue'
+        - type: string
+        - type: number
+        - type: integer
+        - type: boolean
+        - type: 'null'
+    ErrorObject:
+      type: object
+      additionalProperties: true
+      properties:
+        error:
+          type: string
+        details:
+          type: string
+        message:
+          type: string
+    InferredDocumentDate:
+      type: object
+      required:
+        - date
+      additionalProperties: false
+      properties:
+        date:
+          type:
+            - string
+            - 'null'
+          pattern: ^\d{4}-\d{2}-\d{2}$
+          description: |
+            The inferred document date in the normalized day-precision shape
+            `YYYY-MM-DD`, or null when no confident date was produced (including the
+            oversized/unsupported-file guards). Only day precision is returned; the
+            vaguer shapes of ../contracts/entity-dates.md come from extraction, not from
+            this endpoint.
+        confidence:
+          type: string
+          enum:
+            - high
+            - low
+          description: How confident the model was. Clients may use it to decide whether to overwrite a heuristic prefill.
+    IngestOptions:
+      type: object
+      additionalProperties: true
+      properties:
+        language:
+          type: string
+        llm_model:
+          type: string
+          examples:
+            - sonnet
+        doc_summary_extraction:
+          type: boolean
+        additional_prompt_vars:
+          type: object
+          description: |
+            Custom variables for extraction prompts. When an extraction prompt
+            in the backend contains a corresponding variable placeholder, the
+            backend replaces it with the provided value.
+          additionalProperties:
+            type: string
+          properties:
+            company_name:
+              type: string
+        mapping_llm:
+          type: boolean
+        mapping_llm_reasoning:
+          type: boolean
+        mapping_llm_thinking:
+          type: boolean
+        status_extraction:
+          type: boolean
+        status_extraction_reasoning:
+          type: boolean
+        status_extraction_thinking:
+          type: boolean
+        kg_extraction_thinking:
+          type: boolean
+        relation_extraction:
+          type: boolean
+        relation_extraction_thinking:
+          type: boolean
+        relation_extraction_with_context:
+          type: boolean
+        relation_extraction_with_context_thinking:
+          type: boolean
+        summary_extraction:
+          type: boolean
+        summary_extraction_thinking:
+          type: boolean
+        llm_max_output_tokens:
+          type: integer
+          minimum: 1
+        mapping_score_filter_lb:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+        mapping_score_filter_mb:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+        mapping_score_filter_ub:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+        mapping_score_filter_llm:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+    TextIngestResponse:
+      type: object
+      description: Text/Markdown submission response; graph and attachment fields belong to the PDF/Office variant.
+      required:
+        - taskId
+      not:
+        anyOf:
+          - required: [graphId]
+          - required: [accessibleUrl]
+      properties:
+        taskId:
+          type: string
+          description: Shared queue id to poll via `mapping-result.php`.
+    PdfIngestResponse:
+      type: object
+      required:
+        - taskId
+        - graphId
+        - accessibleUrl
+      properties:
+        taskId:
+          type: string
+          description: Shared queue id to poll via `mapping-result.php`.
+        graphId:
+          type: string
+          description: Newly-created graph id/name.
+        accessibleUrl:
+          type: string
+          format: uri
+          description: Backend file URL for the original uploaded PDF or Office attachment.
+    MappingWaiting:
+      type: object
+      required:
+        - state
+        - message
+      properties:
+        state:
+          type: string
+          const: waiting
+        sharedId:
+          type: string
+        queueId:
+          type: integer
+        externalTaskId:
+          type: string
+        message:
+          type: string
+    MappingInProgress:
+      type: object
+      required:
+        - state
+        - queueId
+        - message
+      properties:
+        state:
+          type: string
+          const: inProgress
+        sharedId:
+          type: string
+        queueId:
+          type: integer
+        externalTaskId:
+          type: string
+        phase:
+          type: string
+          enum:
+            - optimizing
+            - compressing
+            - extracting
+          description: Active worker phase; omitted for legacy in-progress rows when no phase is known.
+        message:
+          type: string
+    MappingFailed:
+      type: object
+      required:
+        - state
+        - error
+      properties:
+        state:
+          type: string
+          const: failed
+        sharedId:
+          type: string
+        queueId:
+          type: integer
+        error:
+          type: string
+        phase:
+          type: string
+          enum:
+            - optimizing
+            - compressing
+            - extracting
+          description: Last recorded worker phase when available.
+    MappingTaskCleanup:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            required: [taskId, status]
+            properties:
+              taskId: {type: string}
+              status: {type: string, enum: [deleted, alreadyAbsent, error]}
+              error: {type: string}
+    MappingTaskCancellation:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            required: [taskId, status]
+            properties:
+              taskId: {type: string}
+              status: {type: string, enum: [cancelled, alreadyFinished, alreadyAbsent]}
+              previousState:
+                type: string
+                enum: [pending, in_progress]
+                description: Present when `status` is `cancelled`.
+              graphId:
+                type: [string, 'null']
+                description: The cancelled task's graph; present when `status` is `cancelled`.
+              graphDeleted:
+                type: boolean
+                description: Present for a task cancelled while `pending`; whether its graph was deleted.
+              state:
+                type: string
+                enum: [completed, failed]
+                description: Present when `status` is `alreadyFinished`.
+    MappingTaskList:
+      type: object
+      required:
+        - scope
+        - count
+        - tasks
+      properties:
+        scope:
+          type: string
+          description: The scope as provided in the request.
+        count:
+          type: integer
+          minimum: 0
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingTaskRecord'
+    MappingTaskRecord:
+      type: object
+      required:
+        - taskId
+        - state
+        - dateUploaded
+      properties:
+        taskId:
+          type: string
+          description: Shared queue id, pollable via `mapping-result.php`.
+        state:
+          type: string
+          enum:
+            - pending
+            - in_progress
+            - completed
+            - failed
+        dateUploaded:
+          type: string
+          format: date-time
+          description: Time the queue record was created (ISO 8601 UTC).
+        startedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: Time processing started, or null if not started.
+        finishedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: Time processing completed or terminally failed, or null.
+        graphId:
+          type:
+            - string
+            - 'null'
+          description: Target graph id from the task payload.
+        filename:
+          type:
+            - string
+            - 'null'
+          description: Stored attachment filename from the task payload.
+        documentName:
+          type:
+            - string
+            - 'null'
+          description: Original document name from the task payload.
+        docCreatedDate:
+          type:
+            - integer
+            - 'null'
+          format: int64
+          description: |
+            Document creation date from the task payload, echoed as stored: an INTEGER
+            number of epoch SECONDS, or null when the upload supplied none. Ingestion
+            validates the field (see `ingestDocument`), so no other shape reaches the
+            payload. Records enqueued before validation was introduced may still hold a
+            string; readers should tolerate that and coerce.
+        docCreatedDateSource:
+          type:
+            - string
+            - 'null'
+          enum:
+            - llm
+            - filename
+            - metadata
+            - fallback
+            - userEdited
+            - null
+          description: Origin of `docCreatedDate` from the task payload, or null when the upload supplied none.
+    MappingResultFile:
+      type: object
+      additionalProperties: true
+      properties:
+        task-id:
+          type: string
+        startedAt:
+          type: string
+          description: Server-local timestamp written by the worker.
+        state:
+          type: string
+          enum:
+            - inProgress
+            - finished
+            - error
+            - timeout
+        progress:
+          type: number
+          minimum: 0
+          maximum: 1
+        input:
+          type: object
+          additionalProperties: true
+          properties:
+            graphId:
+              type: string
+            filename:
+              type: string
+            accessibleUrl:
+              type: string
+              format: uri
+            scopes:
+              oneOf:
+                - type: string
+                - type: array
+                  items:
+                    type: string
+            options:
+              $ref: '#/components/schemas/IngestOptions'
+            docCreatedDate:
+              type:
+                - integer
+                - 'null'
+              format: int64
+              description: Epoch SECONDS, as validated at ingestion; null when the upload supplied none.
+            docCreatedDateSource:
+              type:
+                - string
+                - 'null'
+              enum:
+                - llm
+                - filename
+                - metadata
+                - fallback
+                - userEdited
+                - null
+        partialResults:
+          type: array
+          items:
+            $ref: '#/components/schemas/JsonValue'
+        response:
+          $ref: '#/components/schemas/JsonValue'
+        duration:
+          type: integer
+          minimum: 0
+        error:
+          $ref: '#/components/schemas/JsonValue'
+    ClaudeToolsRequest:
+      type: object
+      required:
+        - messages
+      additionalProperties: true
+      properties:
+        messages:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ClaudeMessage'
+        tools:
+          type: array
+          description: >
+            Optional explicit Bedrock tool definitions. Defaults to
+            `tool-defs.json`. CAUTION: this fallback is gated by `!empty()`,
+            so `tools: []` does NOT request a tools-free turn — it silently
+            falls through to the full workspace catalog. To run without
+            tools, use `toolsToUse: []` instead.
+          items:
+            $ref: '#/components/schemas/ToolDefinition'
+        toolsToUse:
+          oneOf:
+            - $ref: '#/components/schemas/ToolName'
+            - type: array
+              items:
+                $ref: '#/components/schemas/ToolName'
+          description: >
+            Optional allow-list of tool names, intersected against the
+            workspace tool catalog; only the intersection is sent to Bedrock.
+
+            **Tools-free turns.** An empty intersection omits Bedrock's
+            `toolConfig` entirely (no empty tools block is sent), so
+            `toolsToUse: []` — or an allow-list of names not in the catalog,
+            such as `["none"]` — yields a genuine tools-free turn. Prefer the
+            literal `[]`.
+
+            **Silent-fallback traps.** The presence gate is `isset()`, so
+            `toolsToUse: null` does not mean "no tools": it makes the field
+            invisible and the request falls through to `tools`, whose own
+            gate is `!empty()` — meaning `tools: []` is likewise invisible.
+            A request carrying `toolsToUse: null`, or relying on `tools: []`,
+            therefore silently arms the FULL workspace catalog without any
+            error. Consumers that need a tools-free turn must send
+            `toolsToUse: []` and should verify from the response stream that
+            no `toolData` lines appear, rather than trusting the request
+            shape.
+        attachments:
+          type: array
+          maxItems: 5
+          description: >
+            S3 files injected into the last user message. Claude uses document blocks;
+            GPT uses original PDFs as native Responses input_file and complete UTF-8
+            txt/md/csv/html as input_text. GPT rejects unsupported initial formats
+            before answer inference; tool documents return correlated errors, and date
+            inference returns null. No local PDF/Office conversion or model fallback. Per-turn limits (measured 2026-08-20): at most
+            **5 files** and **5 MB total** across all attachments. Scanned
+            PDFs typically hit the size limit before the file count. Callers
+            must enforce the limits client-side and refuse an oversized set
+            rather than rely on the endpoint's behavior beyond them.
+          items:
+            $ref: '#/components/schemas/ClaudeAttachment'
+        debug:
+          type: boolean
+          default: false
+          description: >
+            Enables the assistant-turn-trace debug output: `toolData` lines
+            additionally carry `input` on the `executing` phase and
+            `resultItemUris` on the `completed` phase, and standalone
+            `{"debug": ...}` diagnostic lines may appear. With `debug`
+            absent or false the stream is byte-for-byte identical to the
+            non-debug contract. See
+            ./contracts/llm-chat-streaming-protocol.md, "Debug mode".
+        workspace:
+          type: string
+          description: Workspace id. Tool calls use `workspace:<id>`; absent value falls back to `user`.
+        clientName:
+          type: string
+          description: Name of the organization or person substituted into the server-side system prompt.
+        systemPrompt:
+          type: string
+          description: >
+            Optional caller-supplied system prompt (assistant-system-prompt
+            capability). When present and a non-empty string, it REPLACES the
+            workspace's configured prompt for this turn — replacement, not
+            composition. When absent, empty, whitespace-only, null, or not a
+            string, the workspace prompt is used and the turn behaves exactly
+            as without the field (the value never blanks the prompt).
+            `${clientName}` / `${customization.clientName}` are substituted on
+            the same terms as in the workspace prompt. Framing only — it does
+            NOT widen tool access (governed solely by `toolsToUse` and the
+            workspace catalog) and does not relax the signed-in-user
+            requirement. In debug mode the sanitized claudeApiParams.system or
+            responsesApiParams.instructions diagnostic carries the actual framing.
+    ClaudeMessage:
+      type: object
+      required:
+        - role
+        - content
+      properties:
+        role:
+          type: string
+          # `system` is deliberately absent: a first message with role `system`
+          # is stripped by the endpoint and its content DISCARDED (it is not
+          # promoted to the turn's system prompt). The only way to supply a
+          # custom system prompt is the top-level `systemPrompt` field.
+          enum:
+            - user
+            - assistant
+        content:
+          type: string
+    ClaudeAttachment:
+      type: object
+      required:
+        - remoteFileName
+      properties:
+        remoteFileName:
+          type: string
+          description: Full S3 object key in the configured files bucket.
+        name:
+          type: string
+          description: Display filename used to infer Bedrock document format.
+    ToolDefinition:
+      type: object
+      required:
+        - name
+        - description
+        - input_schema
+      additionalProperties: true
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        input_schema:
+          type: object
+          additionalProperties: true
+    ToolName:
+      type: string
+      enum:
+        - knowledge_base_open_topics_overview
+        - knowledge_base_get_items
+        - knowledge_base_write
+        - knowledge_base_get_document_text
+        - knowledge_base_get_item_details
+        - knowledge_base_get_strategy_context
+        - get_current_datetime
+        - activate_skill
+        - ask_user
+    BedrockKbRequest:
+      type: object
+      required:
+        - messages
+      additionalProperties: true
+      description: >
+        Request body for `aws-claude-bedrock-kb.php` (capability
+        `baseline-retrieval-endpoint`). Deliberately a narrower sibling of
+        `ClaudeToolsRequest`, not that schema reused: three of its fields are
+        refused outright rather than accepted, ignored, or silently
+        misread.
+      properties:
+        messages:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ClaudeMessage'
+          description: >
+            Same shape and the same system-message-stripping rule as the
+            chat route's `messages` (a first message with `role: system` is
+            removed and its content discarded).
+        tools:
+          description: >
+            **Refused with `400`** (`field tools is not supported by the
+            baseline retrieval route`) when the key is present at all,
+            regardless of value. Contrast with the chat route's
+            `ClaudeToolsRequest.tools`, where an empty array silently falls
+            through to the full workspace catalog rather than erroring — a
+            trap this route closes by refusing the field outright rather
+            than reproducing that fallback.
+        toolsToUse:
+          description: >
+            **Refused with `400`** (`field toolsToUse is not supported by
+            the baseline retrieval route`) when the key is present at all,
+            regardless of value — including `null`. The chat route's own
+            `toolsToUse: null` silent-fallback trap (`ClaudeToolsRequest`)
+            cannot arise here because the field is never read.
+        attachments:
+          description: >
+            **Refused with `400`** (`field attachments is not supported by
+            the baseline retrieval route`) when the key is present at all.
+            The baseline answers only from retrieved passages; there is no
+            channel to inject S3 documents directly into the turn.
+        debug:
+          type: boolean
+          default: false
+          description: >
+            Enables the trace-only fields on the `retrieval` envelope's
+            `completed` phase (`query`, `knowledgeBaseId`, `topK`,
+            `knowledgeBaseType`, `rerankingModelType`, `passages[]`) plus the same `{"debug": ...}` diagnostic lines as
+            the chat route: `requestId` (emitted first, before retrieval,
+            on ANY debug turn — including a `generate: false` turn) and,
+            additionally, `modelSelection`/`claudeApiParams` on a
+            *generating* turn only (they concern model resolution and the
+            call to Bedrock, neither of which happens when `generate` is
+            `false`). See ./contracts/llm-chat-streaming-protocol.md, "The
+            `retrieval` envelope". With `debug` absent or false,
+            `retrieval.completed` still always carries `context` and
+            `passageCount` — those two are not trace-only.
+        workspace:
+          type: string
+          description: >
+            Workspace id. Authorization, not just scoping: the route is
+            gated per-instance (`bedrock_kb_enabled`) and per-workspace
+            (`bedrock_kb_workspaces`, an explicit allow-list — there is no
+            wildcard). An absent, empty, or unlisted value is refused with
+            `403` before any retrieval; tool calls elsewhere in this API use
+            `workspace:<id>` scoping, but this route has no tool call to
+            scope, so the check lives here directly.
+        clientName:
+          type: string
+          description: >
+            Name of the organization or person substituted into the baseline system prompt's
+            `${clientName}` / `${customization.clientName}` placeholder.
+            Same substitution rule as `ClaudeToolsRequest.clientName`.
+        systemPrompt:
+          type: string
+          description: >
+            Optional caller-supplied system prompt. When present and a
+            non-empty string, it REPLACES the baseline's own system prompt
+            for this turn — the baseline's dedicated framing (which tells
+            the model to answer only from the supplied passages), never the
+            workspace's tool-calling persona, which would write
+            tool-invocation instructions into a turn that has no tool
+            channel to satisfy them. Same absent/empty/whitespace/
+            non-string fallback rule as `ClaudeToolsRequest.systemPrompt` —
+            a blank value never blanks the prompt. In both the default and
+            caller-supplied prompt, `${clientName}` /
+            `${customization.clientName}` are substituted as above, and
+            `${kbDocuments}` is substituted with "the organization's documents"
+            for `organizational` (the default), or "the knowledge base owner's
+            documents" for `personal`, according to the workspace's `kbKind`.
+        topK:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 10
+          description: >
+            Number of passages Bedrock retrieves — `numberOfResults` in
+            `vectorSearchConfiguration` or, when the instance's
+            `bedrock_kb_type` is `MANAGED`, in `managedSearchConfiguration`
+            (which also pins `rerankingModelType: MANAGED`, the service
+            default). Bedrock's own bound is `1..100` for both. **Refused with `400`** (`topK must be an
+            integer between 1 and 100`) rather than clamped when out of
+            bound, and likewise refused — not silently coerced — for a
+            value that is not strictly an integer (a fractional number such
+            as `10.9`, or a numeric string such as `"7"`): the caller asked
+            one question and a coercion would silently answer a different
+            one.
+        generate:
+          type: boolean
+          default: true
+          description: >
+            `false` stops the turn after the `retrieval` envelope's
+            `completed` line: no system prompt is loaded, no grounding
+            block is built, and no Bedrock model call is made — used as a
+            retrieval-only / negative-control probe. Parsed strictly
+            (boolean validation with no fallback on failure): an
+            unparseable value such as `"maybe"` is **refused with `400`**
+            (`generate must be a boolean`) rather than silently defaulting
+            to `true`, because a client typo here would quietly change a
+            generating turn into a retrieval-only one and be scored as a
+            real result rather than a client error.
+    BedrockKbDocument:
+      type: object
+      additionalProperties: false
+      properties:
+        bucket:
+          type: string
+        key:
+          type: string
+        locationType:
+          type: string
+          description: >
+            Present, with `bucket`/`key` both absent, when the document's
+            identifier does not resolve to an `s3://bucket/key` URI — kept
+            COUNTABLE rather than silently dropped, so a consumer indexing
+            by bucket/key can tell "present but not resolvable this way"
+            from "silently lost" (both would otherwise read as an
+            unmatchable Document, i.e. a false corpus mismatch).
+        status:
+          type: string
+          description: >
+            `ListKnowledgeBaseDocuments` indexing status (e.g. `INDEXED`,
+            `FAILED`). Present only on the primary (`kb-documents`) source —
+            the S3 fallback lists what is present in the bucket, not what
+            indexed, and carries no `status`.
+        statusReason:
+          type: string
+          description: Present alongside a `FAILED` (or similar) `status`, when AWS reports one.
+        updatedAt:
+          type: string
+          description: >
+            Stringified timestamp, when the underlying AWS response carries
+            one. This is an `Aws\Api\DateTimeResult` cast to string, i.e.
+            PHP's `format('c')` — ISO 8601 with a numeric UTC offset
+            (`2026-09-01T10:00:00+00:00`), not the `Z`-suffixed form. Both
+            are valid ISO 8601, but a `Z`-anchored regex or a string
+            comparison against a `Z`-suffixed value will not match; parse
+            this as a timestamp rather than compare it as a string.
+    BedrockKbCorpusResponse:
+      type: object
+      required:
+        - knowledgeBaseId
+        - dataSourceId
+        - source
+        - documents
+      additionalProperties: false
+      properties:
+        knowledgeBaseId:
+          type: string
+        dataSourceId:
+          type: string
+        source:
+          type: string
+          enum:
+            - kb-documents
+            - s3-listing
+          description: >
+            `kb-documents` is `ListKnowledgeBaseDocuments`, the primary
+            source, which reports indexing state. `s3-listing` is the
+            fallback used when that call is unsupported for the configured
+            data source — it reports what is PRESENT in the bucket, not
+            what indexed, so a consumer running a corpus-parity check
+            should decline, or at least flag, a listing on this weaker
+            source rather than trust it as equivalent.
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/BedrockKbDocument'
+        nextCursor:
+          type: string
+          description: >
+            Opaque continuation token for the next page, present only when
+            more results remain. Pass back verbatim as the `cursor` query
+            parameter. Tagged by source (`kb:...` from the primary listing,
+            `s3:...` from the fallback) so a later request with it routes
+            straight back to the same source, never re-attempting a primary
+            call that data source has already proven unsupported.
+        ingestion:
+          type: object
+          additionalProperties: true
+          description: >
+            The most recent ingestion job's outcome (by `STARTED_AT`
+            descending), reported as context rather than as part of the
+            answer — a document that is present but failed to index is
+            exactly the case a set comparison alone would pass. `error`
+            alone (an AWS error code) means the ingestion-job lookup itself
+            failed; this never fails a listing that itself succeeded.
+          properties:
+            jobId:
+              type:
+                - string
+                - 'null'
+              description: >
+                All four of `jobId`/`status`/`startedAt`/`updatedAt` are
+                always present together (when a job was found at all) but
+                each is independently nullable — the route writes
+                `$job['...'] ?? null` per field rather than omitting an
+                absent one, so a strict validator must accept `null` here,
+                not just a string.
+            status:
+              type:
+                - string
+                - 'null'
+            startedAt:
+              type:
+                - string
+                - 'null'
+              description: >
+                Same `Aws\Api\DateTimeResult`-cast-to-string shape as
+                `BedrockKbDocument.updatedAt` (`format('c')`, numeric UTC
+                offset, not `Z`-suffixed) when present.
+            updatedAt:
+              type:
+                - string
+                - 'null'
+              description: Same shape as `startedAt` above, when present.
+            statistics:
+              type:
+                - object
+                - 'null'
+              additionalProperties: true
+            error:
+              type: string
+              description: >
+                Present INSTEAD of the five fields above, only when the
+                ingestion-job lookup itself failed (an AWS error code) —
+                never alongside them.
+    ClaudeStreamLine:
+      oneOf:
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              type: string
+        - type: object
+          required:
+            - toolData
+          properties:
+            toolData:
+              type: object
+              required:
+                - name
+              properties:
+                id:
+                  type: string
+                  description: Correlates started/executing/completed lines for one tool call.
+                name:
+                  type: string
+                phase:
+                  type: string
+                  enum:
+                    - started
+                    - executing
+                    - completed
+                context:
+                  type: string
+                  description: Human-readable activity summary; present only on the `completed` phase.
+                input:
+                  description: >
+                    Debug-enabled requests only (assistant-turn-trace): the tool's
+                    parsed input arguments, emitted on the `executing` phase — the
+                    earliest lifecycle line at which the input exists (at `started`
+                    the arguments are still streaming from the model). Null when the
+                    model supplied no arguments. Never present without `debug: true`.
+                  oneOf:
+                    - type: object
+                      additionalProperties: true
+                    - type: 'null'
+                resultItemUris:
+                  type: array
+                  description: >
+                    Debug-enabled requests only (assistant-turn-trace): URIs of the
+                    knowledge-base items contained in the tool result, emitted on the
+                    `completed` phase — every `uri` value found in the result payload,
+                    document order, deduplicated. Empty when the result carries no
+                    items. Never present without `debug: true`.
+                  items:
+                    type: string
+        - type: object
+          required: [model]
+          properties:
+            model:
+              type: object
+              required: [id]
+              properties:
+                id:
+                  type: string
+                  description: Effective Bedrock ID for this round; diagnostics only.
+        - type: object
+          required: [status]
+          properties:
+            status:
+              type: object
+              required: [state]
+              properties:
+                state:
+                  type: string
+                  enum: [thinking, tool, responding, retrieving]
+                  description: Retrieving is emitted by the KB baseline only.
+        - type: object
+          required: [reasoning]
+          properties:
+            reasoning:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  description: Claude reasoning text or an available GPT provider summary; never opaque encrypted reasoning.
+        - type: object
+          required: [error]
+          properties:
+            error:
+              type: string
+              description: Terminal failure, including incomplete output or EOF without completion; partial data is not retracted.
+        - type: object
+          required: [interaction]
+          properties:
+            interaction:
+              type: object
+              required: [id, selection, prompt, options, allowFreeText]
+              properties:
+                id: {type: string}
+                selection: {type: string, enum: [single, multiple]}
+                prompt: {type: string}
+                options:
+                  type: array
+                  items:
+                    type: object
+                    required: [label, value]
+                    properties:
+                      label: {type: string}
+                      value: {type: string}
+                allowFreeText: {type: boolean}
+        - type: object
+          required:
+            - debug
+          description: >
+            Standalone server-diagnostics line, emitted only on debug-enabled
+            requests. Content is free-shape and unspecified (request params,
+            model-routing decisions); consumers must tolerate and may ignore it.
+          properties:
+            debug:
+              type: object
+              additionalProperties: true

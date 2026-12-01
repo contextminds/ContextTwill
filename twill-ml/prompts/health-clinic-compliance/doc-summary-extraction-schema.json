@@ -1,0 +1,12 @@
+{
+  "hardCodedVariables": [
+    {
+      "name": "length",
+      "description": "Approximate target length of the generated document summary in words."
+    },
+    {
+      "name": "language",
+      "description": "Language to use for the generated document summary."
+    }
+  ]
+}

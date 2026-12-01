@@ -1,0 +1,5 @@
+<http://rknown.com/data/RKnownObject/Vj2Pj/ahoj1> <http://rknown.com/type> <http://rknown.com/RKnownObject> .
+<http://rknown.com/data/RKnownObject/Vj2Pj/ahoj1> <http://www.w3.org/2000/01/rdf-schema#label> "ahoj1" .
+<http://rknown.com/data/RKnownObject/Vj2Pj/ahoj1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://rknown.com/data/SemanticType/topic> .
+<http://rknown.com/data/SemanticType/topic> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://rknown.com/SemanticType> .
+<http://rknown.com/data/SemanticType/topic> <http://www.w3.org/2000/01/rdf-schema#label> "topic" .

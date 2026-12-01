@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package org.rknown.backend.core.protobuf.models.data;
+
+import "models/rdf/tripleItem.proto";
+import "models/id/id.proto";
+import "models/scope.proto";
+import "models/data/tag.proto";
+import "models/boosted.proto";
+
+message AdditionalData {
+  oneof sealed_value {
+    GraphAdditionalData graphData = 1;
+    SemanticTypesAdditionalData stagsData = 2;
+    RelationTypeAdditionalData relationTypeData = 3;
+    CombAdditionalData combData = 4;
+  }
+}
+
+message GraphAdditionalData {
+  models.id.Id owner = 1;
+  models.id.Id workspace = 2;
+}
+
+message SemanticTypesAdditionalData {
+  repeated models.data.SemanticTag stags = 1;
+}
+
+enum RelationType {
+  DIRECT = 0;
+  TWO_HOPS = 1;
+  WEAK = 2;
+}
+
+message RelationTypeAdditionalData {
+  RelationType relationType = 1;
+}
+
+message CombAdditionalData {
+  GraphAdditionalData graphData = 1;
+  SemanticTypesAdditionalData stagsData = 2;
+  RelationTypeAdditionalData relationTypeData = 3;
+}
+
+message PathRelatedNode {
+  models.rdf.TripleItemPrefixedUri resource = 1;
+  repeated models.rdf.TripleItemText labels = 2;
+  repeated models.Scope scopes = 3;
+  AdditionalData additionalData = 5;
+  repeated models.rdf.TripleItemPrefixedUri relatedResources = 6;
+}
+
+message DirectPath {
+  models.rdf.TripleItemUri source = 1;
+  models.rdf.TripleItemUri target = 2;
+  models.rdf.TripleItemUri edgeUri = 3;
+  string edgeLabel = 4;
+}
+
+message PathRelatedType {
+  models.data.Tag tag = 1;
+  int32 freq = 2;
+}
+
+message BoostingResource {
+  models.BoostedString resource = 1;
+  bool exclude = 2;
+}

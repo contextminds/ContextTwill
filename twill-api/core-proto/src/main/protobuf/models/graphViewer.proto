@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package org.rknown.backend.core.protobuf.models;
+
+message GraphViewer {
+  string email = 1;
+  GraphViewerRole role = 2;
+}
+
+enum GraphViewerRole {
+  Viewer = 0;
+  Editor = 1;
+}

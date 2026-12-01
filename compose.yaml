@@ -1,0 +1,248 @@
+name: ${TWILL_COMPOSE_PROJECT_NAME:-twill-community}
+
+x-customization-bind: &customization-bind
+  type: bind
+  source: ${TWILL_DATA_DIR:-./data}/customizations
+  target: /opt/twill/customizations
+  read_only: false
+  bind:
+    create_host_path: true
+
+services:
+  # Build explicitly; the Scala API creates and owns conversion containers.
+  twill-doc2pdf:
+    image: twill-doc2pdf:1
+    platform: linux/amd64
+    build:
+      context: ./twill-doc2pdf
+    profiles: [doc2pdf-build]
+
+  twill-postgresql:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cm
+      POSTGRES_USER: cm
+      POSTGRES_PASSWORD: ${TWILL_POSTGRES_PASSWORD:?Set TWILL_POSTGRES_PASSWORD in local.env}
+    expose:
+      - "5432"
+    volumes:
+      - type: bind
+        source: ${TWILL_DATA_DIR:-./data}/postgresql
+        target: /var/lib/postgresql
+    healthcheck:
+      test: >-
+        pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [twill]
+
+  twill-opensearch:
+    image: twill-opensearch:1
+    build:
+      context: ./twill-opensearch
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: ${TWILL_OPENSEARCH_JAVA_OPTS:--Xmx1408M -Xms512M}
+    mem_limit: ${TWILL_OPENSEARCH_MEMORY_LIMIT:-1536m}
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    expose:
+      - "9200"
+      - "9600"
+    volumes:
+      - type: bind
+        source: ${TWILL_DATA_DIR:-./data}/opensearch
+        target: /usr/share/opensearch/data
+    healthcheck:
+      test: >-
+        curl --fail --silent --max-time 5
+        'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=3s'
+        | grep -Eq '"status"[[:space:]]*:[[:space:]]*"(green|yellow)"'
+      interval: 10s
+      timeout: 6s
+      retries: 18
+      start_period: 60s
+    networks: [twill]
+
+  twill-ml:
+    image: twill-ml:2
+    build:
+      context: ./twill-ml
+    restart: unless-stopped
+    depends_on:
+      twill-opensearch:
+        condition: service_healthy
+    environment:
+      OPENSEARCH_HOSTNAME: twill-opensearch
+      DATASERVICE_HOSTNAME: twill-api
+      MEMORY_LIMIT_MB: ${TWILL_ML_MEMORY_LIMIT_MB:-1024}
+      MAX_WORKERS: ${TWILL_ML_MAX_WORKERS:-32}
+      MAIN_S3_BUCKET_NAME: twill-files
+      AWS_REGION: ${TWILL_AWS_REGION:?Set TWILL_AWS_REGION in local.env}
+      S3_ENDPOINT: ${TWILL_S3_ENDPOINT:-http://twill-api:8802}
+      S3_ACCESS_KEY_ID: ${TWILL_S3_ACCESS_KEY_ID:?Set TWILL_S3_ACCESS_KEY_ID in local.env}
+      S3_SECRET_ACCESS_KEY: ${TWILL_S3_SECRET_ACCESS_KEY:?Set TWILL_S3_SECRET_ACCESS_KEY in local.env}
+      AWS_ACCESS_KEY_ID: ${TWILL_BEDROCK_ACCESS_KEY_ID:?Set TWILL_BEDROCK_ACCESS_KEY_ID in local.env}
+      AWS_SECRET_ACCESS_KEY: ${TWILL_BEDROCK_SECRET_ACCESS_KEY:?Set TWILL_BEDROCK_SECRET_ACCESS_KEY in local.env}
+      BEDROCK_HAIKU_MODEL_ID: ${TWILL_BEDROCK_HAIKU_MODEL_ID:?Set TWILL_BEDROCK_HAIKU_MODEL_ID in local.env}
+      BEDROCK_SONNET_MODEL_ID: ${TWILL_BEDROCK_SONNET_MODEL_ID:?Set TWILL_BEDROCK_SONNET_MODEL_ID in local.env}
+      BEDROCK_OPUS_MODEL_ID: ${TWILL_BEDROCK_OPUS_MODEL_ID:?Set TWILL_BEDROCK_OPUS_MODEL_ID in local.env}
+      BEDROCK_GPT_SOL_MODEL_ID: ${TWILL_BEDROCK_GPT_SOL_MODEL_ID:?Set TWILL_BEDROCK_GPT_SOL_MODEL_ID in local.env}
+      BEDROCK_GPT_LUNA_MODEL_ID: ${TWILL_BEDROCK_GPT_LUNA_MODEL_ID:?Set TWILL_BEDROCK_GPT_LUNA_MODEL_ID in local.env}
+      BEDROCK_HAIKU_THINKING_MODE: ${TWILL_BEDROCK_HAIKU_THINKING_MODE:?Set TWILL_BEDROCK_HAIKU_THINKING_MODE in local.env}
+      BEDROCK_SONNET_THINKING_MODE: ${TWILL_BEDROCK_SONNET_THINKING_MODE:?Set TWILL_BEDROCK_SONNET_THINKING_MODE in local.env}
+      BEDROCK_OPUS_THINKING_MODE: ${TWILL_BEDROCK_OPUS_THINKING_MODE:?Set TWILL_BEDROCK_OPUS_THINKING_MODE in local.env}
+    mem_limit: ${TWILL_ML_MEMORY_LIMIT_MB:-1024}m
+    expose:
+      - "9905"
+    volumes:
+      - type: bind
+        source: ${TWILL_DATA_DIR:-./data}/ml/emb-model
+        target: /app/emb-model
+      - *customization-bind
+    healthcheck:
+      test: >-
+        python -c "import grpc; channel = grpc.insecure_channel('127.0.0.1:9905'); grpc.channel_ready_future(channel).result(timeout=3); channel.close()"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [twill]
+
+  twill-api:
+    # The installer renders this literal tag from selected backend version.txt.
+    image: twill-api:13.1.1
+    build:
+      context: ./twill-api
+    restart: unless-stopped
+    stop_grace_period: 180s
+    depends_on:
+      twill-postgresql:
+        condition: service_healthy
+      twill-opensearch:
+        condition: service_healthy
+      twill-ml:
+        condition: service_healthy
+    environment:
+      CM_POSTGRESQL_HOST: twill-postgresql
+      CM_POSTGRESQL_USER: cm
+      CM_POSTGRESQL_PASSWORD: ${TWILL_POSTGRES_PASSWORD:?Set TWILL_POSTGRES_PASSWORD in local.env}
+      CM_SLA_SECRETKEY: ${TWILL_BACKEND_SLA_SECRET_KEY:?Set TWILL_BACKEND_SLA_SECRET_KEY in local.env}
+      AWS_REGION: ${TWILL_AWS_REGION:?Set TWILL_AWS_REGION in local.env}
+      AWS_ACCESS_KEY_ID: ${TWILL_S3_ACCESS_KEY_ID:?Set TWILL_S3_ACCESS_KEY_ID in local.env}
+      AWS_SECRET_ACCESS_KEY: ${TWILL_S3_SECRET_ACCESS_KEY:?Set TWILL_S3_SECRET_ACCESS_KEY in local.env}
+      DOC2PDF_DOCKER_NETWORK: ${COMPOSE_PROJECT_NAME:?Compose must resolve its project name}_twill
+      BACKEND_MEMORY_LIMIT_MB: ${TWILL_BACKEND_MEMORY_LIMIT_MB:-1024}
+      BACKEND_HEAP_MB: ${TWILL_BACKEND_HEAP_MB:-768}
+      JVM_OPS: ${TWILL_BACKEND_JVM_OPS:-}
+      CM_EMAIL_ENABLED: ${TWILL_BACKEND_EMAIL_ENABLED:-false}
+      SMTP_HOST: ${TWILL_BACKEND_SMTP_HOST:-}
+      SMTP_ADDRESS: ${TWILL_BACKEND_SMTP_ADDRESS:-}
+      SMTP_USER: ${TWILL_BACKEND_SMTP_USER:-}
+      SMTP_PASSWORD: ${TWILL_BACKEND_SMTP_PASSWORD:-}
+    mem_limit: ${TWILL_BACKEND_MEMORY_LIMIT_MB:-1024}m
+    expose:
+      - "8801"
+      - "8802"
+      - "9902"
+      - "9903"
+    volumes:
+      - type: bind
+        source: ${TWILL_DATA_DIR:-./data}/storage
+        target: /root/storage
+      # Only the backend owner can control this local Docker Engine.
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: /opt/twill/healthcheck
+      interval: 10s
+      timeout: 10s
+      retries: 18
+      start_period: 60s
+    networks: [twill]
+
+  twill-apache:
+    image: twill-apache:2
+    build:
+      context: ./twill-apache
+    restart: unless-stopped
+    depends_on:
+      twill-postgresql:
+        condition: service_healthy
+      twill-opensearch:
+        condition: service_healthy
+      twill-ml:
+        condition: service_healthy
+      twill-api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${TWILL_APACHE_HTTP_PORT:-80}:80"
+    environment:
+      DEBUG: "0"
+      LLM_WORKER_PATH: /var/www/html/local-scripts/queue-worker.php
+      PG_HOST: twill-postgresql
+      PG_PORT: "5432"
+      PG_USER: cm
+      PG_DATABASE: cm
+      PG_PASSWORD: ${TWILL_POSTGRES_PASSWORD:?Set TWILL_POSTGRES_PASSWORD in local.env}
+      # PHP appends relative route names directly to this base URL.
+      CM_BACKEND: http://twill-api:8801/api/
+      SLA_SERVICE: twill-api:9902
+      EXTERNAL_API_URL: ${TWILL_APACHE_HTTP_PROTOCOL:-http}://${TWILL_APACHE_HTTP_HOSTNAME:-localhost}/api/
+      MCP_OAUTH_PUBLIC_ORIGIN: "${TWILL_APACHE_HTTP_PROTOCOL:-http}://${TWILL_APACHE_HTTP_HOSTNAME:-localhost}:${TWILL_APACHE_HTTP_PORT:-80}"
+      FILES_BUCKET: twill-files
+      AWS_ENDPOINT_URL_S3: ${TWILL_S3_ENDPOINT_URL:-http://twill-api:8802}
+      S3_ACCESS_KEY_ID: ${TWILL_S3_ACCESS_KEY_ID:?Set TWILL_S3_ACCESS_KEY_ID in local.env}
+      S3_SECRET_ACCESS_KEY: ${TWILL_S3_SECRET_ACCESS_KEY:?Set TWILL_S3_SECRET_ACCESS_KEY in local.env}
+      AWS_REGION: ${TWILL_AWS_REGION:?Set TWILL_AWS_REGION in local.env}
+      AWS_ACCESS_KEY_ID: ${TWILL_BEDROCK_ACCESS_KEY_ID:?Set TWILL_BEDROCK_ACCESS_KEY_ID in local.env}
+      AWS_SECRET_ACCESS_KEY: ${TWILL_BEDROCK_SECRET_ACCESS_KEY:?Set TWILL_BEDROCK_SECRET_ACCESS_KEY in local.env}
+      BEDROCK_MODEL_FAMILY: ${TWILL_BEDROCK_MODEL_FAMILY:-claude}
+      BEDROCK_HAIKU_MODEL_ID: ${TWILL_BEDROCK_HAIKU_MODEL_ID:?Set TWILL_BEDROCK_HAIKU_MODEL_ID in local.env}
+      BEDROCK_SONNET_MODEL_ID: ${TWILL_BEDROCK_SONNET_MODEL_ID:?Set TWILL_BEDROCK_SONNET_MODEL_ID in local.env}
+      BEDROCK_OPUS_MODEL_ID: ${TWILL_BEDROCK_OPUS_MODEL_ID:?Set TWILL_BEDROCK_OPUS_MODEL_ID in local.env}
+      BEDROCK_GPT_SOL_MODEL_ID: ${TWILL_BEDROCK_GPT_SOL_MODEL_ID:?Set TWILL_BEDROCK_GPT_SOL_MODEL_ID in local.env}
+      BEDROCK_GPT_LUNA_MODEL_ID: ${TWILL_BEDROCK_GPT_LUNA_MODEL_ID:?Set TWILL_BEDROCK_GPT_LUNA_MODEL_ID in local.env}
+      BEDROCK_HAIKU_THINKING_MODE: ${TWILL_BEDROCK_HAIKU_THINKING_MODE:?Set TWILL_BEDROCK_HAIKU_THINKING_MODE in local.env}
+      BEDROCK_SONNET_THINKING_MODE: ${TWILL_BEDROCK_SONNET_THINKING_MODE:?Set TWILL_BEDROCK_SONNET_THINKING_MODE in local.env}
+      BEDROCK_OPUS_THINKING_MODE: ${TWILL_BEDROCK_OPUS_THINKING_MODE:?Set TWILL_BEDROCK_OPUS_THINKING_MODE in local.env}
+    volumes:
+      - *customization-bind
+    healthcheck:
+      test: /opt/twill/lifecycle/healthcheck
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [twill]
+
+  twill-test:
+    image: twill-test:1
+    build:
+      context: ./twill-test
+    profiles: [test]
+    environment:
+      TWILL_URL: http://twill-apache
+      BACKEND_URL: http://twill-api:8801/api
+      BEDROCK_MODEL_FAMILY: ${TWILL_BEDROCK_MODEL_FAMILY:-claude}
+      BACKEND_SLA_SECRET_KEY: ${TWILL_BACKEND_SLA_SECRET_KEY:?Set TWILL_BACKEND_SLA_SECRET_KEY in local.env}
+    volumes:
+      - type: bind
+        source: ${TWILL_DATA_DIR:-./data}/test-reports
+        target: /reports
+    networks: [twill]
+
+networks:
+  twill:
+    driver: bridge

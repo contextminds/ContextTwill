@@ -1,0 +1,22 @@
+{
+  "entities": [
+    {
+      "name": "summary_entities",
+      "includeTags": true,
+      "includeDesc": true,
+      "includeStags": true,
+      "includeMetadata": true,
+      "excludedMetadata": ["summary", "summaryDiff", "createdAt", "lastModified", "itemEnteredKB"]
+    }
+  ],
+  "hardCodedVariables": [
+    {
+      "name": "entities",
+      "description": "Entities with descriptions and optional current summaries for which concise summaries should be generated."
+    },
+    {
+      "name": "language",
+      "description": "Language to use for generated entity summaries."
+    }
+  ]
+}

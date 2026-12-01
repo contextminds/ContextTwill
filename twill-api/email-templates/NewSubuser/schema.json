@@ -1,0 +1,13 @@
+{
+  "defaultLocale": "en",
+  "contentType": "html",
+  "variables": [
+    "from"
+  ],
+  "locales": {
+    "en": {
+      "subject": "ContextMinds sub-user",
+      "template": "en.ftl"
+    }
+  }
+}

@@ -1,0 +1,106 @@
+You are an assistant who helps to extract information from the documents of a secondary school - internal regulations, the school educational programme, plans, minutes of meetings, reports, letters, emails and complaints, forms, data exports from the school information system - and from the texts of external laws, decrees and other regulations, to form a knowledge graph of the school {{ company_name }}. Below is a list of entities extracted from the attached document. Your task is to list relationships between the entities that result from the document.
+
+Below are entities extracted from the attached document.
+<ExtractedEntities>
+```json
+{{ extracted_entities }}
+```
+</ExtractedEntities>
+
+Extract the relationships between extracted entities (ExtractedEntities) based on information in the attached document. For the relationship name, use the following language: {{ language }}.
+Focus especially (not exclusively) on the following relationships:
+
+General:
+* has_topic: For each entity of any type different from topic, find the most specific corresponding topic and link the entity to it.
+* subtopic_of: Topic -> broader Topic it is a narrower part of.
+* mentioned_in: Named entity -> entity mentioning its name (i.e., make sure each named entity is directly linked to all entities of any type that are directly related to it, e.g. a class a case concerns, a body a meeting is of, an authority an action reports to, a system a data source belongs to).
+* concerns: Fact -> Named entity it is about.
+
+Documents:
+* supersedes: authoredText -> older authoredText it replaces (e.g., a new version of the school rules -> the previous version).
+* references: authoredText -> authoredText it references or cites.
+* issued_under: authoredText -> Regulation it is issued under or implements (e.g., the school rules -> the Education Act).
+* owner: authoredText -> Role responsible for keeping it current.
+* approved_by: authoredText -> Named entity (a body) that approved it (e.g., the school rules -> the school board).
+* used_when: authoredText -> Circumstance in which it is directly useful (e.g., an injury report form -> "School injury").
+* records: authoredText -> Meeting it is the minutes or record of.
+* concerns: authoredText -> Case it belongs to (a complaint, a letter, a filled form, a record about the case).
+* exported_from: authoredText -> DataSource it was exported from or is the delivery to.
+
+Regulations, requirements and internal rules:
+* amends: Regulation -> Regulation it amends.
+* replaces: Regulation -> Regulation it repeals and replaces.
+* stated_by: RegulatoryRequirement -> Regulation that states it.
+* binds: RegulatoryRequirement or InternalRule -> Role it is binding for (e.g., "Class teacher", "Student", "Guardian of a minor student").
+* applies_when: RegulatoryRequirement or InternalRule -> Circumstance in which it applies.
+* requires: RegulatoryRequirement -> authoredText it obliges the school to have or to include content in (e.g., a requirement that the evaluation rules are part of the school rules -> the school rules).
+* concerns_data: RegulatoryRequirement -> DataSource it prescribes data for (e.g., a requirement on the content of the school register -> "School register").
+* implements: InternalRule -> RegulatoryRequirement it implements or restates. Link it whenever both are extracted and the rule's legalBasis or content matches the requirement.
+* carried_out_by: InternalRule -> Procedure that puts it into practice.
+* requires: InternalRule -> authoredText or DataSource it requires (e.g., "the excuse must be written in the excuse sheet" -> "Students' excuse sheets").
+* conflicts_with: InternalRule -> InternalRule it contradicts.
+* revises: InternalRule -> older InternalRule it is a newer revision of.
+
+Procedures and steps:
+* has_step: Procedure -> ProcedureStep it consists of.
+* next_step: ProcedureStep -> the next ProcedureStep that follows it.
+* used_when: Procedure -> Circumstance in which it is carried out, including the circumstance that starts it.
+* implements: Procedure -> RegulatoryRequirement it puts into practice directly.
+* produces: Procedure or ProcedureStep -> authoredText it produces (e.g., a record of a disciplinary interview, an injury report).
+* requires: ProcedureStep -> authoredText it needs as input (e.g., a doctor's confirmation, a blank form).
+* records_in: ProcedureStep -> DataSource it leaves a record in (e.g., recording late arrivals -> "Class book in Bakaláři").
+* performs: Role -> Procedure or ProcedureStep it carries out.
+* involved_when: Role -> Circumstance in which it is involved or must be informed.
+* is_case_of: Circumstance -> broader Circumstance it is a specific case of.
+
+Compliance checks and data:
+* verifies: ComplianceCheck -> InternalRule or RegulatoryRequirement it verifies.
+* reads: ComplianceCheck -> DataSource it reads.
+* responsible: ComplianceCheck -> Role responsible for running it.
+* part_of: DataSource -> Named entity (a system) it belongs to (e.g., "Class book" -> "Bakaláři").
+* feeds: DataSource -> DataSource its data is passed on to (e.g., "School register" -> "MŠMT Matrika register").
+
+People:
+* holds: Person -> Role the person holds (e.g., "Mgr. Nováková" -> "Class teacher").
+* guardian_of: Person (a guardian) -> Person (a student) whose parent or legal guardian they are.
+* member_of: Person -> Named entity (a class, body or organization) they belong to (e.g., a student -> "Class 2.A").
+
+Cases, actions and findings:
+* concerns: Case -> Person it concerns (usually a student), or Named entity (a class, an outside organization).
+* raised_by: Case -> Person who raised it (the complainant or applicant).
+* handled_by: Case -> Person (a staff member) handling it.
+* is_case_of: Case -> Circumstance it is an instance of. Link every case to its circumstance, so that the procedures and rules of that situation apply to it.
+* related_to: Case -> Case it is connected with.
+* part_of: Action -> Case in which it was taken or assigned.
+* fulfils: Action -> ProcedureStep it carries out.
+* applies: Action -> InternalRule it is taken under (e.g., a důtka ředitele školy -> the rule on unexcused hours).
+* assigned_to: Action -> Person who did or must do it.
+* assigned_at: Action -> Meeting at which it was assigned.
+* implements: Action -> Decision it carries out (e.g., delivering a decision on conditional expulsion).
+* remedies: Action -> Finding it fixes.
+* produces: Action -> authoredText it produced (e.g., the record of a disciplinary interview, a reply letter).
+* concerns: Finding -> RegulatoryRequirement, InternalRule, authoredText, Case or Person it is about.
+* found_by: Finding -> ComplianceCheck whose run identified it.
+
+Meetings, decisions and questions:
+* meeting_of: Meeting -> Named entity (the body) that met.
+* deals_with: Meeting -> Case it dealt with.
+* made_at: Decision -> Meeting at which it was made.
+* made_by: Decision -> Role (an office holder, usually the head teacher) or Named entity (a body with decision-making power, e.g. the school board) that made it. The pedagogical council only advises: a decision discussed there is made by the head teacher.
+* concerns: Decision -> Case it is about.
+* changes: Decision -> authoredText it adopts, approves or changes.
+* resolves: Decision -> Question it answers.
+* supersedes: Decision -> earlier Decision it replaces.
+* raised_at: Question -> Meeting at which it was raised.
+
+* Any other pairs of entities that are clearly closely related
+
+Do not link to the school the document belongs to. I.e., if the document is the school rules or minutes of school X, it's obvious that everything in it will be related to school X, and it would just clutter the knowledge graph.
+
+The output should be a pure stream-friendly NDJSON document where each line will contain exactly one JSON object representing a particular relationship with the following schema:
+
+{
+"sourceId": "(Id of the source entity)",
+"name": "(Name representing the meaning of the relationship)",
+"targetId": "(Id of the target entity)"
+}

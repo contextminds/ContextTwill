@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package org.rknown.backend.core.protobuf.models.rdf;
+
+message TripleString {
+  string s = 1;
+  string p = 2;
+  string o = 3;
+}

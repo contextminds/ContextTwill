@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package org.rknown.backend.core.protobuf.models.data;
+
+import "google/protobuf/timestamp.proto";
+
+message Status {
+  string value = 1;
+  string group = 2;
+  google.protobuf.Timestamp timestamp = 3;
+  repeated string metadata = 4;
+}
+
+message GroupStatusFilter {
+  string group = 1;
+  repeated GroupConditionStatusFilter conditions = 2;
+}
+
+message GroupConditionStatusFilter {
+  string value = 1;
+  bool include = 2;
+}

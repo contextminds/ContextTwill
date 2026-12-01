@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+//import "google/protobuf/empty.proto";
+
+package org.rknown.backend.core.protobuf.models.sla;
+
+message Entity {
+  oneof sealed_value {
+    EntityUser user = 1;
+    EntityWorkspace workspace = 2;
+    EntityIp ip = 3;
+    EntityGraph graph = 4;
+  }
+}
+
+message EntityUser {
+  string id = 1;
+}
+
+message EntityWorkspace {
+  string id = 1;
+}
+
+message EntityIp {
+  string id = 1;
+}
+
+message EntityGraph {
+  string id = 1;
+}

@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+import "models/sla/subscription.proto";
+import "models/sla/usedUnits.proto";
+
+package org.rknown.backend.core.protobuf.models.sla;
+
+message EntityCounters {
+  models.sla.Subscription subscription = 1;
+  repeated models.sla.UsedUnits usedUnits = 2;
+}

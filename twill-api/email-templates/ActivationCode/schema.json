@@ -1,0 +1,17 @@
+{
+  "defaultLocale": "en",
+  "contentType": "html",
+  "variables": [
+    "code"
+  ],
+  "locales": {
+    "cs": {
+      "subject": "Aktivace účtu",
+      "template": "cs.ftl"
+    },
+    "en": {
+      "subject": "Account activation",
+      "template": "en.ftl"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "entities": [
+    {
+      "name": "described_extracted_entities",
+      "includeTags": false,
+      "includeDesc": true,
+      "includeStags": true,
+      "includeMetadata": ["personRole", "schoolClass", "caseType", "citation", "legalBasis"]
+    },
+    {
+      "name": "context_entities",
+      "includeTags": false,
+      "includeDesc": true,
+      "includeStags": true,
+      "includeMetadata": ["personRole", "schoolClass", "caseType", "citation", "legalBasis"]
+    }
+  ],
+  "hardCodedVariables": [
+    {
+      "name": "kg",
+      "description": "Relevant existing entities from the knowledge graph used as relation extraction context. Used only by the with-context prompt."
+    },
+    {
+      "name": "extracted_entities",
+      "description": "Entities extracted from the attached document for which relations should be generated."
+    },
+    {
+      "name": "language",
+      "description": "Language to use for generated relation labels."
+    }
+  ]
+}

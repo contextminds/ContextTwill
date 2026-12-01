@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rknown.local/prompts/entities-prompt-schema.json",
+  "title": "Prompt entities rendering rules",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "entities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entityRule"
+      }
+    },
+    "hardCodedVariables": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/hardCodedVariable"
+      }
+    }
+  },
+  "$defs": {
+    "hardCodedVariable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "description"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    },
+    "includeRule": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      ]
+    },
+    "filter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["by"],
+      "properties": {
+        "by": {
+          "enum": ["tag", "stag", "metadata"]
+        },
+        "oneOf": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "noneOf": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      },
+      "anyOf": [
+        {
+          "required": ["oneOf"]
+        },
+        {
+          "required": ["noneOf"]
+        }
+      ]
+    },
+    "entityRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "includeTags": {
+          "$ref": "#/$defs/includeRule"
+        },
+        "includeStags": {
+          "$ref": "#/$defs/includeRule"
+        },
+        "includeDesc": {
+          "type": "boolean"
+        },
+        "includeMetadata": {
+          "$ref": "#/$defs/includeRule"
+        },
+        "excludedTags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "excludedStags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "excludedMetadata": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "filter": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        }
+      }
+    }
+  }
+}

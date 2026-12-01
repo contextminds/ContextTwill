@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package org.rknown.backend.core.protobuf.models.data;
+
+import "models/scope.proto";
+import "models/rdf/tripleItem.proto";
+
+message Tag {
+  oneof sealed_value {
+    SimpleTag simpleTag = 1;
+    UriTag uriTag = 2;
+    SemanticTag semanticTag = 3;
+  }
+}
+
+message SemanticTag {
+  string name = 1;
+}
+
+message SimpleTag {
+  string name = 1;
+}
+
+message UriTag {
+  string name = 1;
+  models.rdf.TripleItemUri uri = 2;
+}
+
+message ScoTag {
+  Tag tag = 1;
+  int32 score = 2;
+  repeated models.Scope scopes = 3;
+}

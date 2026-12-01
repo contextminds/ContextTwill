@@ -1,0 +1,8 @@
+syntax = "proto3";
+
+package org.rknown.backend.core.protobuf.models.rdf;
+
+message Prefix {
+  string prefix = 1;
+  string nameSpace = 2;
+}

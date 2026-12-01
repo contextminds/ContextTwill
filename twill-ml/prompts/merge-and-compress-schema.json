@@ -1,0 +1,16 @@
+{
+  "hardCodedVariables": [
+    {
+      "name": "language",
+      "description": "Language to use for the merged and compressed Markdown document."
+    },
+    {
+      "name": "target_output_tokens",
+      "description": "Planning ceiling equal to 80 percent of the hard output-token limit for adaptive-thinking models and 90 percent for other thinking modes."
+    },
+    {
+      "name": "max_output_tokens",
+      "description": "Hard output-token limit passed to the model invocation."
+    }
+  ]
+}

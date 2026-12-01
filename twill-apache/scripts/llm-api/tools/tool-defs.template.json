@@ -1,0 +1,212 @@
+[
+  {
+    "name": "knowledge_base_open_topics_overview",
+    "description": "Lists the current open items (${transactionalProse}) that ${audienceProse}, newest first. Each item carries: uri (cite it as a markdown link), type, label, status (null = no lifecycle recorded), itemDate (the item's own date), dueDate, summary, latestChange (what changed last and why, with the source document and its date), sources (documents behind the item, newest first) and related items as labels grouped by type (moreRelated = how many more exist). To follow a related item, search its label with knowledge_base_get_items; knowledge_base_get_item_details on an item returns all its direct neighbours with uris, its change history and all of its sources. `counts` says per type how many open items exist, were returned and were omitted. There is no next page: when `truncated` is true, narrow `includeSections` to one type to see up to 100 of it, search a specific topic with knowledge_base_get_items, and tell the user how many items were not shown. Optionally also lists structural knowledge items (${structuralProse}).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "includeSections": {
+          "type": "array",
+          "description": "Optional list of item types to include.",
+          "items": {
+            "type": "string",
+            "enum": "${itemTypeIds}"
+          },
+          "default": "${defaultOverviewSections}"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 100,
+          "description": "Maximum number of items to return, shared across the requested types (round-robin, newest first). There is no paging beyond it."
+        }
+      }
+    }
+  },
+  {
+    "name": "knowledge_base_get_items",
+    "description": "Retrieves knowledge base items that match the given text by semantic search, best match first. Returns items explicitly mentioned in the text or closely related to it, each as: uri (cite it), type, label, status, itemDate, summary, latestChange, sources (newest first) and related items as labels grouped by type. `matchedText` shows the text that matched when it differs from the label; near-duplicate labels usually describe one underlying item — merge them and cite the most detailed one. To follow a related item, call this tool again with its label; knowledge_base_get_item_details on an item returns all its direct neighbours with uris and its change history.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "itemDescriptions": {
+          "type": "string",
+          "description": "Full document text or text describing the items to retrieve from the KB. When using this to search for specific information, list variants with alternative wordings and include broader terms to increase the chance of semantic match."
+        },
+        "itemTypes": {
+          "type": "array",
+          "description": "Types of items to search for. If omitted, searches for all item types: ${itemTypesProse}.",
+          "items": {
+            "type": "string",
+            "enum": "${itemTypeIds}"
+          }
+        }
+      },
+      "required": [
+        "itemDescriptions"
+      ]
+    }
+  },
+  {
+    "name": "knowledge_base_write",
+    "description": "Sends a structured plain-text document to ${kbGraphName} ingestion service, adding new information to the knowledge base (takes up to 3 minutes to process). Include all new information in one request, that's more optimized for the KB than multiple small requests. \n\nUse this tool in TWO situations:\n\n1. EXPLICIT REQUEST — The user directly asks to store, save, remember, or add information to the knowledge base / KB / knowledge graph.\n\n2. IMPLICIT NEW INFORMATION — During conversation, the user states a concrete, actionable fact that ${implicitWriteValue}. Examples:\n   - A decision has been made (\"We're going with Vendor B for the cloud migration\")\n   - A deadline or date has changed (\"Launch is pushed to Q3\")\n   - A personnel change (\"Aya is taking over as tech lead on Project Atlas\")\n   - A new process or policy (\"From now on, all PRs need two approvals\")\n   - A project status update with specific details (\"The API integration is complete and deployed to staging\")\n\n   Do NOT trigger for:\n   - Questions, speculation, or hypotheticals (\"Should we move the deadline?\")\n   - Opinions or subjective assessments without decisions (\"I think the design could be better\")\n   - Information the user is reading back FROM the KB (avoid write-back loops)\n   - Casual conversation, greetings, or off-topic remarks\n   - Vague statements without specific actionable content (\"Things are going well\")\n\nWORKFLOW:\n- For explicit requests: extract the information, format the document, call this tool, and confirm to the user what was stored.\n- For implicit new information: FIRST tell the user what you detected and ask for confirmation before calling this tool. Example: \"I noticed you mentioned [fact]. Would you like me to add this to the knowledge base?\" Only call the tool after the user confirms.\n\nDOCUMENT FORMATTING RULES:\n- The `document` field must be a self-contained, decontextualized plain-text document.\n- Resolve all pronouns and references: write \"Maria Chen, Engineering Director\" not \"she\".\n- Use full project names, not abbreviations, on first mention.\n- Include the date of the information if known.\n- Write in clear, declarative sentences. No bullet fragments or shorthand.\n- Structure: a short title line, then one or more paragraphs of content.\n\nExample document value:\n\"Project Atlas — Launch Date Change\\n\\nAs of 2026-03-10, the launch date for Project Atlas has been moved from Q2 2026 to Q3 2026. This decision was made by Maria Chen, Engineering Director, due to unresolved dependencies on the payment gateway integration. The new target date is 2026-08-15.\"",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "A self-contained, decontextualized plain-text document to ingest into the knowledge graph. Must include a title line and resolve all references so the document is understandable without conversation context."
+        },
+        "documentName": {
+          "type": "string",
+          "description": "A short name of the document based on its contents."
+        }
+      },
+      "required": [
+        "document",
+        "documentName"
+      ]
+    }
+  },
+  {
+    "name": "knowledge_base_get_document_text",
+    "description": "Retrieves the full source text for a document (authoredText) item when knowledge graph items and relationships are not sufficient to answer the user. Use this after finding a relevant authoredText item with another knowledge base tool.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "document_uri": {
+          "type": "string",
+          "description": "The URI identifier of the document (item typed authoredText) item, e.g., retrieved from a previous tool call like knowledge_base_get_items."
+        }
+      },
+      "required": [
+        "document_uri"
+      ]
+    }
+  },
+  {
+    "name": "knowledge_base_get_item_details",
+    "description": "Retrieves the full view of knowledge base items by URI, in the requested order: label and aliases, status, itemDate, dueDate, summary, changes (status changes and new information, newest first, each dated by and naming its source document), sources (every document behind the item, with uris — fetch a document's text with knowledge_base_get_document_text), tags, properties, and direct related items grouped by type with uris (moreRelated = how many more exist). counts.notFound lists uris the knowledge base does not know. Takes a batch of up to 100 URIs: when you need several items, request them all in one call instead of calling this tool repeatedly.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "item_uris": {
+          "type": "array",
+          "description": "URI identifiers of the knowledge base items, e.g., retrieved from a previous tool call like knowledge_base_get_items. Up to 100 per call; anything beyond the first 100 is ignored.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "item_uris"
+      ]
+    }
+  },
+  {
+    "$requires": "strategicCategory",
+    "name": "knowledge_base_get_strategy_context",
+    "description": "Retrieves ${strategySubject} from the knowledge graph. Strategic categories: ${strategicCategoriesProse}. With detail set to 'full', it also returns the transactional items (${transactionalProse}) linked to the strategy via alignment relations.\n\nUse this tool whenever a task requires reasoning about strategy, including:\n- checking whether the strategy is completely defined and what is missing;\n- assessing whether the current situation, or a specific proposal, is aligned with / conflicts with / threatens the strategy;\n- narrating how the strategy has evolved over time;\n- preparing strategy-related meeting materials.\n\nReturns each strategic item with its strategicCategory, status, effective dates (validFrom/validTo), provenance (source = extracted | inferred) and confidence, and the relations among strategic items; with detail 'full' the aligned, conflicting or threatening transactional items are included together with the relation type. By default only currently-active strategy is returned, and the strategic_info category is left out unless requested. For proposal assessment, combine this tool with knowledge_base_get_items to fetch the proposal entity and its neighbours.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "categories": {
+          "type": "array",
+          "description": "Optional filter limiting which strategic categories to return. Defaults to every category except strategic_info (background information); list strategic_info explicitly when you need it.",
+          "items": {
+            "type": "string",
+            "enum": "${strategicCategoryIds}"
+          },
+          "default": "${defaultStrategyCategoryIds}"
+        },
+        "detail": {
+          "type": "string",
+          "description": "Level of detail per item. 'summary' = label + strategicCategory + status only; 'standard' = adds description, provenance (source/confidence) and dates; 'full' = additionally expands the item's relations and the labels of neighbouring items. Default 'standard'.",
+          "enum": [
+            "summary",
+            "standard",
+            "full"
+          ],
+          "default": "standard"
+        },
+        "includeHistorical": {
+          "type": "boolean",
+          "description": "If true, also includes historical (closed-phase, e.g. superseded or retired) strategic items with their validFrom/validTo, so strategy evolution can be reconstructed. Default false (only currently-active strategy).",
+          "default": false
+        }
+      }
+    }
+  },
+  {
+    "name": "get_current_datetime",
+    "description": "Returns the current date and time. Use this whenever the user asks about today, now, the current date, current time, or time-sensitive relative dates.",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false
+    }
+  },
+
+  {
+    "$requires": "skills",
+    "name": "activate_skill",
+    "description": "The following skills provide specialized instructions for specific tasks.\nWhen a task matches a skill's description, call the activate_skill tool with the skill's name to load its full instructions. ${skillCatalogXml}",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "skillName": {
+          "type": "string",
+          "enum": "${skillNames}"
+        }
+      },
+      "required": [
+        "skillName"
+      ]
+    }
+  },
+  {
+    "name": "ask_user",
+    "clientOnly": true,
+    "description": "Ask the user to choose among a few explicit options when the next step depends on a decision they must make and the options are clear and enumerable (a yes/no confirmation, or picking among a few named items). Do NOT use for open-ended questions or when you need free-form detail — ask those in plain text. First state the question in your normal reply text, then call this tool with matching options. After calling it, stop and wait; the user's selection arrives as their next message.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "prompt": {
+          "type": "string",
+          "description": "The question shown above the choices. Keep it short."
+        },
+        "selection": {
+          "type": "string",
+          "enum": ["single", "multiple"],
+          "default": "single",
+          "description": "single = the user picks exactly one option; multiple = the user may pick any number."
+        },
+        "options": {
+          "type": "array",
+          "description": "2 to 6 mutually distinct options.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "Short button text shown to the user."
+              },
+              "value": {
+                "type": "string",
+                "description": "The exact text submitted as the user's reply when this option is chosen. Usually identical to label."
+              }
+            },
+            "required": ["label"]
+          }
+        },
+        "allowFreeText": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether the user may also type a free-form answer instead of picking an option."
+        }
+      },
+      "required": ["prompt", "options"]
+    }
+  }
+]

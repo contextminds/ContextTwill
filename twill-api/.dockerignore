@@ -1,0 +1,21 @@
+# The installer already selects inputs; keep private and generated files out too.
+**/test
+**/tests
+**/target
+**/.git
+**/.idea
+**/.aws
+**/.env*
+**/local.env*
+**/private.sbt
+**/credentials*
+**/*.local.*
+**/*.pem
+**/*.key
+**/*.log
+**/*.bak
+**/*.backup
+**/node_modules
+**/__pycache__
+storage
+ml

@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+import "google/protobuf/duration.proto";
+
+package org.rknown.backend.core.protobuf.models.sla;
+
+message Restriction {
+  oneof sealed_value {
+    RestrictionTime time = 1;
+    RestrictionCredit credit = 2;
+    RestrictionFixedLimit fixed = 3;
+    RestrictionTimeCredit timeCredit = 4;
+  }
+}
+
+message RestrictionTime {
+  string id = 1;
+  google.protobuf.Duration duration = 2;
+  google.protobuf.Duration per = 3;
+  bool shared = 4;
+}
+
+message RestrictionCredit {
+  string id = 1;
+  double limit = 2;
+  bool shared = 4;
+}
+
+message RestrictionFixedLimit {
+  string id = 1;
+  double limit = 2;
+  bool shared = 4;
+}
+
+message RestrictionTimeCredit {
+  string id = 1;
+  double limit = 2;
+  google.protobuf.Duration per = 3;
+  bool shared = 4;
+}

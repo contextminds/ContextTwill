@@ -1,0 +1,17 @@
+{
+  "defaultLocale": "en",
+  "contentType": "html",
+  "variables": [
+    "code"
+  ],
+  "locales": {
+    "cs": {
+      "subject": "Resetovat heslo",
+      "template": "cs.ftl"
+    },
+    "en": {
+      "subject": "Reset password",
+      "template": "en.ftl"
+    }
+  }
+}

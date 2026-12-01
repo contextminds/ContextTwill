@@ -1,0 +1,150 @@
+{
+  "defaultSubscriptions": {
+    "user": "free",
+    "workspace": "workspaceBasic",
+    "graph": "graphBasic",
+    "ip": "anon"
+  },
+  "subscriptions": [
+    "free",
+    "workspaceBasic",
+    "graphBasic",
+    "anon"
+  ],
+  "restrictions": [
+    {
+      "name": "fileSystemMaxSize",
+      "type": "credit",
+      "shared": true,
+      "values": [
+        {
+          "limit": 1024,
+          "subscriptions": [
+            "free"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "graphChatSessions",
+      "type": "credit",
+      "shared": false,
+      "values": [
+        {
+          "limit": 500,
+          "subscriptions": [
+            "graphBasic"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "privateMaps",
+      "type": "credit",
+      "shared": true,
+      "values": [
+        {
+          "limit": 5000,
+          "subscriptions": [
+            "free"
+          ]
+        },
+        {
+          "limit": 10000,
+          "subscriptions": [
+            "workspaceBasic"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "workspaces",
+      "type": "credit",
+      "shared": true,
+      "values": [
+        {
+          "limit": 50,
+          "subscriptions": [
+            "free"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "fulltextResults",
+      "type": "fixedLimit",
+      "values": [
+        {
+          "limit": 30,
+          "subscriptions": [
+            "free",
+            "anon"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "relatedConceptsResults",
+      "type": "fixedLimit",
+      "values": [
+        {
+          "limit": 80,
+          "subscriptions": [
+            "free",
+            "anon"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "relatedConceptsRate",
+      "type": "timeCredit",
+      "values": []
+    },
+    {
+      "name": "relatedConceptsRequests",
+      "type": "timeCredit",
+      "shared": true,
+      "values": []
+    },
+    {
+      "name": "addedWorkspaceMembers",
+      "type": "timeCredit",
+      "values": [
+        {
+          "limit": 50,
+          "per": "1 day",
+          "subscriptions": [
+            "workspaceBasic"
+          ]
+        }
+      ]
+    }
+  ],
+  "events": {
+    "fileSystemChange": [
+      "!fileSystemMaxSize"
+    ],
+    "privateGraphChange": [
+      "!privateMaps"
+    ],
+    "graphChatSessionsChange": [
+      "!graphChatSessions"
+    ],
+    "workspaceChange": [
+      "!workspaces"
+    ],
+    "relatedConcepts": [
+      "relatedConceptsResults",
+      "relatedConceptsRate",
+      "relatedConceptsRequests"
+    ],
+    "fulltext": [
+      "fulltextResults"
+    ],
+    "addWorkspaceMember": [
+      "!addedWorkspaceMembers"
+    ]
+  },
+  "comment": "! means delta index 0, !! means delta index 1, etc."
+}

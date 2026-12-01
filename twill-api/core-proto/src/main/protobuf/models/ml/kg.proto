@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package org.rknown.backend.core.protobuf.models.ml;
+
+message KgId {
+  oneof value {
+    int32 number = 1;
+    string uri = 2;
+  }
+}
+
+message KgEntity {
+  KgId id = 1;
+  repeated string name = 2;
+  repeated string stags = 3;
+  repeated string tags = 4;
+  repeated string desc = 5;
+  repeated KgMetadata metadata = 6;
+}
+
+message KgMetadata {
+  string key = 1;
+  oneof value {
+    string text = 2;
+    KgId id = 3;
+  }
+}
+
+message KgRelation {
+  string sourceId = 1;
+  string targetId = 2;
+  string name = 3;
+}
+
+message Kg {
+  repeated KgEntity entities = 1;
+  repeated KgRelation relations = 2;
+}

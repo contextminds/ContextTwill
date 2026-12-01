@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+//import "google/protobuf/empty.proto";
+
+package org.rknown.backend.core.protobuf.models.sla;
+
+message AccumulatedUnits {
+  oneof sealed_value {
+    AccumulatedUnitsDelta delta = 1;
+    AccumulatedUnitsSignal signal = 2;
+  }
+}
+
+message AccumulatedUnitsDelta {
+  string id = 1;
+  double delta = 2;
+}
+
+message AccumulatedUnitsSignal {
+  string id = 1;
+}

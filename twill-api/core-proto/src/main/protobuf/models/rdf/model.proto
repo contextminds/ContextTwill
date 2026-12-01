@@ -1,0 +1,8 @@
+syntax = "proto3";
+
+package org.rknown.backend.core.protobuf.models.rdf;
+
+message Model {
+  string lang = 1;
+  bytes data = 2;
+}

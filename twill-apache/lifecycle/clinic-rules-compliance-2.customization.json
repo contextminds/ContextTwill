@@ -1,0 +1,489 @@
+{
+  "$schema": "./customization.schema.json",
+  "schemaVersion": "1.0.0",
+  "modelVersion": "clinic-rules-compliance-2-2026-08-27",
+  "instanceId": "northvale-clinic-rules-compliance",
+  "workspaceName": "ADHD-BED Rules and Compliance",
+  "companyName": "Northvale ADHD-BED",
+  "interfaceLanguage": {
+    "available": ["en", "cs"],
+    "default": "en"
+  },
+  "kbLanguage": {
+    "available": ["English", "Czech"],
+    "default": "English"
+  },
+
+  "model": {
+    "typeId": "clinic-rules-compliance-2",
+    "itemTypes": [
+      { "id": "authoredText", "kind": "structuralKnowledge",
+        "displayName": { "singular": { "en": "Document", "cs": "Dokument" }, "plural": { "en": "Documents", "cs": "Dokumenty" } },
+        "description": "An internal clinic document - a policy, step-by-step guide, general guide, manual, email or document template, form (blank or filled in), memo, or a database or register record kept as evidence of work done - from which rules, procedures, and other knowledge are extracted.",
+        "color": "#64748b", "icon": "file",
+        "properties": ["summary", "status", "docType", "version", "effectiveFrom", "effectiveTo", "reviewDue", "reviewFrequency", "format", "retention", "needsAttention", "itemDate", "itemEnteredKB", "refersToTime"] },
+      { "id": "rule", "kind": "structuralKnowledge",
+        "displayName": { "singular": { "en": "Rule", "cs": "Pravidlo" }, "plural": { "en": "Rules", "cs": "Pravidla" } },
+        "description": "A single normative statement: an obligation, prohibition, recommendation, or permission, possibly with conditions, exceptions, deadlines, or quantitative limits. Either defined by the clinic in an internal document or stated by an external law, decree, or standard the clinic must follow - see the Origin property. A rule with origin 'regulation' carries the Citation and Jurisdiction of the external regulation that states it; the regulation as a whole is not a separate item type.",
+        "color": "#2563eb", "icon": "scale",
+        "properties": ["summary", "status", "origin", "citation", "jurisdiction", "statement", "modality", "condition", "exception", "deadline", "valueMin", "valueMax", "unit", "window", "effectiveFrom", "effectiveTo", "needsAttention", "itemDate", "itemEnteredKB", "refersToTime"] },
+      { "id": "procedure", "kind": "structuralKnowledge",
+        "displayName": { "singular": { "en": "Procedure", "cs": "Postup" }, "plural": { "en": "Procedures", "cs": "Postupy" } },
+        "description": "A defined step-by-step process with a goal and scope, carried out by roles, typically applied or triggered in a specific circumstance.",
+        "color": "#16a34a", "icon": "list-ordered",
+        "properties": ["summary", "status", "goal", "scope", "itemDate", "itemEnteredKB", "refersToTime"] },
+      { "id": "step", "kind": "structuralKnowledge",
+        "displayName": { "singular": { "en": "Step", "cs": "Krok" }, "plural": { "en": "Steps", "cs": "Kroky" } },
+        "description": "A single step of a procedure, possibly conditional, with an optional deadline, performed by a role and possibly producing or requiring documents (e.g. forms or register records).",
+        "color": "#22c55e", "icon": "milestone",
+        "properties": ["summary", "status", "condition", "deadline", "itemDate", "itemEnteredKB", "refersToTime"] },
+      { "id": "circumstance", "kind": "structuralKnowledge",
+        "displayName": { "singular": { "en": "Circumstance", "cs": "Situace" }, "plural": { "en": "Circumstances", "cs": "Situace" } },
+        "description": "A recognizable situation clinic staff may face (e.g. a patient complaint, a spill, an expiring certificate). It gathers the procedures, rules, documents, and roles relevant when it arises, so the knowledge base can answer 'what should I do in situation X'.",
+        "color": "#f97316", "icon": "zap",
+        "properties": ["summary", "status", "itemDate", "itemEnteredKB", "refersToTime"] },
+      { "id": "role", "kind": "structuralKnowledge",
+        "displayName": { "singular": { "en": "Role", "cs": "Role" }, "plural": { "en": "Roles", "cs": "Role" } },
+        "description": "A job function or position at the clinic (e.g. head nurse, receptionist, facility manager) that performs steps, owns documents, and carries responsibilities.",
+        "color": "#7c3aed", "icon": "briefcase",
+        "properties": ["summary", "status", "itemDate", "itemEnteredKB", "refersToTime"] },
+      { "id": "topic", "kind": "structuralKnowledge",
+        "displayName": { "singular": { "en": "Topic", "cs": "Téma" }, "plural": { "en": "Topics", "cs": "Témata" } },
+        "description": "A subject or theme that documents, rules, and procedures are about; organizes the knowledge base into areas.",
+        "color": "#0ea5e9", "icon": "hash",
+        "properties": ["summary", "status", "itemDate", "itemEnteredKB", "refersToTime"] },
+      { "id": "entity", "kind": "structuralKnowledge",
+        "displayName": { "singular": { "en": "Named entity", "cs": "Pojmenovaná entita" }, "plural": { "en": "Named entities", "cs": "Pojmenované entity" } },
+        "description": "A person, department, vendor, system, place, or other named thing referenced in the documents.",
+        "color": "#14b8a6", "icon": "user",
+        "properties": ["summary", "status", "itemDate", "itemEnteredKB", "refersToTime"] },
+      { "id": "fact", "kind": "structuralKnowledge",
+        "displayName": { "singular": { "en": "Fact", "cs": "Fakt" }, "plural": { "en": "Facts", "cs": "Fakta" } },
+        "description": "An objective, verifiable statement taken as true within the knowledge base.",
+        "color": "#0891b2", "icon": "file-text",
+        "properties": ["summary", "status", "itemDate", "itemEnteredKB", "refersToTime"] }
+    ],
+
+    "nodeProperties": [
+      { "id": "summary", "role": "summary",
+        "label": { "en": "Summary", "cs": "Shrnutí" }, "datatype": "string",
+        "description": "AI-generated summary of everything currently known about the item." },
+      { "id": "itemDate", "role": "dateTime",
+        "label": { "en": "Item date", "cs": "Datum položky" }, "datatype": "string",
+        "description": "The item's own date, as inferred from source documents: for a document, when it was issued; for a rule or procedure, when it was introduced. Emit the value in exactly one of these normalized shapes and nothing else: YYYY-MM-DD, YYYY-MM, YYYY-Qn (n=1..4) or YYYY - for example '2024-06-11', '2024-06', '2024-Q2', '2024'. Use the least precise shape the document actually supports, and omit the property entirely when the document gives no basis for a date." },
+      { "id": "itemEnteredKB", "role": "dateTime",
+        "label": { "en": "Entered knowledge base", "cs": "Vloženo do znalostní báze" }, "datatype": "string",
+        "description": "The date the item first entered the knowledge base, always in the shape YYYY-MM-DD. Written once when the item is first created and never updated. Never extracted from documents - do not emit this property." },
+      { "id": "refersToTime", "role": "dateTime",
+        "label": { "en": "Refers to", "cs": "Vztahuje se k" }, "datatype": "timestamp",
+        "description": "The time period the item's content refers to." },
+
+      { "id": "needsAttention", "role": "importance",
+        "label": { "en": "Needs attention", "cs": "Vyžaduje pozornost" }, "datatype": "boolean",
+        "description": "Whether the item requires attention, e.g. a document overdue for review or a rule with an unresolved conflict. An importance flag used to surface urgent work." },
+
+      { "id": "docType",
+        "label": { "en": "Document type", "cs": "Typ dokumentu" }, "datatype": "enum",
+        "description": "The kind of internal document, including forms and the database or register records kept as evidence of work done.",
+        "values": [
+          { "id": "policy",             "label": { "en": "Policy", "cs": "Směrnice" },                 "color": "#2563eb", "description": "A binding internal policy or directive." },
+          { "id": "step_by_step_guide", "label": { "en": "Step-by-step guide", "cs": "Pracovní postup" }, "color": "#16a34a", "description": "An instruction that walks through a process step by step (SOP)." },
+          { "id": "guideline",          "label": { "en": "General guide", "cs": "Metodický pokyn" },   "color": "#0ea5e9", "description": "A general, non-step-by-step guide or recommendation." },
+          { "id": "manual",             "label": { "en": "Manual", "cs": "Příručka" },                 "color": "#7c3aed", "description": "A reference manual or handbook." },
+          { "id": "template",           "label": { "en": "Template", "cs": "Šablona" },                "color": "#ca8a04", "description": "An email, letter, or document template used as the basis of a new document. Not a form - use Form for those." },
+          { "id": "form",               "label": { "en": "Form", "cs": "Formulář" },                   "color": "#0d9488", "description": "A form of any kind, blank or filled in - a paper or on-screen sheet with fields to complete, such as a checklist, a request form, or a consent form." },
+          { "id": "db_record",          "label": { "en": "Database record", "cs": "Databázový záznam" }, "color": "#0f766e", "description": "A database or register record or a log entry kept as evidence of work done." },
+          { "id": "memo",               "label": { "en": "Memo", "cs": "Sdělení" },                    "color": "#f97316", "description": "A short internal announcement or memo." },
+          { "id": "other",              "label": { "en": "Other", "cs": "Jiné" },                      "color": "#64748b" }
+        ] },
+      { "id": "version",
+        "label": { "en": "Version", "cs": "Verze" }, "datatype": "string",
+        "description": "The version identifier of the document (e.g. 'v2.1')." },
+      { "id": "effectiveFrom", "role": "dateTime",
+        "label": { "en": "Effective from", "cs": "Účinnost od" }, "datatype": "string",
+        "description": "The date from which the document or rule is in force. Datatype string because the extracted value can be vague (e.g. 'from September 2023')." },
+      { "id": "effectiveTo", "role": "dateTime",
+        "label": { "en": "Effective to", "cs": "Účinnost do" }, "datatype": "string",
+        "description": "The date until which the document or rule is in force, if limited. Datatype string because the extracted value can be vague." },
+      { "id": "reviewDue", "role": "dateTime",
+        "label": { "en": "Review due", "cs": "Termín revize" }, "datatype": "string",
+        "description": "When the next periodic review of the document is due. Datatype string because the extracted value can be vague." },
+      { "id": "reviewFrequency",
+        "label": { "en": "Review frequency", "cs": "Frekvence revizí" }, "datatype": "enum",
+        "description": "How often the document must be reviewed.",
+        "values": [
+          { "id": "monthly",    "label": { "en": "Monthly", "cs": "Měsíčně" },                  "color": "#dc2626" },
+          { "id": "quarterly",  "label": { "en": "Quarterly", "cs": "Čtvrtletně" },             "color": "#f59e0b" },
+          { "id": "semiannual", "label": { "en": "Semiannual", "cs": "Pololetně" },             "color": "#eab308" },
+          { "id": "annual",     "label": { "en": "Annual", "cs": "Ročně" },                     "color": "#16a34a" },
+          { "id": "biennial",   "label": { "en": "Biennial", "cs": "Jednou za dva roky" },      "color": "#0891b2" },
+          { "id": "as_needed",  "label": { "en": "As needed", "cs": "Podle potřeby" },          "color": "#64748b" }
+        ] },
+      { "id": "format",
+        "label": { "en": "Format", "cs": "Formát" }, "datatype": "string",
+        "description": "The form the document takes (e.g. paper form, PDF in the document system, register entry). Mostly relevant for forms and database records." },
+      { "id": "retention",
+        "label": { "en": "Retention", "cs": "Doba uchování" }, "datatype": "string",
+        "description": "How long the document must be kept (e.g. '10 years after last patient contact'). Mostly relevant for forms and database records." },
+
+      { "id": "origin",
+        "label": { "en": "Origin", "cs": "Původ" }, "datatype": "enum",
+        "description": "Whether the rule is defined internally by the clinic or stated by an external regulation.",
+        "values": [
+          { "id": "internal",   "label": { "en": "Internal", "cs": "Interní" },               "color": "#16a34a", "description": "Defined by the clinic itself in an internal document." },
+          { "id": "regulation", "label": { "en": "External regulation", "cs": "Externí předpis" }, "color": "#1d4ed8", "description": "Stated by an external law, decree, or standard the clinic must follow." }
+        ] },
+      { "id": "statement",
+        "label": { "en": "Statement", "cs": "Znění" }, "datatype": "string",
+        "description": "The normative text of the rule - what it obliges, forbids, recommends, or permits." },
+      { "id": "modality",
+        "label": { "en": "Modality", "cs": "Modalita" }, "datatype": "enum",
+        "description": "The deontic force of the rule.",
+        "values": [
+          { "id": "must",     "label": { "en": "Must", "cs": "Musí" },       "color": "#dc2626", "description": "An obligation." },
+          { "id": "must_not", "label": { "en": "Must not", "cs": "Nesmí" },  "color": "#7f1d1d", "description": "A prohibition." },
+          { "id": "should",   "label": { "en": "Should", "cs": "Mělo by" },  "color": "#f59e0b", "description": "A recommendation." },
+          { "id": "may",      "label": { "en": "May", "cs": "Smí" },         "color": "#16a34a", "description": "A permission." }
+        ] },
+      { "id": "condition",
+        "label": { "en": "Condition", "cs": "Podmínka" }, "datatype": "string",
+        "description": "The condition under which the rule or step applies (e.g. 'when a patient is a minor')." },
+      { "id": "exception",
+        "label": { "en": "Exception", "cs": "Výjimka" }, "datatype": "string",
+        "description": "Circumstances under which the rule does not apply." },
+      { "id": "deadline", "role": "dateTime",
+        "label": { "en": "Deadline", "cs": "Lhůta" }, "datatype": "string",
+        "description": "The time limit attached to the rule or step (e.g. 'within 24 hours'). Datatype string because the extracted value can be vague or relative." },
+      { "id": "valueMin",
+        "label": { "en": "Minimum value", "cs": "Minimální hodnota" }, "datatype": "number",
+        "description": "Lower bound of the quantitative limit the rule sets, if any." },
+      { "id": "valueMax",
+        "label": { "en": "Maximum value", "cs": "Maximální hodnota" }, "datatype": "number",
+        "description": "Upper bound of the quantitative limit the rule sets, if any." },
+      { "id": "unit",
+        "label": { "en": "Unit", "cs": "Jednotka" }, "datatype": "string",
+        "description": "Unit of the rule's quantitative limit (e.g. °C, hours, mg)." },
+      { "id": "window",
+        "label": { "en": "Time window", "cs": "Časové okno" }, "datatype": "string",
+        "description": "The time window over which the rule's limit applies (e.g. 'per 24 hours', 'per shift')." },
+
+      { "id": "citation",
+        "label": { "en": "Citation", "cs": "Citace" }, "datatype": "string",
+        "description": "Citation of the external regulation that states the rule (act number, section, standard clause; e.g. 'GDPR Art. 32'). Set on rules with origin 'regulation'." },
+      { "id": "jurisdiction",
+        "label": { "en": "Jurisdiction", "cs": "Jurisdikce" }, "datatype": "string",
+        "description": "The jurisdiction in which the external regulation stating the rule applies (e.g. Czech Republic, EU). Set on rules with origin 'regulation'." },
+
+      { "id": "goal",
+        "label": { "en": "Goal", "cs": "Cíl" }, "datatype": "string",
+        "description": "What the procedure is meant to achieve." },
+      { "id": "scope",
+        "label": { "en": "Scope", "cs": "Působnost" }, "datatype": "string",
+        "description": "Where and to whom the procedure applies (departments, situations, patient groups)." },
+
+      { "id": "status", "role": "lifecycle",
+        "label": { "en": "Status", "cs": "Stav" }, "datatype": "enum",
+        "description": "The lifecycle state of the item. Open values are current; closed values are terminal.",
+        "values": [
+          { "id": "draft",        "label": { "en": "Draft", "cs": "Koncept" },          "color": "#94a3b8", "phase": "open" },
+          { "id": "proposed",     "label": { "en": "Proposed", "cs": "Navrženo" },      "color": "#3b82f6", "phase": "open" },
+          { "id": "under_review", "label": { "en": "Under review", "cs": "V přezkumu" }, "color": "#0ea5e9", "phase": "open" },
+          { "id": "active",       "label": { "en": "Active", "cs": "Aktivní" },         "color": "#22c55e", "phase": "open", "description": "Current and in force; for documents and rules, currently effective." },
+          { "id": "suspended",    "label": { "en": "Suspended", "cs": "Pozastaveno" },  "color": "#a855f7", "phase": "open", "description": "Temporarily out of force without being retired." },
+          { "id": "approved",     "label": { "en": "Approved", "cs": "Schváleno" },     "color": "#15803d", "phase": "closed" },
+          { "id": "rejected",     "label": { "en": "Rejected", "cs": "Zamítnuto" },     "color": "#b91c1c", "phase": "closed" },
+          { "id": "waived",       "label": { "en": "Waived", "cs": "Prominuto" },       "color": "#7c3aed", "phase": "closed" },
+          { "id": "superseded",   "label": { "en": "Superseded", "cs": "Nahrazeno" },   "color": "#6b7280", "phase": "closed" },
+          { "id": "retired",      "label": { "en": "Retired", "cs": "Ukončeno" },       "color": "#64748b", "phase": "closed" },
+          { "id": "archived",     "label": { "en": "Archived", "cs": "Archivováno" },   "color": "#475569", "phase": "closed" },
+          { "id": "deleted",      "label": { "en": "Deleted", "cs": "Smazáno" },        "color": "#334155", "phase": "closed" }
+        ] }
+    ],
+
+    "nodeNotes": [
+      { "uri": "http://rknown.com/data/DataProperty/initialDescription", "visible": true,
+        "label": { "en": "Description", "cs": "Popis" },
+        "description": "The description extracted from the first source document the item was mentioned in. Used as Summary if Summary is empty or missing." },
+      { "uri": "http://rknown.com/data/DataProperty/statusChangedReason", "visible": true,
+        "label": { "en": "Status change context", "cs": "Okolnosti změny stavu" },
+        "description": "Explanation why the status (lifecycle state) changed." },
+      { "uri": "http://rknown.com/data/DataProperty/summaryDiff", "visible": true,
+        "label": { "en": "New information", "cs": "Nové informace" },
+        "description": "Summary of new information added to the item." },
+      { "uri": "http://rknown.com/data/DataProperty/summaryUpdate", "visible": true,
+        "label": { "en": "New summary", "cs": "Nové shrnutí" },
+        "description": "A new summary reflecting item updates." }
+    ],
+
+    "relationshipTypes": [
+      { "id": "documentSupersedesDocument", "label": { "en": "supersedes", "cs": "nahrazuje" },
+        "description": "The document replaces an older document.", "sourceType": "authoredText", "targetType": "authoredText" },
+      { "id": "documentReferencesDocument", "label": { "en": "references", "cs": "odkazuje na" },
+        "description": "The document cites or points to another document.", "sourceType": "authoredText", "targetType": "authoredText" },
+      { "id": "documentAppliesToRole", "label": { "en": "applies to", "cs": "vztahuje se na" },
+        "description": "The document is binding for the role.", "sourceType": "authoredText", "targetType": "role" },
+      { "id": "documentOwnedByRole", "label": { "en": "owned by", "cs": "gestor" },
+        "description": "The role that owns the document and is responsible for keeping it current (the ER diagram's owner_role).", "sourceType": "authoredText", "targetType": "role" },
+      { "id": "documentHasTopic", "label": { "en": "has topic", "cs": "má téma" },
+        "description": "The document is about the topic.", "sourceType": "authoredText", "targetType": "topic" },
+      { "id": "documentRelevantInCircumstance", "label": { "en": "relevant in", "cs": "relevantní při" },
+        "description": "The document is directly useful when the circumstance arises (e.g. a manual to consult or a form to fill in).", "sourceType": "authoredText", "targetType": "circumstance" },
+
+      { "id": "ruleAppliesToEntity", "label": { "en": "applies to", "cs": "vztahuje se na" },
+        "description": "The rule applies to the named entity.", "sourceType": "rule", "targetType": "entity" },
+      { "id": "ruleAppliesToRole", "label": { "en": "applies to", "cs": "vztahuje se na" },
+        "description": "The rule is binding for the role.", "sourceType": "rule", "targetType": "role" },
+      { "id": "ruleAppliesToProcedure", "label": { "en": "applies to", "cs": "vztahuje se na" },
+        "description": "The rule constrains how the procedure is carried out.", "sourceType": "rule", "targetType": "procedure" },
+      { "id": "ruleAppliesToDocument", "label": { "en": "applies to", "cs": "vztahuje se na" },
+        "description": "The rule constrains the document (e.g. its content, use, or retention).", "sourceType": "rule", "targetType": "authoredText" },
+      { "id": "ruleAppliesInCircumstance", "label": { "en": "applies in", "cs": "uplatňuje se při" },
+        "description": "The rule applies when the circumstance arises.", "sourceType": "rule", "targetType": "circumstance" },
+      { "id": "ruleImplementedByProcedure", "label": { "en": "implemented by", "cs": "prováděno postupem" },
+        "description": "The procedure operationalizes the rule.", "sourceType": "rule", "targetType": "procedure" },
+      { "id": "ruleImplementsRule", "label": { "en": "implements", "cs": "naplňuje" },
+        "description": "The internal rule implements or transposes an external rule stated by a regulation (source: origin 'internal'; target: origin 'regulation'). This is the only link from an internal rule to its external basis; the external rule carries the regulation's Citation and Jurisdiction. Compliance checking traverses this relation.", "sourceType": "rule", "targetType": "rule" },
+      { "id": "ruleDerogatesRule", "label": { "en": "derogates", "cs": "deroguje" },
+        "description": "The rule overrides or makes an exception to another rule.", "sourceType": "rule", "targetType": "rule" },
+      { "id": "ruleWaivedByRole", "label": { "en": "waived by", "cs": "promíjí" },
+        "description": "The role that may grant a waiver from the rule.", "sourceType": "rule", "targetType": "role" },
+      { "id": "ruleRevisionOfRule", "label": { "en": "revision of", "cs": "revize" },
+        "description": "The rule is a newer revision of another rule.", "sourceType": "rule", "targetType": "rule" },
+      { "id": "ruleHasTopic", "label": { "en": "has topic", "cs": "má téma" },
+        "description": "The rule is about the topic.", "sourceType": "rule", "targetType": "topic" },
+
+      { "id": "procedureHasStep", "label": { "en": "has step", "cs": "má krok" },
+        "description": "The procedure consists of the step.", "sourceType": "procedure", "targetType": "step" },
+      { "id": "procedureFirstStep", "label": { "en": "first step", "cs": "první krok" },
+        "description": "The step the procedure starts with.", "sourceType": "procedure", "targetType": "step" },
+      { "id": "procedureAppliesInCircumstance", "label": { "en": "applies in", "cs": "uplatňuje se při" },
+        "description": "The procedure is carried out when the circumstance arises, including being started (triggered) by it.", "sourceType": "procedure", "targetType": "circumstance" },
+      { "id": "procedurePartOfProcedure", "label": { "en": "part of", "cs": "součást" },
+        "description": "The procedure is a sub-procedure of a larger procedure.", "sourceType": "procedure", "targetType": "procedure" },
+      { "id": "procedureEscalatesToProcedure", "label": { "en": "escalates to", "cs": "eskaluje na" },
+        "description": "When the procedure fails or exceeds its scope, this procedure takes over.", "sourceType": "procedure", "targetType": "procedure" },
+      { "id": "procedureEscalatesToRole", "label": { "en": "escalates to", "cs": "eskaluje na" },
+        "description": "When the procedure fails or exceeds its scope, this role takes over.", "sourceType": "procedure", "targetType": "role" },
+      { "id": "procedureProducesDocument", "label": { "en": "produces", "cs": "vytváří" },
+        "description": "Carrying out the procedure produces the document (e.g. a completed form or a register entry).", "sourceType": "procedure", "targetType": "authoredText" },
+      { "id": "procedureRequiresDocument", "label": { "en": "requires", "cs": "vyžaduje" },
+        "description": "The procedure needs the document as an input (e.g. a blank form, a template, or a previously completed form).", "sourceType": "procedure", "targetType": "authoredText" },
+      { "id": "procedureHasTopic", "label": { "en": "has topic", "cs": "má téma" },
+        "description": "The procedure is about the topic.", "sourceType": "procedure", "targetType": "topic" },
+
+      { "id": "stepNextStep", "label": { "en": "next", "cs": "následující" },
+        "description": "The step that follows this step in the procedure.", "sourceType": "step", "targetType": "step" },
+      { "id": "stepProducesDocument", "label": { "en": "produces", "cs": "vytváří" },
+        "description": "Carrying out the step produces the document (e.g. a completed form or a register entry).", "sourceType": "step", "targetType": "authoredText" },
+      { "id": "stepRequiresDocument", "label": { "en": "requires", "cs": "vyžaduje" },
+        "description": "The step needs the document as an input (e.g. a blank form, a template, or a previously completed form).", "sourceType": "step", "targetType": "authoredText" },
+
+      { "id": "rolePerformsStep", "label": { "en": "performs", "cs": "vykonává" },
+        "description": "The role carries out the step.", "sourceType": "role", "targetType": "step" },
+      { "id": "rolePerformsProcedure", "label": { "en": "performs", "cs": "vykonává" },
+        "description": "The role carries out the procedure.", "sourceType": "role", "targetType": "procedure" },
+      { "id": "roleAccountableForProcedure", "label": { "en": "accountable for", "cs": "odpovídá za" },
+        "description": "The role is accountable for the procedure's outcome.", "sourceType": "role", "targetType": "procedure" },
+      { "id": "roleAccountableForRule", "label": { "en": "accountable for", "cs": "odpovídá za" },
+        "description": "The role is accountable for the rule being followed.", "sourceType": "role", "targetType": "rule" },
+      { "id": "roleApprovesDocument", "label": { "en": "approves", "cs": "schvaluje" },
+        "description": "The role approves or signs off the document - e.g. approves a policy before it becomes effective, or signs off a completed form.", "sourceType": "role", "targetType": "authoredText" },
+      { "id": "roleInvolvedInCircumstance", "label": { "en": "involved in", "cs": "zapojena při" },
+        "description": "The role is typically involved, or must be informed, when the circumstance arises.", "sourceType": "role", "targetType": "circumstance" },
+      { "id": "roleReportsToRole", "label": { "en": "reports to", "cs": "podléhá" },
+        "description": "The role reports to another role in the org structure.", "sourceType": "role", "targetType": "role" },
+
+      { "id": "circumstanceBroaderCircumstance", "label": { "en": "broader", "cs": "širší" },
+        "description": "The circumstance is a specific case of a broader circumstance.", "sourceType": "circumstance", "targetType": "circumstance" },
+      { "id": "circumstanceHasTopic", "label": { "en": "has topic", "cs": "má téma" },
+        "description": "The circumstance belongs to the topic.", "sourceType": "circumstance", "targetType": "topic" },
+
+      { "id": "topicBroaderTopic", "label": { "en": "broader", "cs": "širší" },
+        "description": "The topic is a narrower part of a broader topic.", "sourceType": "topic", "targetType": "topic" },
+
+      { "id": "factConcernsEntity", "label": { "en": "concerns", "cs": "týká se" },
+        "description": "The fact is about the named entity.", "sourceType": "fact", "targetType": "entity" },
+      { "id": "factSupersedesFact", "label": { "en": "supersedes", "cs": "nahrazuje" },
+        "description": "The fact replaces an outdated fact.", "sourceType": "fact", "targetType": "fact" },
+
+      { "id": "entityHoldsRole", "label": { "en": "holds role", "cs": "zastává roli" },
+        "description": "The named entity (a person) holds the role.", "sourceType": "entity", "targetType": "role" }
+    ]
+  },
+
+  "views": [
+    {
+      "id": "situationsBoard",
+      "name": { "en": "What to do when…", "cs": "Co dělat, když…" },
+      "description": { "en": "Procedures and rules grouped by the circumstance in which they apply.", "cs": "Postupy a pravidla seskupené podle situace, ve které se uplatňují." },
+      "type": "kanbanColumns",
+      "itemTypes": ["procedure", "rule"],
+      "orderBy": { "propertyId": "createdAt", "direction": "desc" },
+      "columnGrouping": {
+        "userControl": true,
+        "default": "byCircumstance",
+        "options": [
+          { "id": "byCircumstance", "label": { "en": "By circumstance", "cs": "Podle situace" }, "mode": "byRelatedItemType", "relatedItemTypeId": "circumstance" },
+          { "id": "byTopic",        "label": { "en": "By topic", "cs": "Podle tématu" },         "mode": "byRelatedItemType", "relatedItemTypeId": "topic" }
+        ]
+      },
+      "filters": [
+        { "propertyId": "status", "control": "multiSelect", "label": { "en": "Show history", "cs": "Zobrazit historii" },
+          "default": ["draft", "proposed", "under_review", "active", "suspended"] }
+      ],
+      "cardLayout": { "chipPropertyId": "status", "datePropertyId": "itemDate" }
+    },
+    {
+      "id": "documentRegister",
+      "name": { "en": "Document register", "cs": "Registr dokumentů" },
+      "description": { "en": "All internal documents as a sortable table, ordered by review due date.", "cs": "Všechny interní dokumenty jako tabulka, seřazené podle termínu revize." },
+      "type": "table",
+      "itemTypes": ["authoredText"],
+      "orderBy": { "propertyId": "reviewDue", "direction": "asc" },
+      "filters": [
+        { "propertyId": "docType", "control": "multiSelect", "label": { "en": "Document type", "cs": "Typ dokumentu" },
+          "default": ["policy", "step_by_step_guide", "guideline", "manual", "template", "form", "db_record", "memo", "other"] },
+        { "propertyId": "needsAttention", "control": "toggle",
+          "label": { "en": "Needs attention only", "cs": "Pouze položky vyžadující pozornost" }, "default": false },
+        { "propertyId": "status", "control": "multiSelect", "label": { "en": "Show history", "cs": "Zobrazit historii" },
+          "default": ["draft", "proposed", "under_review", "active", "suspended"] }
+      ],
+      "columns": ["docType", "version", "effectiveFrom", "reviewDue", "reviewFrequency", "retention", "needsAttention"]
+    },
+    {
+      "id": "reviewPipeline",
+      "name": { "en": "Review pipeline", "cs": "Průběh revizí" },
+      "description": { "en": "Documents moving through their lifecycle, from draft to effective and beyond.", "cs": "Dokumenty procházející svým životním cyklem, od konceptu po účinnost a dále." },
+      "type": "kanbanColumns",
+      "itemTypes": ["authoredText"],
+      "orderBy": { "propertyId": "reviewDue", "direction": "asc" },
+      "columnGrouping": {
+        "userControl": true,
+        "default": "byStatus",
+        "options": [
+          { "id": "byStatus",  "label": { "en": "By status", "cs": "Podle stavu" },        "mode": "byNodeProperty", "propertyId": "status" },
+          { "id": "byDocType", "label": { "en": "By document type", "cs": "Podle typu dokumentu" }, "mode": "byNodeProperty", "propertyId": "docType" }
+        ]
+      },
+      "filters": [
+        { "propertyId": "docType", "control": "multiSelect", "label": { "en": "Document type", "cs": "Typ dokumentu" },
+          "default": ["policy", "step_by_step_guide", "guideline", "manual", "template", "form", "db_record", "memo", "other"] },
+        { "propertyId": "status", "control": "multiSelect", "label": { "en": "Show history", "cs": "Zobrazit historii" },
+          "default": ["draft", "proposed", "under_review", "active", "suspended"] }
+      ],
+      "cardLayout": { "chipPropertyId": "docType", "datePropertyId": "reviewDue" }
+    },
+    {
+      "id": "rulesBrowser",
+      "name": { "en": "Rules browser", "cs": "Přehled pravidel" },
+      "description": { "en": "All extracted rules, grouped by topic, origin, modality, or related document.", "cs": "Všechna extrahovaná pravidla, seskupená podle tématu, původu, modality nebo souvisejícího dokumentu." },
+      "type": "kanbanColumns",
+      "itemTypes": ["rule"],
+      "orderBy": { "propertyId": "effectiveFrom", "direction": "desc" },
+      "columnGrouping": {
+        "userControl": true,
+        "default": "byTopic",
+        "options": [
+          { "id": "byTopic",    "label": { "en": "By topic", "cs": "Podle tématu" },       "mode": "byRelatedItemType", "relatedItemTypeId": "topic" },
+          { "id": "byOrigin",   "label": { "en": "By origin", "cs": "Podle původu" },      "mode": "byNodeProperty", "propertyId": "origin" },
+          { "id": "byModality", "label": { "en": "By modality", "cs": "Podle modality" },  "mode": "byNodeProperty", "propertyId": "modality" },
+          { "id": "byDocument", "label": { "en": "By document", "cs": "Podle dokumentu" }, "mode": "byRelatedItemType", "relatedItemTypeId": "authoredText" }
+        ]
+      },
+      "filters": [
+        { "propertyId": "origin", "control": "multiSelect", "label": { "en": "Origin", "cs": "Původ" },
+          "default": ["internal", "regulation"] },
+        { "propertyId": "modality", "control": "multiSelect", "label": { "en": "Modality", "cs": "Modalita" },
+          "default": ["must", "must_not", "should", "may"] },
+        { "propertyId": "needsAttention", "control": "toggle",
+          "label": { "en": "Needs attention only", "cs": "Pouze položky vyžadující pozornost" }, "default": false },
+        { "propertyId": "status", "control": "multiSelect", "label": { "en": "Show history", "cs": "Zobrazit historii" },
+          "default": ["draft", "proposed", "under_review", "active", "suspended"] }
+      ],
+      "cardLayout": { "chipPropertyId": "origin", "datePropertyId": "effectiveFrom" }
+    },
+    {
+      "id": "docsOverview",
+      "name": { "en": "Docs overview", "cs": "Přehled dokumentace" },
+      "description": { "en": "Documents, rules, and procedures together, grouped by topic or by type.", "cs": "Dokumenty, pravidla a postupy pohromadě, seskupené podle tématu nebo typu." },
+      "type": "kanbanColumns",
+      "itemTypes": ["authoredText", "rule", "procedure"],
+      "orderBy": { "propertyId": "createdAt", "direction": "desc" },
+      "columnGrouping": {
+        "userControl": true,
+        "default": "byTopic",
+        "options": [
+          { "id": "byTopic",    "label": { "en": "By topic", "cs": "Podle tématu" }, "mode": "byRelatedItemType", "relatedItemTypeId": "topic" },
+          { "id": "byItemType", "label": { "en": "By type", "cs": "Podle typu" },    "mode": "byItemType" }
+        ]
+      },
+      "filters": [
+        { "propertyId": "status", "control": "multiSelect", "label": { "en": "Show history", "cs": "Zobrazit historii" },
+          "default": ["draft", "proposed", "under_review", "active", "suspended"] }
+      ],
+      "cardLayout": { "chipPropertyId": "status", "datePropertyId": "itemDate" }
+    }
+  ],
+
+  "presentation": {
+    "itemDetail": {
+      "authoredText":   { "propertyOrder": ["summary", "docType", "version", "status", "effectiveFrom", "effectiveTo", "reviewDue", "reviewFrequency", "format", "retention", "needsAttention", "itemDate", "refersToTime", "itemEnteredKB"],
+                      "primaryStatusPropertyId": "status" },
+      "rule":       { "propertyOrder": ["summary", "statement", "origin", "citation", "jurisdiction", "modality", "condition", "exception", "deadline", "valueMin", "valueMax", "unit", "window", "status", "effectiveFrom", "effectiveTo", "needsAttention", "itemDate", "refersToTime", "itemEnteredKB"],
+                      "primaryStatusPropertyId": "status" },
+      "procedure":  { "propertyOrder": ["summary", "goal", "scope", "status", "itemDate", "refersToTime", "itemEnteredKB"],
+                      "primaryStatusPropertyId": "status" },
+      "default":    { "propertyOrder": ["summary", "status", "condition", "deadline", "itemDate", "refersToTime", "itemEnteredKB"],
+                      "primaryStatusPropertyId": "status" }
+    },
+    "fallback": {
+      "color": "#64748b", "icon": "circle",
+      "datatypeRenderers": { "boolean": "yesNo", "timestamp": "date" }
+    }
+  },
+
+  "aiTasks": [
+    { "id": "situationsPlaybook",
+      "label": { "en": "Situations playbook", "cs": "Přehled situací" },
+      "prompt": { "en": "For each circumstance, summarize what to do when it arises: the procedures that apply (with their key steps and the roles that perform them), the rules that apply (with modality, conditions, and exceptions), the roles to involve, and the documents to use (e.g. forms to fill in). Flag circumstances that have no linked procedure or rule.",
+                  "cs": "Pro každou situaci shrň, co dělat, když nastane: postupy, které se uplatňují (s klíčovými kroky a rolemi, které je vykonávají), pravidla, která platí (s modalitou, podmínkami a výjimkami), role, které je třeba zapojit, a dokumenty, které se mají použít (např. formuláře k vyplnění). Označ situace, které nemají navázaný žádný postup ani pravidlo." },
+      "agentDescription": "Use when the user asks what to do in a specific situation ('what if a patient complains', 'a certificate is expiring'), or wants an overview of the situations the knowledge base covers. Produces, per circumstance, the procedures that apply with their key steps and performing roles, the rules with modality, conditions and exceptions, the roles to involve, the documents to use, and a flag on circumstances with nothing linked.",
+      "availableTo": ["agent", "user"] },
+    { "id": "regulatoryCoverage",
+      "label": { "en": "Regulatory coverage check", "cs": "Pokrytí externích předpisů" },
+      "prompt": { "en": "List rules whose origin is an external regulation, grouped by the regulation they cite (their citation and jurisdiction). For each, check whether at least one internal rule implements it and whether a procedure operationalizes it. Flag external rules without internal implementation, and internal rules whose underlying external rule has been superseded or retired.",
+                  "cs": "Vypiš pravidla s původem v externím předpisu, seskupená podle předpisu, který citují (podle citace a jurisdikce). U každého ověř, zda ho naplňuje alespoň jedno interní pravidlo a zda ho provádí nějaký postup. Označ externí pravidla bez interní implementace a interní pravidla, jejichž podkladové externí pravidlo bylo nahrazeno či ukončeno." },
+      "agentDescription": "Use when the user asks whether the clinic covers an external law, decree or standard, whether internal rules implement a regulation, or where the compliance gaps are. Groups externally-originated rules by the regulation they cite and reports, per rule, whether an internal rule implements it and a procedure operationalizes it, flagging uncovered obligations and rules resting on superseded external rules.",
+      "availableTo": ["agent", "user"] },
+    { "id": "reviewsDue",
+      "label": { "en": "Reviews due", "cs": "Termíny revizí" },
+      "prompt": { "en": "List documents whose periodic review is due or overdue, ordered by review due date. For each, include its type, version, owning role, and how far past the due date it is.",
+                  "cs": "Vypiš dokumenty, jejichž pravidelná revize má proběhnout nebo je po termínu, seřazené podle termínu revize. U každého uveď typ, verzi, gestorskou roli a jak dlouho je po termínu." },
+      "agentDescription": "Use when the user asks which documents need reviewing, what is overdue, or wants to plan document revisions. Lists documents whose periodic review is due or past due, ordered by due date, each with type, version, owning role, and how far past the date it is.",
+      "availableTo": ["agent", "user"] },
+    { "id": "effectiveRules",
+      "label": { "en": "Currently effective rules", "cs": "Aktuálně platná pravidla" },
+      "prompt": { "en": "Summarize the rules currently in force, grouped by topic. For each rule give its origin (internal or from an external regulation), modality, whom or what it applies to, key conditions and exceptions, and the internal document it comes from or, for an externally-originated rule, its citation and jurisdiction.",
+                  "cs": "Shrň aktuálně platná pravidla, seskupená podle tématu. U každého pravidla uveď jeho původ (interní, nebo z externího předpisu), modalitu, na koho nebo na co se vztahuje, klíčové podmínky a výjimky a interní dokument, ze kterého pochází, nebo u pravidla z externího předpisu jeho citaci a jurisdikci." },
+      "agentDescription": "Use when the user asks what rules currently apply — across the clinic or within a topic — or wants a starting overview of the clinic's obligations. Summarizes in-force rules grouped by topic, each with origin, modality, what it applies to, key conditions and exceptions, and its source document or regulation citation. For looking up one specific rule, search the knowledge base instead.",
+      "availableTo": ["agent", "user"] },
+    { "id": "roleDuties",
+      "label": { "en": "Role duties digest", "cs": "Přehled povinností rolí" },
+      "prompt": { "en": "For each role, summarize its duties: the rules that apply to it, the procedures and steps it performs or is accountable for, the documents it approves or owns, the circumstances it is involved in, and to whom it reports.",
+                  "cs": "Pro každou roli shrň její povinnosti: pravidla, která se na ni vztahují, postupy a kroky, které vykonává nebo za které odpovídá, dokumenty, které schvaluje nebo jejichž je gestorem, situace, při kterých je zapojena, a komu podléhá." },
+      "agentDescription": "Use when the user asks what a role is responsible for, what someone in a position has to do, or wants a duties overview across roles — for example when onboarding or reassigning staff. Produces, per role, the rules that bind it, the procedures and steps it performs or is accountable for, the documents it owns or approves, the circumstances it is involved in, and its reporting line.",
+      "availableTo": ["agent", "user"] },
+    { "id": "ruleConflicts",
+      "label": { "en": "Rule conflicts and supersessions", "cs": "Konflikty a nahrazení pravidel" },
+      "prompt": { "en": "Identify rules that derogate other rules, rules or documents that have been superseded, and any contradictory or overlapping rules that apply to the same role, procedure, document, or circumstance. Flag anything ambiguous for review.",
+                  "cs": "Najdi pravidla, která derogují jiná pravidla, pravidla nebo dokumenty, které byly nahrazeny, a jakákoli protichůdná nebo překrývající se pravidla vztahující se na stejnou roli, postup, dokument nebo situaci. Cokoli nejednoznačného označ k přezkumu." },
+      "agentDescription": "Use when the user asks whether rules contradict each other, what has been superseded, or wants a consistency check before revising a document. Finds derogating rules, superseded rules and documents, and overlapping or contradictory rules bearing on the same role, procedure, document or circumstance, flagging the ambiguous ones for review.",
+      "availableTo": ["agent", "user"] }
+  ],
+
+  "migrations": {
+    "aliases": [
+      { "kind": "statusValue", "id": "form", "previousIds": ["filled_form"] }
+    ]
+  }
+}

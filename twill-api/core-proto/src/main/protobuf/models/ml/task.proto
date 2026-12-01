@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package org.rknown.backend.core.protobuf.models.ml;
+
+import "google/protobuf/timestamp.proto";
+
+message TaskLog {
+  google.protobuf.Timestamp timestamp = 1;
+  string name = 2;
+  string msg = 3;
+}
+
+message TaskInfo {
+  google.protobuf.Timestamp startedAt = 1;
+  double progress = 2;
+  repeated TaskLog logs = 3;
+  repeated string partialResults = 4;
+}

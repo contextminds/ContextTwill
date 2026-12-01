@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+//import "google/protobuf/empty.proto";
+
+package org.rknown.backend.core.protobuf.models.id;
+
+message Id {
+  oneof sealed_value {
+    UUID uuid = 1;
+    Uri uri = 2;
+    Name name = 3;
+    Hashed hashed = 4;
+    Email email = 5;
+    Number number = 6;
+    Composed comp = 7;
+    Ip ip = 8;
+    SharedName sharedName = 9;
+    TwoNumbers twoNumbers = 10;
+  }
+}
+
+message UUID {
+  string value = 1;
+}
+
+message Uri {
+  string value = 1;
+}
+
+message Name {
+  string value = 1;
+}
+
+message SharedName {
+  string value = 1;
+}
+
+message Hashed {
+  string value = 1;
+}
+
+message Email {
+  string value = 1;
+}
+
+message Number {
+  int64 value = 1;
+}
+
+message TwoNumbers {
+  int64 value1 = 1;
+  int64 value2 = 2;
+}
+
+message Ip {
+  string value = 1;
+}
+
+message Composed {
+  repeated Id ids = 1;
+}

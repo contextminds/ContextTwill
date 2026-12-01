@@ -1,0 +1,784 @@
+{
+  "$schema": "./customization.schema.json",
+  "schemaVersion": "1.0.0",
+  "modelVersion": "personal-lean-2026-11-13",
+  "workspaceName": "personal",
+  "companyName": "Personal knowledge base",
+  "kbKind": "personal",
+  "interfaceLanguage": {"available": ["en", "cs"], "default": "en"},
+  "kbLanguage": {"available": ["English", "Czech"], "default": "English"},
+  "model": {
+    "typeId": "personal",
+    "itemTypes": [
+      {
+        "id": "area",
+        "kind": "structuralKnowledge",
+        "displayName": {"singular": {"en": "Area", "cs": "Oblast"}, "plural": {"en": "Areas", "cs": "Oblasti"}},
+        "description": "An ongoing sphere of responsibility in personal life or work with no end date, such as health, family, finances or a job role. Areas may nest, and a top-level Area can simply be Work or Personal. Goals, Projects, Routines and Tasks belong to Areas. Unlike a Topic, an Area is something to keep up, not something to learn about.",
+        "color": "#8b5cf6",
+        "icon": "puzzle",
+        "properties": ["summary", "status", "itemDate", "refersToTime", "itemEnteredKB"]
+      },
+      {
+        "id": "goal",
+        "kind": "transactional",
+        "displayName": {"singular": {"en": "Goal", "cs": "Cíl"}, "plural": {"en": "Goals", "cs": "Cíle"}},
+        "description": "A desired outcome, long-term or short-term, described by what will be true when it is reached and distinct from the work chosen to reach it. A checkpoint on the way, such as a first draft finished by June, is a short-term Goal that supports the broader Goal and is advanced by the Tasks leading to it. Goals are advanced by Projects, Routines and Tasks. Who is responsible for a Goal is a link to that person, not a property. An outcome that is only being considered is proposed; one that is given up is cancelled, never completed.",
+        "color": "#16a34a",
+        "icon": "target",
+        "properties": ["summary", "status", "priority", "successCriteria", "dueDate", "itemDate", "refersToTime", "itemEnteredKB"]
+      },
+      {
+        "id": "project",
+        "kind": "transactional",
+        "displayName": {"singular": {"en": "Project", "cs": "Projekt"}, "plural": {"en": "Projects", "cs": "Projekty"}},
+        "description": "A bounded effort with a result and an end, made of several Tasks, such as renovating a bathroom or releasing a product version. Connect it to the Goals it advances and the Area it belongs to. The thing a project works on (a product, a house) is a named entity, not the Project. A project that is only being considered is a Project with status proposed. Who is responsible for it, what it depends on and whom or what it waits for are links to those persons and items, not properties.",
+        "color": "#2563eb",
+        "icon": "briefcase",
+        "properties": ["summary", "status", "priority", "dueDate", "effortHours", "itemDate", "refersToTime", "itemEnteredKB"]
+      },
+      {
+        "id": "task",
+        "kind": "transactional",
+        "displayName": {"singular": {"en": "Task", "cs": "Úkol"}, "plural": {"en": "Tasks", "cs": "Úkoly"}},
+        "description": "One concrete action that can be done and finished. It may stand alone, belong to a Project, be a subtask of another Task, or be one occurrence of a Routine. A list of three actions is three Tasks, and a deadline stated for the whole list applies to each of them. A task to arrange something (book a call) is separate from the thing arranged (the call, an Event). Who is responsible for it, which other Task it depends on and whom or what it waits for are links to those persons and items, not properties.",
+        "color": "#0ea5e9",
+        "icon": "check-square",
+        "properties": ["summary", "status", "priority", "dueDate", "scheduledDate", "effortHours", "itemDate", "refersToTime", "itemEnteredKB"]
+      },
+      {
+        "id": "requirement",
+        "kind": "transactional",
+        "displayName": {"singular": {"en": "Requirement", "cs": "Požadavek"}, "plural": {"en": "Requirements", "cs": "Požadavky"}},
+        "description": "Something that is needed, wanted or has to hold: a condition, capability, quality or constraint that someone asks for, or that anything - a thing being built, a piece of work, an occasion, a person - has to satisfy. For example, a future user says the app should export to PDF, a task has to be done on site, a guest needs vegan food. It records what is required, by whom and of what, not how it will be met: the work that meets it is a Task or a Project. Who requires it and what it applies to are links to those items, whatever their type. A requirement that is only voiced (could, would be nice) is proposed and stays so until the owner accepts it; an accepted one is planned, one that applies continuously is active, one that has been met is completed, one decided against is cancelled. The same requirement voiced again by someone else is the same item with one more requester. The owner's own lasting rules for planning are Principles; a complaint about something that exists is a Problem.",
+        "color": "#db2777",
+        "icon": "clipboard-check",
+        "properties": ["summary", "status", "priority", "itemDate", "refersToTime", "itemEnteredKB"]
+      },
+      {
+        "id": "routine",
+        "kind": "structuralKnowledge",
+        "displayName": {"singular": {"en": "Routine", "cs": "Rutina"}, "plural": {"en": "Routines", "cs": "Rutiny"}},
+        "description": "A recurring activity or habit, such as a weekly review, exercise three times a week or monthly invoicing. The Routine holds the recurrence rule and the usual duration; a single occurrence becomes a Task only when it needs tracking of its own. Finishing one occurrence does not complete the Routine; a routine that stops is retired.",
+        "color": "#0d9488",
+        "icon": "route",
+        "properties": ["summary", "status", "recurrence", "itemDate", "refersToTime", "itemEnteredKB"]
+      },
+      {
+        "id": "topic",
+        "kind": "structuralKnowledge",
+        "displayName": {"singular": {"en": "Topic", "cs": "Téma"}, "plural": {"en": "Topics", "cs": "Témata"}},
+        "description": "A subject of interest or knowledge, such as graph databases or nutrition, used to collect Facts, Claims, Documents and Resources. Topics may nest. Unlike an Area, a Topic implies no responsibility.",
+        "color": "#0891b2",
+        "icon": "hash",
+        "properties": ["summary", "status", "itemDate", "refersToTime", "itemEnteredKB"]
+      },
+      {
+        "id": "fact",
+        "kind": "structuralKnowledge",
+        "displayName": {"singular": {"en": "Fact", "cs": "Fakt"}, "plural": {"en": "Facts", "cs": "Fakta"}},
+        "description": "An established piece of knowledge worth keeping on its own: a finding, a how-to, a lesson learned, a reference value. Connect it to the Topic, Project or Task it concerns. An uncertain or contested statement is a Claim; a rule the owner chooses to follow is a Principle.",
+        "color": "#06b6d4",
+        "icon": "file-text",
+        "properties": ["summary", "status", "itemDate", "refersToTime", "itemEnteredKB"]
+      },
+      {
+        "id": "claim",
+        "kind": "structuralKnowledge",
+        "displayName": {"singular": {"en": "Claim", "cs": "Tvrzení"}, "plural": {"en": "Claims", "cs": "Tvrzení"}},
+        "description": "An assertion, assumption or hypothesis that is not established, kept together with who made it and why it is uncertain. A desired outcome is a Goal, not a Claim.",
+        "color": "#38bdf8",
+        "icon": "message-square",
+        "properties": ["summary", "status", "itemDate", "refersToTime", "itemEnteredKB"]
+      },
+      {
+        "id": "authoredText",
+        "kind": "structuralKnowledge",
+        "displayName": {"singular": {"en": "Document", "cs": "Dokument"}, "plural": {"en": "Documents", "cs": "Dokumenty"}},
+        "description": "A written document held in the knowledge base: an uploaded file or a text written by the assistant, such as notes, an article, a specification, a plan or a review. The machine token is authoredText. It is created by the platform when a document is added and is never extracted from document content; a document that is only linked to is a Resource.",
+        "color": "#64748b",
+        "icon": "file",
+        "properties": ["summary", "status", "itemDate", "refersToTime", "itemEnteredKB"]
+      },
+      {
+        "id": "resource",
+        "kind": "structuralKnowledge",
+        "displayName": {"singular": {"en": "Resource", "cs": "Zdroj"}, "plural": {"en": "Resources", "cs": "Zdroje"}},
+        "description": "Something that lives outside the knowledge base and is referred to by its location: a file, folder, repository, web page, external document, spreadsheet, dataset or dashboard. Record the exact link or path and connect the Resource to the Projects, Tasks or Topics it serves. A named tool or product is a named entity; a specific repository, page or file in it is a Resource.",
+        "color": "#78716c",
+        "icon": "paperclip",
+        "properties": ["summary", "status", "resourceLocation", "itemDate", "refersToTime", "itemEnteredKB"]
+      },
+      {
+        "id": "entity",
+        "kind": "structuralKnowledge",
+        "displayName": {"singular": {"en": "Named entity", "cs": "Pojmenovaná entita"}, "plural": {"en": "Named entities", "cs": "Pojmenované entity"}},
+        "description": "A named person, organization, team, product, tool or place. Keep a person separate from the organization they belong to, and keep names and abbreviations as written instead of guessing what they stand for. A product is a named entity; the effort to build or change it is a Project; a specific file or repository is a Resource.",
+        "color": "#14b8a6",
+        "icon": "user",
+        "properties": ["summary", "status", "itemDate", "refersToTime", "itemEnteredKB"]
+      },
+      {
+        "id": "event",
+        "kind": "structuralKnowledge",
+        "displayName": {"singular": {"en": "Event", "cs": "Událost"}, "plural": {"en": "Events", "cs": "Události"}},
+        "description": "Something that happens at a set time: a meeting, appointment, call, trip or holiday, past or upcoming. A tentative date makes it proposed, an agreed one planned, a past one completed and a called-off one cancelled. A Task to arrange an event does not mean the Event is booked.",
+        "color": "#f97316",
+        "icon": "calendar",
+        "properties": ["summary", "status", "scheduledDate", "itemDate", "refersToTime", "itemEnteredKB"]
+      },
+      {
+        "id": "decision",
+        "kind": "transactional",
+        "displayName": {"singular": {"en": "Decision", "cs": "Rozhodnutí"}, "plural": {"en": "Decisions", "cs": "Rozhodnutí"}},
+        "description": "A choice that has been made, with its reasons and the alternatives considered kept in the summary. A choice that is still open is a Question, or a Decision with status proposed when the options are already laid out. A later decision that replaces it makes it superseded. Deciding to give up a Goal is a Decision; the Goal itself becomes cancelled.",
+        "color": "#7c3aed",
+        "icon": "gavel",
+        "properties": ["summary", "status", "itemDate", "refersToTime", "itemEnteredKB"]
+      },
+      {
+        "id": "question",
+        "kind": "transactional",
+        "displayName": {"singular": {"en": "Question", "cs": "Otázka"}, "plural": {"en": "Questions", "cs": "Otázky"}},
+        "description": "An open question or missing piece of information worth tracking, including one that holds up a Task or Project. Asking it does not create an answer or a task. When it is answered, the answer goes into the summary and the status becomes resolved.",
+        "color": "#d97706",
+        "icon": "help-circle",
+        "properties": ["summary", "status", "priority", "itemDate", "refersToTime", "itemEnteredKB"]
+      },
+      {
+        "id": "risk",
+        "kind": "transactional",
+        "displayName": {"singular": {"en": "Risk", "cs": "Riziko"}, "plural": {"en": "Risks", "cs": "Rizika"}},
+        "description": "Something that might happen and would endanger a Goal, Project or Area. Keep the stated consequence in the summary and do not invent a probability. If it happens, record the resulting obstacle as a related Problem.",
+        "color": "#eab308",
+        "icon": "alert-triangle",
+        "properties": ["summary", "status", "priority", "itemDate", "refersToTime", "itemEnteredKB"]
+      },
+      {
+        "id": "problem",
+        "kind": "transactional",
+        "displayName": {"singular": {"en": "Problem", "cs": "Problém"}, "plural": {"en": "Problems", "cs": "Problémy"}},
+        "description": "An obstacle or undesirable situation that already exists, as opposed to a Risk that may occur. The work to fix it is a Task or a Project.",
+        "color": "#ef4444",
+        "icon": "alert-circle",
+        "properties": ["summary", "status", "priority", "itemDate", "refersToTime", "itemEnteredKB"]
+      },
+      {
+        "id": "principle",
+        "kind": "structuralKnowledge",
+        "displayName": {"singular": {"en": "Principle", "cs": "Zásada"}, "plural": {"en": "Principles", "cs": "Zásady"}},
+        "description": "A lasting purpose, value, rule, preference or constraint the owner plans by: what the work is ultimately for, protected family time, a limit on parallel projects, the hours available per week for work or for side projects, things deliberately not pursued. The summary says whether it is firm or a preference, what it covers and since when.",
+        "color": "#9333ea",
+        "icon": "shield-check",
+        "properties": ["summary", "status", "itemDate", "refersToTime", "itemEnteredKB"]
+      }
+    ],
+    "nodeProperties": [
+      {
+        "id": "summary",
+        "role": "summary",
+        "label": {"en": "Summary", "cs": "Shrnutí"},
+        "datatype": "string",
+        "description": "AI-generated summary of everything currently known about the item."
+      },
+      {
+        "id": "status",
+        "role": "lifecycle",
+        "label": {"en": "Status", "cs": "Stav"},
+        "datatype": "enum",
+        "description": "The lifecycle state of this item only: a change on a Goal or Project does not change its Tasks unless that is stated. Open values are current, closed values are history. Something mentioned only as a possibility is proposed; something that is to be done is planned. Missing information never means completed, cancelled or deleted.",
+        "values": [
+          {
+            "id": "proposed",
+            "label": {"en": "Idea", "cs": "Nápad"},
+            "color": "#3b82f6",
+            "description": "An idea or candidate not committed to: a goal, project or task being considered (maybe, could, someday), a tentative event, a decision still being weighed, a principle not yet adopted, a requirement someone voiced that has not been accepted. Not counted as workload.",
+            "phase": "open"
+          },
+          {
+            "id": "planned",
+            "label": {"en": "To do", "cs": "Naplánováno"},
+            "color": "#0ea5e9",
+            "description": "Committed to but not started: a task to do, a project agreed on, a goal adopted but not yet worked on, an event that is booked. A stated intention to do it is enough; no date is required.",
+            "phase": "open"
+          },
+          {
+            "id": "active",
+            "label": {"en": "Active", "cs": "Aktivní"},
+            "color": "#22c55e",
+            "description": "In progress or in effect: work being done, a goal being pursued, an area or routine being kept up, a principle followed, a decision made and in force, a requirement that applies continuously or is being met, an open question, problem or risk, knowledge that is current.",
+            "phase": "open"
+          },
+          {
+            "id": "waiting",
+            "label": {"en": "Waiting", "cs": "Čeká"},
+            "color": "#eab308",
+            "description": "Committed to but unable to move right now: waiting for a person, an answer or a delivery, or blocked by something unfinished. What it waits for is a link to that person or item.",
+            "phase": "open"
+          },
+          {
+            "id": "postponed",
+            "label": {"en": "Postponed", "cs": "Odloženo"},
+            "color": "#a855f7",
+            "description": "Committed to earlier and deliberately put off to a later time, not given up; also a routine that is paused.",
+            "phase": "open"
+          },
+          {
+            "id": "completed",
+            "label": {"en": "Completed", "cs": "Dokončeno"},
+            "color": "#166534",
+            "description": "A task or project finished, a goal reached, a requirement met, an event that took place.",
+            "phase": "closed"
+          },
+          {
+            "id": "resolved",
+            "label": {"en": "Resolved", "cs": "Vyřešeno"},
+            "color": "#0d9488",
+            "description": "A question answered, a problem solved, a risk that no longer applies.",
+            "phase": "closed"
+          },
+          {
+            "id": "cancelled",
+            "label": {"en": "Cancelled", "cs": "Zrušeno"},
+            "color": "#be123c",
+            "description": "Will not happen: an idea turned down, a goal or work given up before it was achieved, an event called off. Giving up a goal does not cancel its projects and tasks unless that is stated.",
+            "phase": "closed"
+          },
+          {
+            "id": "superseded",
+            "label": {"en": "Superseded", "cs": "Nahrazeno"},
+            "color": "#6b7280",
+            "description": "Replaced by a newer item: a decision, principle, fact or document overtaken by a later one.",
+            "phase": "closed"
+          },
+          {
+            "id": "retired",
+            "label": {"en": "Retired", "cs": "Ukončeno"},
+            "color": "#71717a",
+            "description": "No longer kept up, in effect or relevant, with no replacement: an area dropped, a routine stopped, a principle no longer followed, a resource no longer used, a decision withdrawn.",
+            "phase": "closed"
+          },
+          {
+            "id": "deleted",
+            "label": {"en": "Deleted", "cs": "Smazáno"},
+            "color": "#334155",
+            "description": "Explicitly asked to be removed from the knowledge base. Never inferred from a cancellation or a completion.",
+            "phase": "closed"
+          }
+        ]
+      },
+      {
+        "id": "priority",
+        "role": "importance",
+        "label": {"en": "Priority", "cs": "Priorita"},
+        "datatype": "enum",
+        "description": "How much the item matters, as stated or clearly implied by the owner; separate from how soon it is due. Leave it out when the source gives no support: no value does not mean low.",
+        "values": [
+          {"id": "low", "label": {"en": "Low", "cs": "Nízká"}, "color": "#94a3b8", "description": "Nice to have; can wait behind everything else."},
+          {"id": "medium", "label": {"en": "Medium", "cs": "Střední"}, "color": "#3b82f6", "description": "Normal priority among the things committed to."},
+          {"id": "high", "label": {"en": "High", "cs": "Vysoká"}, "color": "#f59e0b", "description": "Stated as important or urgent; a delay would hurt a goal or a commitment. A near due date alone is not enough."}
+        ]
+      },
+      {
+        "id": "dueDate",
+        "role": "dateTime",
+        "label": {"en": "Due date", "cs": "Termín"},
+        "datatype": "string",
+        "description": "The date by which the item must or should be finished or reached. Use YYYY-MM-DD, YYYY-MM, YYYY-Qn or YYYY when the date can be determined; otherwise keep the original wording (before the summer holidays). Resolve a relative date such as next Thursday only from the date of the source note, never from the upload time. Whether it is a hard deadline or a wish belongs in the summary."
+      },
+      {
+        "id": "scheduledDate",
+        "role": "dateTime",
+        "label": {"en": "Scheduled for", "cs": "Naplánováno na"},
+        "datatype": "string",
+        "description": "When the item is planned to take place: the day the owner intends to work on a Task, or the date and time of an Event. Use YYYY-MM-DD, followed by a time or a time range when one is stated (2026-11-14 14:00-15:00). It is not a deadline. Resolve relative dates the same way as dueDate and never invent a time."
+      },
+      {
+        "id": "effortHours",
+        "label": {"en": "Remaining effort (hours)", "cs": "Zbývající práce (hodiny)"},
+        "datatype": "number",
+        "description": "Estimated remaining work in hours of active time, not elapsed time. On a Project it is the estimate for the whole remaining project including its Tasks, so the two are never added together. Leave it out when no estimate is given: missing means unknown, not zero."
+      },
+      {
+        "id": "successCriteria",
+        "label": {"en": "Success criteria", "cs": "Kritéria úspěchu"},
+        "datatype": "string",
+        "description": "What will be observably true when the Goal is reached: a number, a state, a delivered thing. Only what the source states; do not invent targets."
+      },
+      {
+        "id": "recurrence",
+        "label": {"en": "Recurrence", "cs": "Opakování"},
+        "datatype": "string",
+        "description": "How often and when a Routine recurs, with the usual duration of one occurrence when known, in plain text: every Sunday evening, about 1 hour; three times a week, 45 minutes."
+      },
+      {
+        "id": "resourceLocation",
+        "label": {"en": "Location", "cs": "Umístění"},
+        "datatype": "string",
+        "description": "The exact URL, file path or other locator of the Resource, copied as written. Do not shorten, complete or guess it."
+      },
+      {
+        "id": "itemDate",
+        "role": "dateTime",
+        "label": {"en": "Item date", "cs": "Datum položky"},
+        "datatype": "string",
+        "description": "The item's own date: when a task or project was first raised, a decision made, a document written, or the day an event takes place. It is not a deadline. Use exactly YYYY-MM-DD, YYYY-MM, YYYY-Qn (n=1..4) or YYYY, with the precision the source supports; omit it when no date is supported. A later status change never replaces it."
+      },
+      {
+        "id": "refersToTime",
+        "role": "dateTime",
+        "label": {"en": "Refers to", "cs": "Vztahuje se k"},
+        "datatype": "string",
+        "description": "The time period the item's content refers to. Datatype string because the extracted value can be vague (e.g. 'september 2023')"
+      },
+      {
+        "id": "itemEnteredKB",
+        "role": "dateTime",
+        "label": {"en": "Entered knowledge base", "cs": "Vloženo do znalostní báze"},
+        "datatype": "string",
+        "description": "The date the item first entered the knowledge base, always in the shape YYYY-MM-DD. Written once when the item is first created and never updated. Never extracted from documents - do not emit this property."
+      }
+    ],
+    "nodeNotes": [
+      {
+        "uri": "http://rknown.com/data/DataProperty/initialDescription",
+        "visible": false,
+        "label": {"en": "Description", "cs": "Popis"},
+        "description": "The description extracted from the first source document the item was mentioned. Used as Summary if Summary is empty or missing."
+      },
+      {
+        "uri": "http://rknown.com/data/DataProperty/statusChangedReason",
+        "visible": true,
+        "label": {"en": "Status change context", "cs": "Okolnosti změny stavu"},
+        "description": "Explanation why the status (lifecycle state) changed."
+      },
+      {
+        "uri": "http://rknown.com/data/DataProperty/summaryDiff",
+        "visible": true,
+        "label": {"en": "New information", "cs": "Nové informace"},
+        "description": "Summary of new information added to the item."
+      },
+      {
+        "uri": "http://rknown.com/data/DataProperty/summaryUpdate",
+        "visible": true,
+        "label": {"en": "New summary", "cs": "Nové shrnutí"},
+        "description": "A new summary reflecting item updates."
+      }
+    ],
+    "relationshipTypes": [
+      {"id": "areaWithinArea", "label": {"en": "within", "cs": "v rámci"}, "description": "The Area is part of a broader Area.", "sourceType": "area", "targetType": "area"},
+      {"id": "goalInArea", "label": {"en": "belongs to", "cs": "patří do"}, "description": "The Goal belongs to this Area.", "sourceType": "goal", "targetType": "area"},
+      {"id": "goalSupportsGoal", "label": {"en": "supports", "cs": "podporuje"}, "description": "The more specific or shorter-term Goal, including a checkpoint on the way, contributes to the broader Goal.", "sourceType": "goal", "targetType": "goal"},
+      {"id": "goalAssignedToEntity", "label": {"en": "assigned to", "cs": "přiděleno"}, "description": "The named person or team is responsible for the Goal. Stated only when the source names them.", "sourceType": "goal", "targetType": "entity"},
+      {"id": "projectInArea", "label": {"en": "belongs to", "cs": "patří do"}, "description": "The Project belongs to this Area.", "sourceType": "project", "targetType": "area"},
+      {"id": "projectSupportsGoal", "label": {"en": "advances", "cs": "přispívá k"}, "description": "The Project is meant to advance this Goal; it may advance several.", "sourceType": "project", "targetType": "goal"},
+      {"id": "projectDependsOnProject", "label": {"en": "depends on", "cs": "závisí na"}, "description": "The source Project needs something from the target Project first. Only a stated dependency.", "sourceType": "project", "targetType": "project"},
+      {"id": "projectDependsOnTask", "label": {"en": "depends on", "cs": "závisí na"}, "description": "The Project cannot proceed until the Task, which is outside it, is finished.", "sourceType": "project", "targetType": "task"},
+      {"id": "projectAssignedToEntity", "label": {"en": "assigned to", "cs": "přiděleno"}, "description": "The named person or team is responsible for the Project. Stated only when the source names them.", "sourceType": "project", "targetType": "entity"},
+      {"id": "projectWaitsForEntity", "label": {"en": "waiting for", "cs": "čeká na"}, "description": "The Project is waiting for an answer, a delivery or an action from the named person or organization.", "sourceType": "project", "targetType": "entity"},
+      {"id": "taskPartOfProject", "label": {"en": "part of", "cs": "součást"}, "description": "The Task is work within the Project.", "sourceType": "task", "targetType": "project"},
+      {"id": "taskPartOfTask", "label": {"en": "subtask of", "cs": "dílčí úkol"}, "description": "The Task is a step of a larger Task.", "sourceType": "task", "targetType": "task"},
+      {"id": "taskSupportsGoal", "label": {"en": "advances", "cs": "přispívá k"}, "description": "The Task advances the Goal directly, without a Project.", "sourceType": "task", "targetType": "goal"},
+      {"id": "taskInArea", "label": {"en": "belongs to", "cs": "patří do"}, "description": "The Task belongs to this Area without being part of a Project.", "sourceType": "task", "targetType": "area"},
+      {"id": "taskDependsOnTask", "label": {"en": "depends on", "cs": "závisí na"}, "description": "The source Task needs the target Task to be finished first. Only a stated dependency; two tasks in the same project do not depend on each other by default.", "sourceType": "task", "targetType": "task"},
+      {"id": "taskDependsOnProject", "label": {"en": "depends on", "cs": "závisí na"}, "description": "The Task cannot start until the Project, which it is not part of, is finished.", "sourceType": "task", "targetType": "project"},
+      {"id": "taskWaitsForEntity", "label": {"en": "waiting for", "cs": "čeká na"}, "description": "The Task is waiting for an answer, a delivery or an action from the named person or organization.", "sourceType": "task", "targetType": "entity"},
+      {"id": "taskWaitsForEvent", "label": {"en": "waiting for", "cs": "čeká na"}, "description": "The Task can proceed only after the Event has taken place.", "sourceType": "task", "targetType": "event"},
+      {"id": "taskOccurrenceOfRoutine", "label": {"en": "occurrence of", "cs": "opakování rutiny"}, "description": "The Task is one occurrence of the Routine, with its own status.", "sourceType": "task", "targetType": "routine"},
+      {"id": "taskAssignedToEntity", "label": {"en": "assigned to", "cs": "přiděleno"}, "description": "The named person or team is responsible for doing the Task. Stated only when the source names them; work assigned to someone else does not take up the knowledge base owner's time.", "sourceType": "task", "targetType": "entity"},
+      {"id": "routineInArea", "label": {"en": "belongs to", "cs": "patří do"}, "description": "The Routine keeps up this Area.", "sourceType": "routine", "targetType": "area"},
+      {"id": "routineSupportsGoal", "label": {"en": "advances", "cs": "přispívá k"}, "description": "Repeating the Routine is meant to advance the Goal.", "sourceType": "routine", "targetType": "goal"},
+      {"id": "eventConcernsProject", "label": {"en": "concerns", "cs": "týká se"}, "description": "The Event is a meeting, call or other occasion about the Project.", "sourceType": "event", "targetType": "project"},
+      {"id": "eventConcernsTask", "label": {"en": "concerns", "cs": "týká se"}, "description": "The Event is the occasion at which the Task is done or discussed.", "sourceType": "event", "targetType": "task"},
+      {"id": "decisionAffectsGoal", "label": {"en": "affects", "cs": "ovlivňuje"}, "description": "The Decision adopts, changes or gives up the Goal.", "sourceType": "decision", "targetType": "goal"},
+      {"id": "decisionAffectsProject", "label": {"en": "affects", "cs": "ovlivňuje"}, "description": "The Decision changes the scope or direction of the Project.", "sourceType": "decision", "targetType": "project"},
+      {"id": "decisionAnswersQuestion", "label": {"en": "answers", "cs": "odpovídá na"}, "description": "The Decision settles the Question.", "sourceType": "decision", "targetType": "question"},
+      {"id": "decisionSupersedesDecision", "label": {"en": "supersedes", "cs": "nahrazuje"}, "description": "The new Decision replaces the earlier one, which is kept as history.", "sourceType": "decision", "targetType": "decision"},
+      {"id": "principleGuidesArea", "label": {"en": "guides", "cs": "řídí"}, "description": "The Principle applies to choices and planning in this Area.", "sourceType": "principle", "targetType": "area"},
+      {"id": "principleGuidesProject", "label": {"en": "guides", "cs": "řídí"}, "description": "The Principle guides or constrains the Project.", "sourceType": "principle", "targetType": "project"},
+      {"id": "riskThreatensGoal", "label": {"en": "threatens", "cs": "ohrožuje"}, "description": "The Risk could prevent or delay the Goal.", "sourceType": "risk", "targetType": "goal"},
+      {"id": "riskThreatensProject", "label": {"en": "threatens", "cs": "ohrožuje"}, "description": "The Risk could affect the Project.", "sourceType": "risk", "targetType": "project"},
+      {"id": "problemBlocksProject", "label": {"en": "blocks", "cs": "blokuje"}, "description": "The Problem holds up the Project.", "sourceType": "problem", "targetType": "project"},
+      {"id": "problemBlocksTask", "label": {"en": "blocks", "cs": "blokuje"}, "description": "The Problem holds up the Task.", "sourceType": "problem", "targetType": "task"},
+      {"id": "questionBlocksTask", "label": {"en": "blocks", "cs": "blokuje"}, "description": "The Task cannot proceed until the Question is answered.", "sourceType": "question", "targetType": "task"},
+      {"id": "questionBlocksProject", "label": {"en": "blocks", "cs": "blokuje"}, "description": "The Project cannot proceed until the Question is answered.", "sourceType": "question", "targetType": "project"},
+      {"id": "requirementRequestedByEntity", "label": {"en": "required by", "cs": "požaduje"}, "description": "The named person, group or organization asks for or needs this. A requirement may have several requesters.", "sourceType": "requirement", "targetType": "entity"},
+      {"id": "requirementAppliesToEntity", "label": {"en": "applies to", "cs": "vztahuje se na"}, "description": "The named thing, place, organization or person is what has to satisfy the Requirement.", "sourceType": "requirement", "targetType": "entity"},
+      {"id": "requirementAppliesToProject", "label": {"en": "applies to", "cs": "vztahuje se na"}, "description": "The Project, or what it builds, has to satisfy the Requirement.", "sourceType": "requirement", "targetType": "project"},
+      {"id": "requirementAppliesToTask", "label": {"en": "applies to", "cs": "vztahuje se na"}, "description": "The Task has to be done in a way that satisfies the Requirement.", "sourceType": "requirement", "targetType": "task"},
+      {"id": "requirementAppliesToEvent", "label": {"en": "applies to", "cs": "vztahuje se na"}, "description": "The Event has to satisfy the Requirement.", "sourceType": "requirement", "targetType": "event"},
+      {"id": "requirementAppliesToGoal", "label": {"en": "applies to", "cs": "vztahuje se na"}, "description": "Reaching the Goal has to satisfy the Requirement.", "sourceType": "requirement", "targetType": "goal"},
+      {"id": "requirementRefinesRequirement", "label": {"en": "refines", "cs": "upřesňuje"}, "description": "The source Requirement is a more specific part of the target Requirement.", "sourceType": "requirement", "targetType": "requirement"},
+      {"id": "requirementConflictsWithRequirement", "label": {"en": "conflicts with", "cs": "je v rozporu s"}, "description": "The two Requirements cannot both be satisfied as stated.", "sourceType": "requirement", "targetType": "requirement"},
+      {"id": "taskFulfilsRequirement", "label": {"en": "fulfils", "cs": "plní"}, "description": "Doing the Task meets or helps meet the Requirement.", "sourceType": "task", "targetType": "requirement"},
+      {"id": "projectFulfilsRequirement", "label": {"en": "fulfils", "cs": "plní"}, "description": "The Project meets or helps meet the Requirement.", "sourceType": "project", "targetType": "requirement"},
+      {"id": "decisionSettlesRequirement", "label": {"en": "settles", "cs": "rozhoduje o"}, "description": "The Decision accepts, changes or turns down the Requirement.", "sourceType": "decision", "targetType": "requirement"},
+      {"id": "topicWithinTopic", "label": {"en": "subtopic of", "cs": "podtéma"}, "description": "The Topic is a narrower subject within the target Topic.", "sourceType": "topic", "targetType": "topic"},
+      {"id": "factConcernsTopic", "label": {"en": "concerns", "cs": "týká se"}, "description": "The Fact is knowledge about the Topic.", "sourceType": "fact", "targetType": "topic"},
+      {"id": "factConcernsProject", "label": {"en": "concerns", "cs": "týká se"}, "description": "The Fact is knowledge relevant to the Project.", "sourceType": "fact", "targetType": "project"},
+      {"id": "claimConcernsTopic", "label": {"en": "concerns", "cs": "týká se"}, "description": "The Claim is an unconfirmed statement about the Topic.", "sourceType": "claim", "targetType": "topic"},
+      {"id": "claimConcernsProject", "label": {"en": "concerns", "cs": "týká se"}, "description": "The Claim is an unconfirmed statement relevant to the Project.", "sourceType": "claim", "targetType": "project"},
+      {"id": "documentConcernsTopic", "label": {"en": "concerns", "cs": "týká se"}, "description": "The Document covers the Topic.", "sourceType": "authoredText", "targetType": "topic"},
+      {"id": "documentConcernsProject", "label": {"en": "concerns", "cs": "týká se"}, "description": "The Document belongs to or informs the Project.", "sourceType": "authoredText", "targetType": "project"},
+      {"id": "documentConcernsTask", "label": {"en": "concerns", "cs": "týká se"}, "description": "The Document is needed for or produced by the Task.", "sourceType": "authoredText", "targetType": "task"},
+      {"id": "resourceConcernsTopic", "label": {"en": "concerns", "cs": "týká se"}, "description": "The Resource is material about the Topic.", "sourceType": "resource", "targetType": "topic"},
+      {"id": "resourceConcernsProject", "label": {"en": "used in", "cs": "používá se v"}, "description": "The Resource is a file, folder, repository or link the Project works with.", "sourceType": "resource", "targetType": "project"},
+      {"id": "resourceConcernsTask", "label": {"en": "used in", "cs": "používá se v"}, "description": "The Resource is a file or link needed for the Task.", "sourceType": "resource", "targetType": "task"}
+    ]
+  },
+  "views": [
+    {
+      "id": "taskBoard",
+      "name": {"en": "Tasks", "cs": "Úkoly"},
+      "description": {"en": "Tasks to do, in progress and waiting. Ideas and postponed tasks are in Ideas and someday.", "cs": "Úkoly k udělání, rozpracované a čekající. Nápady a odložené úkoly jsou v pohledu Nápady a někdy."},
+      "type": "kanbanColumns",
+      "itemTypes": ["task"],
+      "orderBy": {"propertyId": "createdAt", "direction": "desc"},
+      "columnGrouping": {
+        "userControl": true,
+        "default": "byStatus",
+        "options": [
+          {"id": "byStatus", "label": {"en": "By status", "cs": "Podle stavu"}, "mode": "byNodeProperty", "propertyId": "status"},
+          {"id": "byProject", "label": {"en": "By project", "cs": "Podle projektu"}, "mode": "byRelatedItemType", "relatedItemTypeId": "project"},
+          {"id": "byArea", "label": {"en": "By area", "cs": "Podle oblasti"}, "mode": "byRelatedItemType", "relatedItemTypeId": "area"}
+        ]
+      },
+      "filters": [
+        {"propertyId": "status", "control": "multiSelect", "label": {"en": "Show all statuses", "cs": "Zobrazit všechny stavy"}, "default": ["planned", "active", "waiting"]},
+        {"propertyId": "priority", "control": "multiSelect", "label": {"en": "Priority", "cs": "Priorita"}}
+      ],
+      "cardLayout": {"chipPropertyId": "status", "datePropertyId": "dueDate"}
+    },
+    {
+      "id": "taskList",
+      "name": {"en": "Task planning table", "cs": "Tabulka pro plánování úkolů"},
+      "description": {"en": "Open tasks with their dates and effort estimates - the inputs for daily and weekly planning. Dependencies and responsible persons are shown as related items in the task detail.", "cs": "Otevřené úkoly s termíny a odhady práce - podklady pro denní a týdenní plánování. Závislosti a odpovědné osoby jsou vidět jako související položky v detailu úkolu."},
+      "type": "table",
+      "itemTypes": ["task"],
+      "orderBy": {"propertyId": "createdAt", "direction": "desc"},
+      "filters": [
+        {"propertyId": "status", "control": "multiSelect", "label": {"en": "Show all statuses", "cs": "Zobrazit všechny stavy"}, "default": ["planned", "active", "waiting", "postponed"]},
+        {"propertyId": "priority", "control": "multiSelect", "label": {"en": "Priority", "cs": "Priorita"}}
+      ],
+      "columns": ["status", "priority", "scheduledDate", "dueDate", "effortHours"]
+    },
+    {
+      "id": "goalsAndProjects",
+      "name": {"en": "Goals and projects", "cs": "Cíle a projekty"},
+      "description": {"en": "Current long-term and short-term goals and projects with their due dates.", "cs": "Aktuální dlouhodobé i krátkodobé cíle a projekty s termíny."},
+      "type": "kanbanColumns",
+      "itemTypes": ["goal", "project"],
+      "orderBy": {"propertyId": "createdAt", "direction": "desc"},
+      "columnGrouping": {
+        "userControl": true,
+        "default": "byItemType",
+        "options": [
+          {"id": "byItemType", "label": {"en": "By type", "cs": "Podle typu"}, "mode": "byItemType"},
+          {"id": "byGoal", "label": {"en": "By goal", "cs": "Podle cíle"}, "mode": "byRelatedItemType", "relatedItemTypeId": "goal"},
+          {"id": "byArea", "label": {"en": "By area", "cs": "Podle oblasti"}, "mode": "byRelatedItemType", "relatedItemTypeId": "area"},
+          {"id": "byStatus", "label": {"en": "By status", "cs": "Podle stavu"}, "mode": "byNodeProperty", "propertyId": "status"}
+        ]
+      },
+      "filters": [
+        {"propertyId": "status", "control": "multiSelect", "label": {"en": "Show all statuses", "cs": "Zobrazit všechny stavy"}, "default": ["planned", "active", "waiting"]}
+      ],
+      "cardLayout": {"chipPropertyId": "status", "datePropertyId": "dueDate"}
+    },
+    {
+      "id": "requirements",
+      "name": {"en": "Requirements", "cs": "Požadavky"},
+      "description": {"en": "What people asked for and what things, work and occasions have to satisfy - voiced, accepted and in force.", "cs": "Co kdo požaduje a co mají věci, práce a události splňovat - vyslovené, přijaté i platné požadavky."},
+      "type": "kanbanColumns",
+      "itemTypes": ["requirement"],
+      "orderBy": {"propertyId": "createdAt", "direction": "desc"},
+      "columnGrouping": {
+        "userControl": true,
+        "default": "byStatus",
+        "options": [
+          {"id": "byStatus", "label": {"en": "By status", "cs": "Podle stavu"}, "mode": "byNodeProperty", "propertyId": "status"},
+          {"id": "byProject", "label": {"en": "By project", "cs": "Podle projektu"}, "mode": "byRelatedItemType", "relatedItemTypeId": "project"},
+          {"id": "byEntity", "label": {"en": "By person or thing", "cs": "Podle osoby nebo věci"}, "mode": "byRelatedItemType", "relatedItemTypeId": "entity"}
+        ]
+      },
+      "filters": [
+        {"propertyId": "status", "control": "multiSelect", "label": {"en": "Show history", "cs": "Zobrazit historii"}, "default": ["proposed", "planned", "active", "waiting", "postponed"]},
+        {"propertyId": "priority", "control": "multiSelect", "label": {"en": "Priority", "cs": "Priorita"}}
+      ],
+      "cardLayout": {"chipPropertyId": "status", "datePropertyId": "itemDate"}
+    },
+    {
+      "id": "ideasAndSomeday",
+      "name": {"en": "Ideas and someday", "cs": "Nápady a někdy"},
+      "description": {"en": "Goals, projects, tasks and routines that are only ideas or were postponed - kept apart from current work.", "cs": "Cíle, projekty, úkoly a rutiny, které jsou zatím jen nápady nebo byly odloženy - odděleně od aktuální práce."},
+      "type": "kanbanColumns",
+      "itemTypes": ["goal", "project", "task", "routine"],
+      "orderBy": {"propertyId": "createdAt", "direction": "desc"},
+      "columnGrouping": {
+        "userControl": true,
+        "default": "byItemType",
+        "options": [
+          {"id": "byItemType", "label": {"en": "By type", "cs": "Podle typu"}, "mode": "byItemType"},
+          {"id": "byStatus", "label": {"en": "By status", "cs": "Podle stavu"}, "mode": "byNodeProperty", "propertyId": "status"},
+          {"id": "byArea", "label": {"en": "By area", "cs": "Podle oblasti"}, "mode": "byRelatedItemType", "relatedItemTypeId": "area"}
+        ]
+      },
+      "filters": [
+        {"propertyId": "status", "control": "multiSelect", "label": {"en": "Show all statuses", "cs": "Zobrazit všechny stavy"}, "default": ["proposed", "postponed"]}
+      ],
+      "cardLayout": {"chipPropertyId": "status", "datePropertyId": "itemDate"}
+    },
+    {
+      "id": "areasAndRoutines",
+      "name": {"en": "Areas and routines", "cs": "Oblasti a rutiny"},
+      "description": {"en": "Ongoing responsibilities and the recurring activities that keep them up.", "cs": "Průběžné odpovědnosti a opakované činnosti, které je udržují."},
+      "type": "kanbanColumns",
+      "itemTypes": ["area", "routine"],
+      "orderBy": {"propertyId": "createdAt", "direction": "desc"},
+      "columnGrouping": {
+        "userControl": true,
+        "default": "byItemType",
+        "options": [
+          {"id": "byItemType", "label": {"en": "By type", "cs": "Podle typu"}, "mode": "byItemType"},
+          {"id": "byArea", "label": {"en": "By area", "cs": "Podle oblasti"}, "mode": "byRelatedItemType", "relatedItemTypeId": "area"}
+        ]
+      },
+      "filters": [
+        {"propertyId": "status", "control": "multiSelect", "label": {"en": "Show history", "cs": "Zobrazit historii"}, "default": ["proposed", "planned", "active", "waiting", "postponed"]}
+      ],
+      "cardLayout": {"chipPropertyId": "status", "datePropertyId": "itemDate"}
+    },
+    {
+      "id": "decisionsAndIssues",
+      "name": {"en": "Decisions and open issues", "cs": "Rozhodnutí a otevřené záležitosti"},
+      "description": {"en": "Decisions in force or pending, open questions, problems and risks.", "cs": "Platná a chystaná rozhodnutí, otevřené otázky, problémy a rizika."},
+      "type": "kanbanColumns",
+      "itemTypes": ["decision", "question", "problem", "risk"],
+      "orderBy": {"propertyId": "createdAt", "direction": "desc"},
+      "columnGrouping": {
+        "userControl": true,
+        "default": "byItemType",
+        "options": [
+          {"id": "byItemType", "label": {"en": "By type", "cs": "Podle typu"}, "mode": "byItemType"},
+          {"id": "byProject", "label": {"en": "By project", "cs": "Podle projektu"}, "mode": "byRelatedItemType", "relatedItemTypeId": "project"},
+          {"id": "byStatus", "label": {"en": "By status", "cs": "Podle stavu"}, "mode": "byNodeProperty", "propertyId": "status"}
+        ]
+      },
+      "filters": [
+        {"propertyId": "status", "control": "multiSelect", "label": {"en": "Show history", "cs": "Zobrazit historii"}, "default": ["proposed", "planned", "active", "waiting", "postponed"]}
+      ],
+      "cardLayout": {"chipPropertyId": "status", "datePropertyId": "itemDate"}
+    },
+    {
+      "id": "knowledge",
+      "name": {"en": "Knowledge", "cs": "Znalosti"},
+      "description": {"en": "Topics, facts, claims and named entities, by type, topic or project.", "cs": "Témata, fakta, tvrzení a pojmenované entity podle typu, tématu nebo projektu."},
+      "type": "kanbanColumns",
+      "itemTypes": ["topic", "fact", "claim", "entity"],
+      "orderBy": {"propertyId": "createdAt", "direction": "desc"},
+      "columnGrouping": {
+        "userControl": true,
+        "default": "byItemType",
+        "options": [
+          {"id": "byItemType", "label": {"en": "By type", "cs": "Podle typu"}, "mode": "byItemType"},
+          {"id": "byTopic", "label": {"en": "By topic", "cs": "Podle tématu"}, "mode": "byRelatedItemType", "relatedItemTypeId": "topic"},
+          {"id": "byProject", "label": {"en": "By project", "cs": "Podle projektu"}, "mode": "byRelatedItemType", "relatedItemTypeId": "project"}
+        ]
+      },
+      "filters": [
+        {"propertyId": "status", "control": "multiSelect", "label": {"en": "Show history", "cs": "Zobrazit historii"}, "default": ["proposed", "planned", "active", "waiting", "postponed"]}
+      ],
+      "cardLayout": {"chipPropertyId": "status", "datePropertyId": "itemDate"}
+    },
+    {
+      "id": "resources",
+      "name": {"en": "Resources and links", "cs": "Zdroje a odkazy"},
+      "description": {"en": "Files, folders, repositories and web pages kept outside the knowledge base, with their locations.", "cs": "Soubory, složky, repozitáře a webové stránky uložené mimo znalostní bázi včetně umístění."},
+      "type": "table",
+      "itemTypes": ["resource"],
+      "orderBy": {"propertyId": "createdAt", "direction": "desc"},
+      "filters": [
+        {"propertyId": "status", "control": "multiSelect", "label": {"en": "Show history", "cs": "Zobrazit historii"}, "default": ["proposed", "planned", "active", "waiting", "postponed"]}
+      ],
+      "columns": ["resourceLocation", "status", "itemDate"]
+    },
+    {
+      "id": "documents",
+      "name": {"en": "Documents", "cs": "Dokumenty"},
+      "description": {"en": "Uploaded documents and texts written by the assistant, including plans and reviews.", "cs": "Nahrané dokumenty a texty napsané asistentem včetně plánů a hodnocení."},
+      "type": "table",
+      "itemTypes": ["authoredText"],
+      "orderBy": {"propertyId": "createdAt", "direction": "desc"},
+      "filters": [
+        {"propertyId": "status", "control": "multiSelect", "label": {"en": "Show history", "cs": "Zobrazit historii"}, "default": ["proposed", "planned", "active", "waiting", "postponed"]}
+      ],
+      "columns": ["status", "refersToTime", "itemDate"]
+    },
+    {
+      "id": "principles",
+      "name": {"en": "Principles", "cs": "Zásady"},
+      "description": {"en": "Values, rules and constraints to plan by, including the time available.", "cs": "Hodnoty, pravidla a omezení pro plánování včetně dostupného času."},
+      "type": "table",
+      "itemTypes": ["principle"],
+      "orderBy": {"propertyId": "createdAt", "direction": "desc"},
+      "filters": [
+        {"propertyId": "status", "control": "multiSelect", "label": {"en": "Show history", "cs": "Zobrazit historii"}, "default": ["proposed", "planned", "active", "waiting", "postponed"]}
+      ],
+      "columns": ["status", "itemDate"]
+    },
+    {
+      "id": "events",
+      "name": {"en": "Events", "cs": "Události"},
+      "description": {"en": "Upcoming meetings, appointments and other dated occasions recorded in the knowledge base. Not a calendar connection.", "cs": "Nadcházející schůzky, termíny a další události zaznamenané ve znalostní bázi. Nejde o propojení s kalendářem."},
+      "type": "table",
+      "itemTypes": ["event"],
+      "orderBy": {"propertyId": "createdAt", "direction": "desc"},
+      "filters": [
+        {"propertyId": "status", "control": "multiSelect", "label": {"en": "Show history", "cs": "Zobrazit historii"}, "default": ["proposed", "planned", "active", "waiting", "postponed"]}
+      ],
+      "columns": ["status", "scheduledDate", "itemDate"]
+    },
+    {
+      "id": "allItems",
+      "name": {"en": "All items", "cs": "Všechny položky"},
+      "description": {"en": "Every item of every type, including history.", "cs": "Všechny položky všech typů včetně historie."},
+      "type": "table",
+      "itemTypes": ["area", "goal", "project", "task", "requirement", "routine", "topic", "fact", "claim", "authoredText", "resource", "entity", "event", "decision", "question", "risk", "problem", "principle"],
+      "orderBy": {"propertyId": "createdAt", "direction": "desc"},
+      "filters": [
+        {"propertyId": "status", "control": "select", "label": {"en": "Status", "cs": "Stav"}}
+      ],
+      "columns": ["summary", "status", "itemDate"]
+    }
+  ],
+  "presentation": {
+    "itemDetail": {
+      "default": {
+        "propertyOrder": ["summary", "status", "priority", "successCriteria", "dueDate", "scheduledDate", "effortHours", "recurrence", "resourceLocation", "itemDate", "refersToTime", "itemEnteredKB"],
+        "primaryStatusPropertyId": "status"
+      },
+      "area": {
+        "propertyOrder": ["summary", "status", "itemDate", "refersToTime", "itemEnteredKB"],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": ["area", "goal", "project", "routine", "task", "principle"]
+      },
+      "goal": {
+        "propertyOrder": ["summary", "status", "priority", "successCriteria", "dueDate", "itemDate", "refersToTime", "itemEnteredKB"],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": ["goal", "project", "routine", "task", "entity", "risk", "decision"]
+      },
+      "project": {
+        "propertyOrder": ["summary", "status", "priority", "dueDate", "effortHours", "itemDate", "refersToTime", "itemEnteredKB"],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": ["task", "requirement", "goal", "project", "entity", "decision", "question", "problem", "risk", "resource", "authoredText"]
+      },
+      "task": {
+        "propertyOrder": ["summary", "status", "priority", "dueDate", "scheduledDate", "effortHours", "itemDate", "refersToTime", "itemEnteredKB"],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": ["project", "task", "requirement", "goal", "entity", "event", "question", "problem", "resource", "authoredText"]
+      },
+      "requirement": {
+        "propertyOrder": ["summary", "status", "priority", "itemDate", "refersToTime", "itemEnteredKB"],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": ["entity", "project", "task", "event", "goal", "requirement", "decision"]
+      },
+      "topic": {
+        "propertyOrder": ["summary", "status", "itemDate", "refersToTime", "itemEnteredKB"],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": ["topic", "fact", "claim", "resource", "authoredText", "project"]
+      }
+    },
+    "fallback": {"color": "#64748b", "icon": "circle", "datatypeRenderers": {"boolean": "yesNo", "timestamp": "date"}}
+  },
+  "aiTasks": [
+    {
+      "id": "dailyPlan",
+      "label": {"en": "Plan my day", "cs": "Naplánovat den"},
+      "prompt": {
+        "en": "Draft a realistic plan for the day I choose (today unless I say otherwise). Start from the Events and Tasks scheduled for that day, then add To do and Active Tasks by due date, priority and the Goals they advance. Leave out Tasks that are waiting, that depend on something unfinished or that are assigned to someone else, use the effort estimates to keep the total within the time I have that day, and respect my Principles. List what fits in order, what I should move and why, and what you had to assume because an estimate, a date or my available time was missing. This is a proposal: do not change any item.",
+        "cs": "Navrhni realistický plán dne, který zvolím (dnešek, pokud neřeknu jinak). Vyjdi z Událostí a Úkolů naplánovaných na ten den a doplň naplánované a aktivní Úkoly podle termínu, priority a Cílů, ke kterým přispívají. Vynech Úkoly, které čekají, závisí na něčem nedokončeném nebo jsou přidělené někomu jinému, podle odhadů práce udrž celkový rozsah v čase, který ten den mám, a respektuj moje Zásady. Vypiš v pořadí, co se vejde, co mám přesunout a proč, a co jsi musel předpokládat, protože chyběl odhad, datum nebo údaj o mém volném čase. Jde o návrh: žádnou položku neměň."
+      },
+      "availableTo": ["user"]
+    },
+    {
+      "id": "weeklyPlan",
+      "label": {"en": "Plan my week", "cs": "Naplánovat týden"},
+      "prompt": {
+        "en": "Propose a plan for the week I choose: which Tasks to take on each day, given Events, Routines, due dates of Tasks and short-term Goals, priorities, dependencies and effort estimates. Show how the week's work connects to my active Goals and Areas, which Areas get no attention, and what does not fit and should be moved or dropped. Keep ideas out of the plan unless I ask for them, and state what you assumed about my available time.",
+        "cs": "Navrhni plán týdne, který zvolím: které Úkoly si vzít na jednotlivé dny s ohledem na Události, Rutiny, termíny Úkolů a krátkodobých Cílů, priority, závislosti a odhady práce. Ukaž, jak práce v týdnu souvisí s mými aktivními Cíli a Oblastmi, které Oblasti zůstanou bez pozornosti a co se nevejde a mělo by se přesunout nebo vypustit. Nápady do plánu nezařazuj, pokud o to nepožádám, a uveď, co jsi předpokládal o mém volném čase."
+      },
+      "availableTo": ["user"]
+    },
+    {
+      "id": "longTermPlan",
+      "label": {"en": "Plan toward my goals", "cs": "Naplánovat cestu k cílům"},
+      "prompt": {
+        "en": "Draft a plan for the horizon I choose (month, quarter or year): for each active long-term Goal, the shorter-term Goals, Projects and Routines that lead to it, in a sensible order with rough dates, and the next concrete Tasks. Point out Goals with no work behind them, work that serves no Goal, and periods that are overloaded. Where the plan does not fit, offer alternatives in scope or timing. Do not treat ideas as commitments.",
+        "cs": "Navrhni plán pro horizont, který zvolím (měsíc, čtvrtletí nebo rok): pro každý aktivní dlouhodobý Cíl uveď krátkodobější Cíle, Projekty a Rutiny, které k němu vedou, v rozumném pořadí s přibližnými daty, a nejbližší konkrétní Úkoly. Upozorni na Cíle, za kterými není žádná práce, na práci, která neslouží žádnému Cíli, a na přetížená období. Kde se plán nevejde, nabídni varianty rozsahu nebo termínů. Nápady nepovažuj za závazky."
+      },
+      "availableTo": ["user"]
+    },
+    {
+      "id": "timelineFeasibility",
+      "label": {"en": "Can I make my deadlines?", "cs": "Stihnu své termíny?"},
+      "prompt": {
+        "en": "Check whether my active Goals and Projects can be finished by their due dates. For each one, add up the remaining effort of its open Tasks, or use the Project estimate when the Tasks have none - never both. Compare it with the time I realistically have until the due date, given my other commitments, Routines, Events and the Principles about my time, leave out work assigned to other people, and take dependencies and waiting items into account. Give a verdict for each Goal or Project - on track, at risk, not feasible or cannot tell - with the numbers behind it, list the estimates and facts about my time that are missing and the accepted Requirements with no Task behind them, and suggest what to cut, move or reorder.",
+        "cs": "Prověř, zda lze moje aktivní Cíle a Projekty dokončit do jejich termínů. U každého sečti zbývající práci jeho otevřených Úkolů, nebo použij odhad Projektu, pokud Úkoly odhad nemají - nikdy obojí. Porovnej to s časem, který do termínu reálně mám, s ohledem na ostatní závazky, Rutiny, Události a Zásady o mém čase, vynech práci přidělenou jiným lidem a zohledni závislosti a čekající položky. U každého Cíle nebo Projektu uveď verdikt - v plánu, ohroženo, nereálné nebo nelze říci - včetně čísel, ze kterých vychází, vypiš chybějící odhady a údaje o mém čase i přijaté Požadavky, za kterými není žádný Úkol, a navrhni, co vypustit, přesunout nebo přeskládat."
+      },
+      "availableTo": ["user"]
+    },
+    {
+      "id": "prioritizeWork",
+      "label": {"en": "Review my priorities", "cs": "Prověřit priority"},
+      "prompt": {
+        "en": "Recommend an order for my open Tasks and Projects, based on the Goals they advance, their stated priorities, due dates, dependencies and effort. Explain the main trade-offs, point out work that serves no active Goal or serves a cancelled one, and point out high priorities that nothing in the knowledge base supports. Do not change any item.",
+        "cs": "Doporuč pořadí mých otevřených Úkolů a Projektů podle Cílů, ke kterým přispívají, uvedených priorit, termínů, závislostí a pracnosti. Vysvětli hlavní kompromisy, upozorni na práci, která neslouží žádnému aktivnímu Cíli nebo slouží zrušenému, a na vysoké priority, které nic ve znalostní bázi nepodporuje. Žádnou položku neměň."
+      },
+      "availableTo": ["user"]
+    },
+    {
+      "id": "progressReview",
+      "label": {"en": "Review my progress", "cs": "Zhodnotit pokrok"},
+      "prompt": {
+        "en": "Review the period I choose (last week unless I say otherwise): what was completed, what slipped past its due or scheduled date, which waiting items need a follow-up, and how each active Goal moved against its success criteria. Point out neglected Areas and Routines, and suggest what to change for the next period.",
+        "cs": "Zhodnoť období, které zvolím (minulý týden, pokud neřeknu jinak): co bylo dokončeno, co nestihlo svůj termín nebo naplánované datum, které čekající položky je třeba připomenout a jak se každý aktivní Cíl posunul vůči svým kritériím úspěchu. Upozorni na zanedbané Oblasti a Rutiny a navrhni, co změnit pro další období."
+      },
+      "availableTo": ["user"]
+    },
+    {
+      "id": "captureAndClarify",
+      "label": {"en": "Sort out my notes", "cs": "Roztřídit poznámky"},
+      "prompt": {
+        "en": "I will give you rough notes. Turn them into a proposed list of knowledge base updates: Goals, Projects, Tasks, Requirements and who voiced them, Events, Decisions, Questions, knowledge and Resources with their links, matched to existing items where they are clearly the same. Split lists of actions into separate Tasks, keep names and dates as I wrote them, and ask me about anything ambiguous instead of guessing. Show me the list before saving anything.",
+        "cs": "Dám ti hrubé poznámky. Udělej z nich návrh změn ve znalostní bázi: Cíle, Projekty, Úkoly, Požadavky a kdo je vyslovil, Události, Rozhodnutí, Otázky, znalosti a Zdroje včetně odkazů, přiřazené k existujícím položkám tam, kde jde zjevně o totéž. Seznamy akcí rozděl na samostatné Úkoly, názvy a data ponech tak, jak jsem je napsal, a na nejasnosti se mě zeptej, místo abys hádal. Než cokoli uložíš, ukaž mi seznam."
+      },
+      "availableTo": ["user"]
+    },
+    {
+      "id": "projectBrief",
+      "label": {"en": "Brief me on a project", "cs": "Shrnout projekt"},
+      "prompt": {
+        "en": "Brief me on the Project I choose: its purpose and the Goals it serves, its status, due date and remaining effort, the Requirements on it and which of them are accepted, open Tasks and who is responsible for them, what it depends on or waits for, the Decisions made, and open Questions, Problems and Risks. Add the related knowledge, Documents and Resources with their links, and finish with the most useful next actions.",
+        "cs": "Shrň Projekt, který zvolím: jeho účel a Cíle, kterým slouží, stav, termín a zbývající práci, Požadavky na něj a které z nich jsou přijaté, otevřené Úkoly a kdo za ně odpovídá, na čem závisí nebo na co čeká, přijatá Rozhodnutí a otevřené Otázky, Problémy a Rizika. Přidej související znalosti, Dokumenty a Zdroje včetně odkazů a zakonči nejužitečnějšími dalšími kroky."
+      },
+      "availableTo": ["user"]
+    },
+    {
+      "id": "requirementsReview",
+      "label": {"en": "Review requirements", "cs": "Projít požadavky"},
+      "prompt": {
+        "en": "Collect the Requirements that concern the Project, Task, Event, person or thing I name: what is required, who asked for it and how often it came up. Separate the ones that are only voiced from the ones I accepted and the ones already met, point out Requirements that conflict or overlap, and list the accepted ones that no Task or Project fulfils yet. Finish with the ones I should decide on next. Do not change any item.",
+        "cs": "Shromáždi Požadavky, které se týkají Projektu, Úkolu, Události, osoby nebo věci, kterou uvedu: co se požaduje, kdo o to žádal a jak často se to objevilo. Odděl požadavky pouze vyslovené od těch, které jsem přijal, a od již splněných, upozorni na Požadavky, které jsou v rozporu nebo se překrývají, a vypiš přijaté Požadavky, které zatím neplní žádný Úkol ani Projekt. Zakonči těmi, o kterých bych měl rozhodnout jako o dalších. Žádnou položku neměň."
+      },
+      "availableTo": ["user"]
+    },
+    {
+      "id": "findKnowledge",
+      "label": {"en": "Find knowledge and resources", "cs": "Najít znalosti a zdroje"},
+      "prompt": {
+        "en": "Collect what the knowledge base holds about the Topic, Project or Task I name: Facts, Claims (marked as uncertain), Decisions and open Questions, with their sources. List the related Documents and Resources with their links, and say which of them are only linked and have not been read.",
+        "cs": "Shromáždi, co znalostní báze obsahuje k Tématu, Projektu nebo Úkolu, který uvedu: Fakta, Tvrzení (označená jako nejistá), Rozhodnutí a otevřené Otázky včetně zdrojů. Vypiš související Dokumenty a Zdroje s odkazy a uveď, které z nich jsou pouze odkázané a nebyly přečteny."
+      },
+      "availableTo": ["user"]
+    }
+  ]
+}

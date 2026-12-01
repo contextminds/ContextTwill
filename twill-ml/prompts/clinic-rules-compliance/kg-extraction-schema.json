@@ -1,0 +1,8 @@
+{
+  "hardCodedVariables": [
+    {
+      "name": "language",
+      "description": "Language to use for extracted entity labels and descriptions."
+    }
+  ]
+}

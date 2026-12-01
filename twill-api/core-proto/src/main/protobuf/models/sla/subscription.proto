@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+//import "google/protobuf/empty.proto";
+import "models/sla/restriction.proto";
+
+package org.rknown.backend.core.protobuf.models.sla;
+
+message Subscription {
+  string id = 1;
+  repeated models.sla.Restriction restrictions = 2;
+  int32 maxSubUsers = 3;
+  bool lifetime = 4;
+}

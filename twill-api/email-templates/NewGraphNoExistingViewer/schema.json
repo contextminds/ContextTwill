@@ -1,0 +1,15 @@
+{
+  "defaultLocale": "en",
+  "contentType": "html",
+  "variables": [
+    "graph",
+    "code",
+    "email"
+  ],
+  "locales": {
+    "en": {
+      "subject": "Twill Graph Invitation",
+      "template": "en.ftl"
+    }
+  }
+}

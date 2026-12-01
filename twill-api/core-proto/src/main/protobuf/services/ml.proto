@@ -1,0 +1,180 @@
+syntax = "proto3";
+
+import "models/data/tag.proto";
+import "models/user.proto";
+import "models/permissions.proto";
+import "models/scope.proto";
+import "models/utils.proto";
+import "models/ml/kg.proto";
+import "models/ml/task.proto";
+import "models/data/status.proto";
+import "models/data/concept.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+package org.rknown.backend.core.protobuf.services;
+
+service MlService {
+
+  rpc DeleteFolder (DeleteFolderRequest) returns (google.protobuf.Empty) {}
+
+  rpc DeleteWorkspace (DeleteWorkspaceRequest) returns (google.protobuf.Empty) {}
+
+  rpc UpdateResource (stream UpdateResourceRequest) returns (UpdateResourceReply) {}
+
+  rpc DocToGraph (DocToGraphRequest) returns (DocToGraphReply) {}
+
+  rpc DocToGraphStatus (DocToGraphStatusRequest) returns (DocToGraphStatusReply) {}
+
+  rpc MapResources (MapResourcesRequest) returns (MapResourcesReply) {}
+
+  rpc GetSimilarResources (GetSimilarResourcesRequest) returns (GetSimilarResourcesReply) {}
+
+  rpc CompressDocument (CompressDocumentRequest) returns (stream CompressDocumentReply) {}
+
+  rpc MergeTextsAndCompress (stream MergeTextsAndCompressRequest) returns (stream CompressDocumentReply) {}
+
+}
+
+message MapResourcesRequest {
+  models.ml.Kg kg = 1;
+  models.User user = 2;
+  models.Permissions permissions = 3;
+  repeated models.Scope scopes = 4;
+  string graphId = 5; //optional -> specify graphId to exclude mapping to the same graph
+  repeated models.ml.KgId resources = 6; //optional -> specify resources to map, empty means all resources
+  string options = 7;
+}
+
+message ResourceMapping {
+  models.ml.KgId sourceId = 1;
+  string targetUri = 2;
+  string targetLabel = 3;
+}
+
+message MapResourcesReply {
+  repeated ResourceMapping mappedResources = 1;
+}
+
+message DocToGraphStatusRequest {
+  string taskId = 1;
+}
+
+message DocToGraphResult {
+  models.ml.Kg kg = 1;
+  string summary = 2;
+}
+
+message DocToGraphStatusReply {
+  models.ml.TaskInfo taskInfo = 1;
+  google.protobuf.Timestamp finishedAt = 2;
+  DocToGraphResult result = 3;
+}
+
+message DocToGraphRequest {
+  oneof source {
+    string text = 1;
+    string s3_file = 2;
+  }
+  models.User user = 3;
+  models.Permissions permissions = 4;
+  repeated models.Scope scopes = 5;
+  bool mapping = 6;
+  string options = 7;
+}
+
+message DocToGraphReply {
+  string taskId = 1;
+}
+
+message CompressDocumentRequest {
+  string s3_file = 1;
+  int32 maxOutputTokens = 2;
+  string options = 3;
+}
+
+message CompressDocumentReply {
+  bytes chunk = 1;
+}
+
+message MergeTextsAndCompressHeader {
+  int32 maxOutputTokens = 1;
+  string options = 2;
+}
+
+message MergeTextsAndCompressBody {
+  int32 documentIndex = 1;
+  bytes chunk = 2;
+}
+
+message MergeTextsAndCompressRequest {
+  oneof type {
+      MergeTextsAndCompressHeader header = 1;
+      MergeTextsAndCompressBody body = 2;
+  }
+}
+
+message DeleteGraphRequest {
+  string graphId = 1;
+}
+
+message DeleteFolderRequest {
+  string workspaceId = 1;
+  string folderId = 2;
+}
+
+message DeleteWorkspaceRequest {
+  string workspaceId = 1;
+}
+
+message UpdateResourceReply {
+  oneof response {
+    google.protobuf.Empty ok = 1;
+    models.Error error = 2;
+  }
+}
+
+message UpdateResourceRequest {
+  string resource_uri = 1;
+  oneof state {
+    DataUpdateResourceRequest updated = 2;
+    bool deleted = 3;
+  }
+}
+
+message DataUpdateResourceRequest {
+  repeated string labels = 2;
+  repeated string notes = 3;
+  repeated models.data.Tag tags = 4;
+  repeated models.data.Status statuses = 5;
+  google.protobuf.Timestamp createdAt = 6;
+  google.protobuf.Timestamp lastModified = 7;
+  repeated string graphs = 8;
+  repeated string owners = 9;
+  repeated string viewers = 10;
+  repeated string workspaces = 11;
+  repeated string folders = 12;
+  bool private = 13;
+}
+
+message GetSimilarResourcesRequest {
+  models.User user = 1;
+  models.Permissions permissions = 2;
+  repeated models.Scope scopes = 3;
+  string text = 4;
+  int32 limit = 5;
+  repeated models.data.Tag tags = 6;
+  repeated models.data.GroupStatusFilter statuses = 7;
+  repeated models.data.TimestampFilter lastModified = 8;
+}
+
+message SimilarResource {
+  string resource_uri = 1;
+  string snippet = 2;
+  double similarity = 3;
+  double rrf_score = 4;
+}
+
+message GetSimilarResourcesReply {
+  repeated SimilarResource resources = 1;
+}

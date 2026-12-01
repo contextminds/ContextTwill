@@ -1,0 +1,17 @@
+/data/
+/.idea/
+/.twill-installation-manifest
+/.twill-install.lock
+/local.env
+twill-apache/scripts/package.xml
+
+# macOS
+.DS_Store
+
+# Local Docker Compose overrides (see README)
+/compose.override.yaml
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/

@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package org.rknown.backend.core.protobuf.models.data;
+
+import "models/scope.proto";
+import "models/rdf/tripleItem.proto";
+import "google/protobuf/timestamp.proto";
+
+message Note {
+  oneof sealed_value {
+    NoteText text = 1;
+    NoteImage image = 2;
+  }
+}
+
+message NoteText {
+  SubjectWithUri subject = 1;
+  string body = 2;
+  string lang = 3;
+  google.protobuf.Timestamp timestamp = 4;
+  repeated string metadata = 5;
+}
+
+message NoteImage {
+  string url = 1;
+}
+
+message SubjectWithUri {
+  models.rdf.TripleItemUri uri = 1;
+  string label = 2;
+}
+
+message ScoNote {
+  Note note = 1;
+  int32 score = 2;
+  repeated models.Scope scopes = 3;
+}

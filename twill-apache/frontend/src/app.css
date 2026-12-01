@@ -1,0 +1,158 @@
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-400.css';
+@import '@fontsource/ibm-plex-sans/latin-500.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-500.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-600.css';
+@import '@fontsource/ibm-plex-sans/latin-700.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-700.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-ext-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+@import '@fontsource/ibm-plex-mono/latin-ext-500.css';
+@import '@fontsource/ibm-plex-mono/latin-600.css';
+@import '@fontsource/ibm-plex-mono/latin-ext-600.css';
+
+:root {
+  color-scheme: light;
+  --color-bg: #fbfcfd;
+  --color-surface: #ffffff;
+  --color-sidebar: #eef2f6;
+  --color-surface-alt: #f4f7fa;
+  --color-text: #1a2530;
+  --color-text-muted: #51616f;
+  --color-text-faint: #5c6e7e;
+  --color-border: #dde4ec;
+  --color-border-soft: #eaeef3;
+  --color-accent: #0d9b88;
+  --color-accent-contrast: #ffffff;
+  --color-accent-soft: rgba(13, 155, 136, 0.1);
+  --color-accent-line: rgba(13, 155, 136, 0.3);
+  --color-hover: rgba(20, 35, 50, 0.04);
+  --color-active-bg: rgba(13, 155, 136, 0.09);
+  --color-overlay: rgb(0 0 0 / 40%);
+  --color-danger: #b1503c;
+  --color-danger-soft: rgba(177, 80, 60, 0.12);
+  --color-warning: #946615;
+  --color-warning-soft: rgba(148, 102, 21, 0.12);
+  --color-warning-line: rgba(148, 102, 21, 0.3);
+  --color-success: #137a3a;
+  --color-brand-panel-bg: #0f1923;
+  --color-brand-panel-fg: #e6edf3;
+  --color-brand-panel-accent: #2dd0b8;
+  --color-brand-panel-accent-soft: rgba(13, 155, 136, 0.15);
+  --color-brand-panel-accent-line: rgba(13, 155, 136, 0.25);
+  --color-danger-line: rgba(177, 80, 60, 0.22);
+  --focus-ring-accent: 0 0 0 3px rgba(13, 155, 136, 0.1);
+  --focus-ring-danger: 0 0 0 3px rgba(177, 80, 60, 0.1);
+  --shadow-soft: 0 18px 50px rgb(23 33 27 / 10%);
+  /* Overlay leading-edge drop shadow (item-detail-sidebar feature, tokens.md "Elevation").
+     Single value, identical in both themes — no dark override (decided at plan time: against
+     dark's --color-bg an 11% black shadow is effectively invisible, so separation falls to
+     border-inline-start instead). See [data-theme='dark'] below: NOT redefined there. */
+  --shadow-overlay-inline-start: -6px 0 28px rgba(0, 0, 0, 0.11);
+  --radius-control: 0.4375rem;
+  --radius-surface: 0.4375rem;
+  --radius-tile: 0.75rem;
+  --space-page: clamp(1rem, 3vw, 2.5rem);
+  --content-max: 72rem;
+  --touch-target: 2.75rem;
+  --control-dense: 2.25rem;
+  --breakpoint-phone: 40rem;
+  --breakpoint-auth-brand: 47.5rem;
+  /* Documentation token: media queries cannot read custom properties. Sidebar→drawer
+     collapse media queries use the literal 56.25rem (900px) with a comment
+     referencing --breakpoint-sidebar. */
+  --breakpoint-sidebar: 56.25rem;
+  --header-control-min: 11rem;
+  --font-sans:
+    'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono:
+    'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas,
+    'Liberation Mono', monospace;
+  font-family: var(--font-sans);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #0f141b;
+  --color-surface: #141b24;
+  --color-sidebar: #0b1016;
+  --color-surface-alt: #111822;
+  --color-text: #e6edf3;
+  --color-text-muted: #9fb0c0;
+  --color-text-faint: #7b8fa0;
+  --color-border: #243140;
+  --color-border-soft: #1b2530;
+  --color-accent: #2dd0b8;
+  --color-accent-contrast: #08201d;
+  --color-accent-soft: rgba(45, 208, 184, 0.13);
+  --color-accent-line: rgba(45, 208, 184, 0.3);
+  --color-hover: rgba(255, 255, 255, 0.04);
+  --color-active-bg: rgba(45, 208, 184, 0.1);
+  --color-overlay: rgb(0 0 0 / 40%);
+  --color-danger: #e07a6a;
+  --color-danger-soft: rgba(224, 122, 106, 0.14);
+  --color-warning: #e0b056;
+  --color-warning-soft: rgba(224, 176, 86, 0.14);
+  --color-warning-line: rgba(224, 176, 86, 0.32);
+  --color-success: #8de8a5;
+  --color-danger-line: rgba(224, 122, 106, 0.22);
+  --focus-ring-accent: 0 0 0 3px rgba(45, 208, 184, 0.1);
+  --focus-ring-danger: 0 0 0 3px rgba(224, 122, 106, 0.1);
+  --shadow-soft: 0 18px 50px rgb(0 0 0 / 32%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: var(--color-bg);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+/*:focus-visible {*/
+/*  outline: 3px solid color-mix(in srgb, var(--color-accent) 65%, transparent);*/
+/*  outline-offset: 3px;*/
+/*}*/
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+input {
+  border: 1px solid var(--color-border);
+}
+
+input:focus-visible {
+  border: 1px solid var(--color-accent);
+  outline: 0;
+}

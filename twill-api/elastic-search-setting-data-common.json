@@ -1,0 +1,129 @@
+{
+  "settings": {
+    "analysis": {
+      "normalizer": {
+        "cm_normalizer": {
+          "type": "custom",
+          "char_filter": [],
+          "filter": [
+            "trim",
+            "lowercase",
+            "asciifolding"
+          ]
+        }
+      },
+      "filter": {
+        "cm_ascii_folding": {
+          "type": "asciifolding",
+          "preserve_original": true
+        }
+      },
+      "tokenizer": {
+        "cm_tokenizer": {
+          "type": "edge_ngram",
+          "min_gram": 3,
+          "max_gram": 30,
+          "token_chars": [
+            "letter",
+            "digit"
+          ]
+        }
+      },
+      "char_filter": {
+        "spec_char_filter": {
+          "type": "pattern_replace",
+          "pattern": "\\p{Punct}",
+          "replacement": ""
+        }
+      },
+      "analyzer": {
+        "cm_common": {
+          "type": "custom",
+          "tokenizer": "cm_tokenizer",
+          "filter": [
+            "trim",
+            "lowercase",
+            "asciifolding"
+          ]
+        },
+        "cm_common_search": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": [
+            "trim",
+            "lowercase",
+            "asciifolding"
+          ]
+        },
+        "cm_normal": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": [
+            "trim",
+            "lowercase",
+            "asciifolding"
+          ]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "properties": {
+      "labelMain": {
+        "type": "keyword",
+        "index": false
+      },
+      "label": {
+        "type": "text",
+        "analyzer": "cm_common",
+        "search_analyzer": "cm_common_search"
+      },
+      "labelWords": {
+        "type": "text",
+        "analyzer": "cm_normal"
+      },
+      "labelExact": {
+        "type": "keyword",
+        "normalizer": "cm_normalizer"
+      },
+      "uri": {
+        "type": "keyword"
+      },
+      "private": {
+        "type": "boolean"
+      },
+      "owners": {
+        "type": "keyword"
+      },
+      "viewers": {
+        "type": "keyword"
+      },
+      "workspaces": {
+        "type": "keyword"
+      },
+      "folders": {
+        "type": "keyword"
+      },
+      "tags": {
+        "type": "keyword"
+      },
+      "stags": {
+        "type": "keyword"
+      },
+      "created": {
+        "type": "date",
+        "format": "epoch_millis"
+      },
+      "modified": {
+        "type": "date",
+        "format": "epoch_millis"
+      },
+      "status": {
+        "type": "keyword"
+      },
+      "relevance": {
+        "type": "integer"
+      }
+    }
+  }
+}

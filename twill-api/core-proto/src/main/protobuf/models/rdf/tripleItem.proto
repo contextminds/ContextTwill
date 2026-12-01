@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package org.rknown.backend.core.protobuf.models.rdf;
+
+import "models/rdf/prefix.proto";
+
+message TripleItem {
+  oneof sealed_value {
+    TripleItemLongUri longUri = 1;
+    TripleItemPrefixedUri prefixedUri = 2;
+    TripleItemBlankNode blankNode = 3;
+    TripleItemText text = 4;
+    TripleItemNumber number = 5;
+    TripleItemBoolean boolean = 6;
+  }
+}
+
+message TripleItemIdentifier {
+  oneof value {
+    TripleItemLongUri longUri = 1;
+    TripleItemPrefixedUri prefixedUri = 2;
+    TripleItemBlankNode blankNode = 3;
+  }
+}
+
+message TripleItemUri {
+  oneof value {
+    TripleItemLongUri longUri = 1;
+    TripleItemPrefixedUri prefixedUri = 2;
+  }
+}
+
+message TripleItemLongUri {
+  string uri = 1;
+}
+
+message TripleItemPrefixedUri {
+  models.rdf.Prefix prefix = 1;
+  string localName = 2;
+}
+
+message TripleItemBlankNode {
+  string id = 1;
+}
+
+message TripleItemText {
+  string value = 1;
+  string lang = 2;
+}
+
+message TripleItemNumber {
+  oneof value {
+    int32 integerValue = 1;
+    int64 longValue = 2;
+    double doubleValue = 3;
+    float floatValue = 4;
+    bytes bytesValue = 5;
+  }
+}
+
+message TripleItemBoolean {
+  bool value = 1;
+}

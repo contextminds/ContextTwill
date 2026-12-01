@@ -1,0 +1,400 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sesame: <http://www.openrdf.org/schema/sesame#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix fn: <http://www.w3.org/2005/xpath-functions#> .
+
+<http://dbpedia.org/resource/Forest> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownRelation/12345/Forest-je-pagalala-34> .
+<http://rknown.com/data/RKnownRelation/12345/Forest-je-pagalala-34> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/pagalala> .
+<http://dbpedia.org/resource/Forest> <http://rknown.com/xcoord> 423.4957275390625 .
+<http://dbpedia.org/resource/Forest> <http://rknown.com/ycoord> 83.31723022460938 .
+<http://dbpedia.org/resource/Forest> <http://rknown.com/type> <http://rknown.com/RKnownObject> .
+<http://dbpedia.org/resource/Forest> <http://www.w3.org/2000/01/rdf-schema#label> "Les" .
+<http://rknown.com/data/RKnownObject/12345/pagalala> <http://rknown.com/xcoord> 586.084228515625 .
+<http://rknown.com/data/RKnownObject/12345/pagalala> <http://rknown.com/ycoord> -6.17076301574707 .
+<http://rknown.com/data/RKnownObject/12345/pagalala> <http://rknown.com/type> <http://rknown.com/RKnownObject> .
+<http://rknown.com/data/RKnownObject/12345/pagalala> <http://www.w3.org/2000/01/rdf-schema#label> "pagalala" .
+<http://rknown.com/data/RKnownObject/12345/pagalala> a <http://rknown.com/data/RKnownType/teststitek> .
+<http://rknown.com/data/RKnownRelation/12345/Forest-je-pagalala-34> <http://rknown.com/xcoord> 504.78997802734375 .
+<http://rknown.com/data/RKnownRelation/12345/Forest-je-pagalala-34> <http://rknown.com/ycoord> 38.57323360443115 .
+<http://rknown.com/data/RKnownRelation/12345/Forest-je-pagalala-34> <http://rknown.com/type> <http://rknown.com/RKnownRelation> .
+<http://rknown.com/data/RKnownRelation/12345/Forest-je-pagalala-34> <http://www.w3.org/2000/01/rdf-schema#label> "je" .
+<http://rknown.com/data/RKnownRelation/12345/Forest-je-pagalala-34> <http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/je> .
+<http://rknown.com/data/ObjectProperty/je> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#ObjectProperty>;
+<http://www.w3.org/2000/01/rdf-schema#label> "je" .
+<http://dbpedia.org/resource/Forest> <http://rknown.com/data/ObjectProperty/je> <http://rknown.com/data/RKnownObject/12345/pagalala> .
+<http://rknown.com/data/ObjectProperty/je> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#ObjectProperty> .
+<http://rknown.com/data/ObjectProperty/je> <http://rknown.com/type> <http://www.w3.org/2002/07/owl#ObjectProperty> .
+<http://rknown.com/data/ObjectProperty/je> <http://www.w3.org/2000/01/rdf-schema#label> "je" .
+
+<http://jakekolivuri.nazdar/test-zahrnuto> <http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	rdfs:label "test zahrnuto" .
+
+<http://jakekolivuri.nazdar/test-nezahrnuto> <http://rknown.com/type> <http://jakekolivuri.nazdar/naznamy-typ> ;
+	rdfs:label "test nezahrnuto" .
+
+<http://jakekolivuri.nazdar/test-zahrnuto-hidden> <http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+    	rdfs:label "test zahrnuto, ale hidden" ;
+    	<http://rknown.com/hiddenBySystem> true .
+
+<http://rknown.com/data/RKnownObject/12345/testtest> <http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+    a <http://rknown.com/data/RKnownType/teststitek> ;
+    a <http://rknown.com/data/SemanticType/topic> ;
+	rdfs:label "testtest" ;
+	<http://purl.org/dc/terms/created> "1768490445"^^xsd:long ;
+	<http://purl.org/dc/terms/modified> "1769098849"^^xsd:long ;
+	<http://purl.org/dc/terms/description> _:123456 ;
+	<http://purl.org/dc/terms/description> "globální popis" ;
+    <http://purl.org/dc/terms/description> _:1234 ;
+    <http://purl.org/dc/terms/description> _:123457 ;
+    <http://purl.org/dc/terms/description> _:123458 ;
+	<http://rknown.com/data/DataProperty/popis> "pojmenovaný popis" ;
+	<http://rknown.com/data/DataProperty/popis> _:12345 .
+
+_:123456 <http://purl.org/dc/terms/description> "popis s anotaci" .
+_:123456 <http://rknown.com/order> 1 .
+_:123456 <http://rknown.com/timestamp> 1767867214 .
+_:123456 <http://rknown.com/metadata> "ahoj" .
+_:123456 a <http://rknown.com/RKnownNote> .
+
+_:12345 <http://purl.org/dc/terms/description> "popis s anotaci a nadpisem" .
+_:12345 <http://rknown.com/order> 2 .
+_:12345 <http://rknown.com/timestamp> 1767867250 .
+_:12345 a <http://rknown.com/RKnownNote> .
+
+_:1234 <http://purl.org/dc/terms/description> "neindexuj toto" .
+_:1234 <http://rknown.com/order> 3 .
+_:1234 a <http://rknown.com/RKnownNote> .
+_:1234 a <http://rknown.com/RKnownNote/NonIndexable> .
+
+_:123457 <http://purl.org/dc/terms/description> "opened" .
+_:123457 <http://rknown.com/timestamp> 1767867250 .
+_:123457 a <http://rknown.com/RKnownNote> .
+_:123457 a <http://rknown.com/RKnownNote/Status> .
+_:123457 <http://rknown.com/metadata> "status metadata" .
+_:123457 <http://rknown.com/group> "state" .
+
+_:123458 <http://purl.org/dc/terms/description> "low" .
+_:123458 <http://rknown.com/timestamp> 1767867250 .
+_:123458 a <http://rknown.com/RKnownNote> .
+_:123458 a <http://rknown.com/RKnownNote/Status> .
+_:123458 <http://rknown.com/group> "importance" .
+
+<http://rknown.com/data/SemanticType/topic> a <http://rknown.com/SemanticType> ;
+        rdfs:label "topic" .
+
+<http://rknown.com/data/SemanticType/entity> a <http://rknown.com/SemanticType> ;
+        rdfs:label "entity" .
+
+<http://rknown.com/data/RKnownType/teststitek> a <http://www.w3.org/2000/01/rdf-schema#Class> ;
+    rdfs:label "test štítek" .
+
+<http://rknown.com/data/DataProperty/popis> a <http://www.w3.org/2002/07/owl#DataProperty> ;
+    rdfs:label "popis" .
+
+<http://rknown.com/RKnownLink> a owl:ObjectProperty ;
+	rdfs:label "" , "RKnownLink" .
+
+<http://rknown.com/data/RKnownObject/12345/dangling> <http://rknown.com/xcoord> "19"^^xsd:integer ;
+												<http://rknown.com/ycoord> "297"^^xsd:integer ;
+												<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+												rdfs:label "dangling" .
+
+<http://rknown.com/data/RKnownObject/12345/0a1> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/0a1-jako-signly-30> , <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/0a1-je-binrnkd-24> ;
+	<http://rknown.com/data/ObjectProperty/jako> <http://rknown.com/data/RKnownObject/12345/signly> ;
+	<http://rknown.com/data/ObjectProperty/je> <http://rknown.com/data/RKnownObject/12345/binrnkd> ;
+	<http://rknown.com/xcoord> "19"^^xsd:integer ;
+	<http://rknown.com/ycoord> "297"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	rdfs:label "0 a 1" .
+
+<http://rknown.com/data/RKnownObject/12345/Ethernet> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/Ethernet-provzdlenost-stovkymetr-109> ;
+	<http://rknown.com/data/ObjectProperty/ObjectProperty/provzdlenost> <http://rknown.com/data/RKnownObject/12345/stovkymetr> ;
+	<http://rknown.com/xcoord> "655"^^xsd:integer ;
+	<http://rknown.com/ycoord> "467"^^xsd:integer ;
+	<http://rknown.com/private> true ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	a <http://rknown.com/data/SemanticType/entity> ;
+	rdfs:label "Ethernet" .
+
+<http://rknown.com/data/RKnownObject/12345/Internet> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/Internet-je-systmpropesuninformac-14> ;
+	<http://rknown.com/data/ObjectProperty/je> <http://rknown.com/data/RKnownObject/12345/systmpropesuninformac> ;
+	<http://rknown.com/xcoord> "44"^^xsd:integer ;
+	<http://rknown.com/ycoord> "68"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	a <http://rknown.com/data/SemanticType/entity> ;
+	rdfs:label "Internet" .
+
+<http://rknown.com/data/ObjectProperty/analogick> a owl:ObjectProperty ;
+	rdfs:label "analogické" .
+
+<http://rknown.com/data/RKnownObject/12345/asova> <http://rknown.com/xcoord> "299"^^xsd:integer ;
+	<http://rknown.com/ycoord> "66"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	rdfs:label "časovač" .
+
+<http://rknown.com/data/RKnownObject/12345/binrnkd> <http://rknown.com/xcoord> "-129"^^xsd:integer ;
+	<http://rknown.com/ycoord> "188"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	rdfs:label "binární kód" .
+
+<http://rknown.com/data/RKnownObject/12345/bitrate> <http://rknown.com/xcoord> "49"^^xsd:integer ;
+	<http://rknown.com/ycoord> "512"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	rdfs:label "bitrate" .
+
+<http://rknown.com/data/RKnownObject/12345/bliknrovkou> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/bliknrovkou-potebuje-asova-60> ;
+	<http://rknown.com/data/ObjectProperty/potebuje> <http://rknown.com/data/RKnownObject/12345/asova> ;
+	<http://rknown.com/xcoord> "449"^^xsd:integer ;
+	<http://rknown.com/ycoord> "156"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	rdfs:label "blikání žárovkou" .
+
+<http://rknown.com/data/RKnownObject/12345/elektina> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/elektina-analogick-bliknrovkou-54> , <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/elektina-pouvsev-Ethernet-125> ;
+	<http://rknown.com/data/ObjectProperty/analogick> <http://rknown.com/data/RKnownObject/12345/bliknrovkou> ;
+	<http://rknown.com/data/ObjectProperty/pouvsev> <http://rknown.com/data/RKnownObject/12345/Ethernet> ;
+	<http://rknown.com/xcoord> "343"^^xsd:integer ;
+	<http://rknown.com/ycoord> "277"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	rdfs:label "elektřina" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/0a1-jako-signly-30> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/signly> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/jako> ;
+	<http://rknown.com/xcoord> "126"^^xsd:integer ;
+	<http://rknown.com/ycoord> "343"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "jako" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/0a1-je-binrnkd-24> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/binrnkd> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/je> ;
+	<http://rknown.com/xcoord> "-44.5"^^xsd:decimal ;
+	<http://rknown.com/ycoord> "246.5"^^xsd:decimal ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "je" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/Ethernet-provzdlenost-stovkymetr-109> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/stovkymetr> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/provzdlenost> ;
+	<http://rknown.com/xcoord> "762"^^xsd:integer ;
+	<http://rknown.com/ycoord> "431.5"^^xsd:decimal ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "pro vzdálenost" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/Internet-je-systmpropesuninformac-14> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/systmpropesuninformac> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/je> ;
+	<http://rknown.com/xcoord> "144"^^xsd:integer ;
+	<http://rknown.com/ycoord> "152"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "je" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/bliknrovkou-potebuje-asova-60> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/asova> , <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/bliknrovkou-potebuje-asova-60-pro-vcnulzasebou-66> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/potebuje> ;
+	<http://rknown.com/xcoord> "370.5"^^xsd:decimal ;
+	<http://rknown.com/ycoord> "117.5"^^xsd:decimal ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "potřebuje" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/bliknrovkou-potebuje-asova-60-pro-vcnulzasebou-66> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/vcnulzasebou> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/pro> ;
+	<http://rknown.com/xcoord> "423.75"^^xsd:decimal ;
+	<http://rknown.com/ycoord> "66.25"^^xsd:decimal ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "pro" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/elektina-analogick-bliknrovkou-54> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/bliknrovkou> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/analogick> ;
+	<http://rknown.com/xcoord> "396"^^xsd:integer ;
+	<http://rknown.com/ycoord> "216.5"^^xsd:decimal ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "analogické" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/elektina-pouvsev-Ethernet-125> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/Ethernet> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/pouvsev> ;
+	<http://rknown.com/xcoord> "685"^^xsd:integer ;
+	<http://rknown.com/ycoord> "284"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "používá se v" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/optick-provzdlenost-tiscekilometr-115> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/tiscekilometr> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/provzdlenost> ;
+	<http://rknown.com/xcoord> "793.5"^^xsd:decimal ;
+	<http://rknown.com/ycoord> "343"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "pro vzdálenost" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/signly-parametr-bitrate-79> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/bitrate> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/parametr> ;
+	<http://rknown.com/xcoord> "136"^^xsd:integer ;
+	<http://rknown.com/ycoord> "456"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "parametr" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/signly-parametr-kapsma-73> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/kapsma> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/parametr> ;
+	<http://rknown.com/xcoord> "94.5"^^xsd:decimal ;
+	<http://rknown.com/ycoord> "415.5"^^xsd:decimal ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "parametr" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/signly-parametr-zpodnlatence-85> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/zpodnlatence> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/parametr> ;
+	<http://rknown.com/xcoord> "202"^^xsd:integer ;
+	<http://rknown.com/ycoord> "487"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "parametr" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/signly-poslanporznch-typkabelu-91> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/typkabelu> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/poslanporznch> ;
+	<http://rknown.com/xcoord> "349"^^xsd:integer ;
+	<http://rknown.com/ycoord> "530.5"^^xsd:decimal ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "posílané po různých" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/signly-tvoen-elektina-38> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/elektina> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/tvoen> ;
+	<http://rknown.com/xcoord> "301.5"^^xsd:decimal ;
+	<http://rknown.com/ycoord> "329.5"^^xsd:decimal ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "tvořené" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/signly-tvoen-radiovvlny-48> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/radiovvlny> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/tvoen> ;
+	<http://rknown.com/xcoord> "331.5"^^xsd:decimal ;
+	<http://rknown.com/ycoord> "419.5"^^xsd:decimal ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "tvořené" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/signly-tvoen-svtlo-43> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/svtlo> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/tvoen> ;
+	<http://rknown.com/xcoord> "367"^^xsd:integer ;
+	<http://rknown.com/ycoord> "366"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "tvořené" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/svtlo-pouvsev-optick-120> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/optick> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/pouvsev> ;
+	<http://rknown.com/xcoord> "554.5"^^xsd:decimal ;
+	<http://rknown.com/ycoord> "354.5"^^xsd:decimal ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "používá se v" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/systmpropesuninformac-posl-0a1-18> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/0a1> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/posl> ;
+	<http://rknown.com/xcoord> "127.5"^^xsd:decimal ;
+	<http://rknown.com/ycoord> "253"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "posílá" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/typkabelu-typ-Ethernet-98> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/Ethernet> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/typ> ;
+	<http://rknown.com/xcoord> "580"^^xsd:integer ;
+	<http://rknown.com/ycoord> "511"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "typ" .
+
+<http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/typkabelu-typ-optick-103> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownObject/12345/optick> ;
+	<http://rknown.com/predicate> <http://rknown.com/data/ObjectProperty/typ> ;
+	<http://rknown.com/xcoord> "555"^^xsd:integer ;
+	<http://rknown.com/ycoord> "440"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownRelation> ;
+	rdfs:label "typ" .
+
+<http://rknown.com/data/ObjectProperty/jako> a owl:ObjectProperty ;
+	rdfs:label "jako" .
+
+<http://rknown.com/data/ObjectProperty/je> a owl:ObjectProperty ;
+	rdfs:label "je" .
+
+<http://rknown.com/data/RKnownObject/12345/kapsma> <http://rknown.com/xcoord> "-2"^^xsd:integer ;
+	<http://rknown.com/ycoord> "457"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	rdfs:label "šířka pásma" .
+
+<http://rknown.com/data/RKnownObject/12345/optick> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/optick-provzdlenost-tiscekilometr-115> ;
+	<http://rknown.com/data/ObjectProperty/provzdlenost> <http://rknown.com/data/RKnownObject/12345/tiscekilometr> ;
+	<http://rknown.com/xcoord> "648"^^xsd:integer ;
+	<http://rknown.com/ycoord> "381"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	rdfs:label "optický" .
+
+<http://rknown.com/data/ObjectProperty/parametr> a owl:ObjectProperty ;
+	rdfs:label "parametr" .
+
+<http://rknown.com/data/ObjectProperty/posl> a owl:ObjectProperty ;
+	rdfs:label "posílá" .
+
+<http://rknown.com/data/ObjectProperty/poslanporznch> a owl:ObjectProperty ;
+	rdfs:label "posílané po různých" .
+
+<http://rknown.com/data/ObjectProperty/potebuje> a owl:ObjectProperty ;
+	rdfs:label "potřebuje" .
+
+<http://rknown.com/data/ObjectProperty/pouvsev> a owl:ObjectProperty ;
+	rdfs:label "používá se v" .
+
+<http://rknown.com/data/ObjectProperty/pro> a owl:ObjectProperty ;
+	rdfs:label "pro" .
+
+<http://rknown.com/data/ObjectProperty/provzdlenost> a owl:ObjectProperty ;
+	rdfs:label "pro vzdálenost" .
+
+<http://rknown.com/data/RKnownObject/12345/radiovvlny> <http://rknown.com/xcoord> "443"^^xsd:integer ;
+	<http://rknown.com/ycoord> "436"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	rdfs:label "radiové vlny" .
+
+<http://rknown.com/data/RKnownObject/12345/signly> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/signly-parametr-bitrate-79> , <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/signly-parametr-kapsma-73> , <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/signly-parametr-zpodnlatence-85> , <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/signly-poslanporznch-typkabelu-91> , <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/signly-tvoen-elektina-38> , <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/signly-tvoen-radiovvlny-48> , <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/signly-tvoen-svtlo-43> ;
+	<http://rknown.com/data/ObjectProperty/parametr> <http://rknown.com/data/RKnownObject/12345/bitrate> , <http://rknown.com/data/RKnownObject/12345/kapsma> , <http://rknown.com/data/RKnownObject/12345/zpodnlatence> ;
+	<http://rknown.com/data/ObjectProperty/poslanporznch> <http://rknown.com/data/RKnownObject/12345/typkabelu> ;
+	<http://rknown.com/data/ObjectProperty/tvoen> <http://rknown.com/data/RKnownObject/12345/elektina> , <http://rknown.com/data/RKnownObject/12345/radiovvlny> , <http://rknown.com/data/RKnownObject/12345/svtlo> ;
+	<http://rknown.com/xcoord> "219"^^xsd:integer ;
+	<http://rknown.com/ycoord> "398"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	rdfs:label "signály" .
+
+<http://rknown.com/data/RKnownObject/12345/stovkymetr> <http://rknown.com/xcoord> "893"^^xsd:integer ;
+	<http://rknown.com/ycoord> "430"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	rdfs:label "stovky metrů" .
+
+<http://rknown.com/data/RKnownObject/12345/svtlo> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/svtlo-pouvsev-optick-120> ;
+	<http://rknown.com/data/ObjectProperty/pouvsev> <http://rknown.com/data/RKnownObject/12345/optick> ;
+	<http://rknown.com/xcoord> "461"^^xsd:integer ;
+	<http://rknown.com/ycoord> "328"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	rdfs:label "světlo" .
+
+<http://rknown.com/data/RKnownObject/12345/systmpropesuninformac> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/systmpropesuninformac-posl-0a1-18> ;
+	<http://rknown.com/data/ObjectProperty/posl> <http://rknown.com/data/RKnownObject/12345/0a1> ;
+	<http://rknown.com/xcoord> "242"^^xsd:integer ;
+	<http://rknown.com/ycoord> "214"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	rdfs:label "systém pro přesun informací" .
+
+<http://rknown.com/data/RKnownObject/12345/tiscekilometr> <http://rknown.com/xcoord> "939"^^xsd:integer ;
+	<http://rknown.com/ycoord> "339"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	rdfs:label "tisíce kilometrů" .
+
+<http://rknown.com/data/ObjectProperty/tvoen> a owl:ObjectProperty ;
+	rdfs:label "tvořené" .
+
+<http://rknown.com/data/ObjectProperty/typ> a owl:ObjectProperty ;
+	rdfs:label "typ" .
+
+<http://rknown.com/data/RKnownObject/12345/typkabelu> <http://rknown.com/RKnownLink> <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/typkabelu-typ-Ethernet-98> , <http://rknown.com/data/RKnownRelation/12345/internet-physical-transfer/typkabelu-typ-optick-103> ;
+	<http://rknown.com/data/ObjectProperty/typ> <http://rknown.com/data/RKnownObject/12345/Ethernet> , <http://rknown.com/data/RKnownObject/12345/optick> ;
+	<http://rknown.com/xcoord> "505"^^xsd:integer ;
+	<http://rknown.com/ycoord> "555"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	rdfs:label "typ kabelu" .
+
+<http://rknown.com/data/RKnownObject/12345/vcnulzasebou> <http://rknown.com/xcoord> "477"^^xsd:integer ;
+	<http://rknown.com/ycoord> "15"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	rdfs:label "víc nul za sebou" .
+
+<http://rknown.com/data/RKnownObject/12345/zpodnlatence> <http://rknown.com/xcoord> "157"^^xsd:integer ;
+	<http://rknown.com/ycoord> "563"^^xsd:integer ;
+	<http://rknown.com/type> <http://rknown.com/RKnownObject> ;
+	rdfs:label "zpoždění (latence)" .

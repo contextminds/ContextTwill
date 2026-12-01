@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+import "models/sla/entity.proto";
+import "models/sla/restriction.proto";
+import "models/sla/usedUnits.proto";
+
+package org.rknown.backend.core.protobuf.models.sla;
+
+message Event {
+  string id = 1;
+  models.sla.Entity entity = 2;
+  repeated double deltas = 3;
+}
+
+message EventRestriction {
+  models.sla.Restriction restriction = 1;
+  models.sla.UsedUnits usedUnits = 2;
+}

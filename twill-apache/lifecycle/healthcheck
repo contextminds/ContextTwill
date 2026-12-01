@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ -f /run/twill-apache/phase && "$(cat /run/twill-apache/phase)" == serving ]] || exit 1
+curl --fail --silent --max-time 3 http://127.0.0.1/_twill/ready | grep -qx ready

@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package org.rknown.backend.core.protobuf.models.data;
+
+import "models/rdf/tripleItem.proto";
+import "models/data/note.proto";
+import "models/data/tag.proto";
+import "models/data/status.proto";
+import "google/protobuf/timestamp.proto";
+
+message DescribedConcept {
+  models.rdf.TripleItemPrefixedUri id = 1;
+  repeated models.rdf.TripleItemText labels = 2;
+  repeated models.data.ScoNote notes = 3;
+  repeated models.data.ScoTag tags = 4;
+  repeated models.data.Status statuses = 5;
+  google.protobuf.Timestamp createdAt = 6;
+  google.protobuf.Timestamp lastModified = 7;
+}
+
+enum TimestampFilterComparisonType {
+  LT = 0;
+  GT = 1;
+}
+
+message TimestampFilter {
+  google.protobuf.Timestamp timestamp = 1;
+  TimestampFilterComparisonType comparisonType = 2;
+}

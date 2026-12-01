@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+import "models/permissionLevel.proto";
+
+package org.rknown.backend.core.protobuf.models;
+
+message Permissions {
+  repeated WorkspacePermissions workspaces = 1;
+}
+
+message WorkspacePermissions {
+  string name = 1;
+  string role = 2;
+  repeated FolderPermissions folders = 3;
+}
+
+message FolderPermissions {
+  string name = 1;
+  repeated PermissionLevel perm = 2;
+}

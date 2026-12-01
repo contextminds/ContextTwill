@@ -1,0 +1,18 @@
+# Deny access to files with extensions .ini, .psd, .log, .sh
+<FilesMatch "\.(ini|psd|log|sh)$">
+Order allow,deny
+Deny from all
+
+</FilesMatch>
+
+# Deny access to filenames starting with dot(.)
+<FilesMatch "^\.">
+Order allow,deny
+Deny from all
+</FilesMatch>
+
+php_value memory_limit 256M
+# Document ingestion accepts uploads up to 20 MiB (see ingest_doc.php).
+# post_max_size must exceed upload_max_filesize to leave room for the other form fields.
+php_value upload_max_filesize 20M
+php_value post_max_size 25M

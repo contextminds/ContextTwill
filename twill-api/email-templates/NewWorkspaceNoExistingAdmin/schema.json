@@ -1,0 +1,16 @@
+{
+  "defaultLocale": "en",
+  "contentType": "html",
+  "variables": [
+    "workspace",
+    "from",
+    "code",
+    "email"
+  ],
+  "locales": {
+    "en": {
+      "subject": "Twill Workspace Admin",
+      "template": "en.ftl"
+    }
+  }
+}

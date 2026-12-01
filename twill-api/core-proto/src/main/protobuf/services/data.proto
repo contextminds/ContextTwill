@@ -1,0 +1,215 @@
+syntax = "proto3";
+
+import "models/graph.proto";
+import "models/graphViewer.proto";
+import "models/user.proto";
+import "models/folder.proto";
+import "models/scope.proto";
+import "models/workspace.proto";
+import "models/permissions.proto";
+import "models/data/concept.proto";
+import "models/data/path.proto";
+import "models/data/tag.proto";
+import "models/rdf/model.proto";
+import "models/rdf/tripleItem.proto";
+import "models/rdf/triple.proto";
+import "models/boosted.proto";
+import "models/data/status.proto";
+import "google/protobuf/empty.proto";
+
+package org.rknown.backend.core.protobuf.services;
+
+service DataService {
+
+  rpc GraphUpdate (GraphUpdateRequest) returns (google.protobuf.Empty) {}
+
+  rpc GraphDelete (models.Graph) returns (google.protobuf.Empty) {}
+
+  rpc GraphTransferOwnership(GraphTransferOwnershipRequest) returns (google.protobuf.Empty) {}
+
+  rpc DataCopyTo(DataCopyToRequest) returns (google.protobuf.Empty) {}
+
+  rpc DataInsertGraphData(DataInsertGraphDataRequest) returns (google.protobuf.Empty) {}
+
+  rpc DataGet(models.Graph) returns (models.rdf.Model) {}
+
+  rpc DataDescribeResource(DataDescribeResourceRequest) returns (DataDescribeResourceReply) {}
+
+  rpc DataRelatedNodes(DataRelatedNodesRequest) returns (DataRelatedNodesReply) {}
+
+  rpc DataRelatedTypes(DataRelatedTypesRequest) returns (DataRelatedTypesReply) {}
+
+  rpc DataPaths(DataPathsRequest) returns (stream models.data.DirectPath) {}
+
+  rpc DataFulltext(DataFulltextRequest) returns (DataFulltextReply) {}
+
+  rpc WorkspaceDelete(models.Workspace) returns (google.protobuf.Empty) {}
+
+  rpc FolderAddGraph(FolderAddGraphRequest) returns (google.protobuf.Empty) {}
+
+  rpc FolderRemoveGraph(FolderRemoveGraphRequest) returns (google.protobuf.Empty) {}
+
+  rpc FolderDelete(models.Folder) returns (google.protobuf.Empty) {}
+
+  rpc Update(google.protobuf.Empty) returns (UpdateReply) {}
+
+  rpc ResolveSameAsResources(ResolveSameAsResourcesRequest) returns (google.protobuf.Empty) {}
+
+}
+
+message ResolveSameAsResourcesRequest {
+  models.User user = 1;
+  models.Permissions permissions = 2;
+  models.Scope scope = 3;
+  repeated string sources = 4;
+  string target = 5;
+  string newLabel = 6;
+}
+
+message GraphUpdateRequest {
+  models.Graph graph = 1;
+  bool hasIsPrivate = 2;
+  bool isPrivate = 3;
+  bool hasViewers = 4;
+  repeated models.GraphViewer viewers = 5;
+  bool hasName = 6;
+  string name = 7;
+}
+
+message GraphTransferOwnershipRequest {
+  models.Graph graph = 1;
+  models.User user = 2;
+}
+
+message DataCopyToRequest {
+  message IdsCouple {
+    string source = 1;
+    string target = 2;
+  }
+  models.User user = 1;
+  repeated IdsCouple ids = 2;
+  WorkspaceOrFolder target = 3;
+}
+
+message WorkspaceOrFolder {
+  oneof value {
+    models.Workspace workspace = 1;
+    models.Folder folder = 2;
+  }
+}
+
+message DataInsertGraphDataRequest {
+  models.Graph graph = 1;
+  models.rdf.Model data = 2;
+  bool waitForIndexing = 3;
+}
+
+message DataDescribeResourceRequest {
+  models.User user = 1;
+  repeated string resources = 2;
+  repeated models.Scope scopes = 3;
+  models.Permissions permissions = 4;
+}
+
+message DataDescribeResourceReply {
+  repeated models.data.DescribedConcept describedResources = 1;
+}
+
+message DataRelatedTypesRequest {
+  oneof value {
+    DataRelatedNodesRequest relatedNodesRequest = 1;
+    DataFulltextRequest fulltextRequest = 2;
+  }
+}
+
+enum RelatedNodesSortByType {
+  RELATED_NODES_SORT_BY_SCORE = 0;
+  RELATED_NODES_SORT_BY_CREATED = 1;
+  RELATED_NODES_SORT_BY_MODIFIED = 2;
+}
+
+message RelatedNodesSortBy {
+  RelatedNodesSortByType type = 1;
+  bool desc = 2;
+}
+
+message DataRelatedNodesRequest {
+  models.User user = 1;
+  repeated models.BoostedString resources = 2;
+  repeated models.data.BoostingResource boostingResources = 3;
+  repeated models.data.Tag types = 4;
+  repeated models.data.Tag notTypes = 9;
+  int32 limit = 5;
+  repeated models.Scope scopes = 6;
+  models.Permissions permissions = 7;
+  repeated string options = 8;
+  repeated RelatedNodesSortBy sort = 10;
+}
+
+message DataRelatedTypesReply {
+  repeated models.data.PathRelatedType relatedTypes = 1;
+}
+
+message DataRelatedNodesReply {
+  repeated models.data.PathRelatedNode relatedNodes = 1;
+}
+
+message DataPathsRequest {
+  models.User user = 1;
+  repeated string graphResources = 2;
+  repeated models.rdf.TripleString exclude = 3;
+  int32 limit = 4;
+  repeated models.Scope scopes = 5;
+  models.Permissions permissions = 6;
+}
+
+enum FulltextSortByType {
+  FULLTEXT_SORT_BY_RELEVANCE = 0;
+  FULLTEXT_SORT_BY_SCORE = 1;
+  FULLTEXT_SORT_BY_CREATED = 2;
+  FULLTEXT_SORT_BY_MODIFIED = 3;
+}
+
+message FulltextSortBy {
+  FulltextSortByType type = 1;
+  bool desc = 2;
+}
+
+message DataFulltextRequest {
+  models.User user = 1;
+  string text = 2;
+  int32 limit = 3;
+  repeated models.Scope scopes = 4;
+  repeated models.data.Tag tags = 5;
+  repeated models.data.Tag notTags = 9;
+  repeated models.data.GroupStatusFilter statusFilter = 10;
+  repeated models.data.TimestampFilter timestampFilter = 11;
+  models.Permissions permissions = 6;
+  repeated FulltextSortBy sort = 7;
+}
+
+message DataFulltextReply {
+  repeated FulltextResultItem concepts = 1;
+}
+
+message FulltextResultItem {
+  models.rdf.TripleItemPrefixedUri resource = 1;
+  repeated models.rdf.TripleItemText labels = 2;
+  repeated models.Scope scopes = 3;
+  repeated models.data.Tag tags = 4;
+  double score = 5;
+}
+
+message FolderAddGraphRequest {
+  models.Graph graph = 1;
+  models.Folder folder = 2;
+}
+
+message FolderRemoveGraphRequest {
+  models.Graph graph = 1;
+  models.Folder folder = 2;
+}
+
+message UpdateReply {
+  bool success = 1;
+}

@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+import "models/sla/recurrence.proto";
+import "google/protobuf/timestamp.proto";
+
+package org.rknown.backend.core.protobuf.models.sla;
+
+message Sale {
+  string id = 1;
+  string subscription = 2;
+  google.protobuf.Timestamp started = 3;
+  models.sla.Recurrence recurrence = 4;
+  string source = 5;
+  google.protobuf.Timestamp trialEnd = 6;
+}

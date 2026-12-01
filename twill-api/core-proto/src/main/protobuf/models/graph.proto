@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+import "models/id/id.proto";
+import "google/protobuf/timestamp.proto";
+
+package org.rknown.backend.core.protobuf.models;
+
+message Graph {
+  id.Id id = 1;
+  id.Id user = 2;
+  id.Id workspace = 3;
+  string name = 4;
+  bool isPrivate = 5;
+  bool linkSharing = 6;
+  google.protobuf.Timestamp lastEdit = 7;
+  google.protobuf.Timestamp created = 8;
+  string comment = 9;
+  repeated string tags = 10;
+}

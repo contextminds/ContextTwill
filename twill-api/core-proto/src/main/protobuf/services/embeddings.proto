@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package org.rknown.backend.core.protobuf.services;
+
+service EmbeddingService {
+  rpc EncodeText (EncodeTextRequest) returns (EncodeTextReply) {}
+  rpc DocToEmbeddings (DocToEmbeddingsRequest) returns (DocToEmbeddingsReply) {}
+}
+
+message EncodeTextRequest {
+  repeated string texts = 1;
+}
+
+message EncodeTextReply {
+  repeated OptionalEmbedding embeddings = 1;
+}
+
+message DocToEmbeddingsRequest {
+  string text = 1;
+  int32 limit = 2;
+  int32 maxWindowSize = 3;
+  float windowOverlap = 4;
+}
+
+message DocToEmbeddingsReply {
+  repeated Embedding embeddings = 1;
+}
+
+message Embedding {
+  repeated float values = 1;
+}
+
+message OptionalEmbedding {
+  bool isPresent = 1;
+  Embedding embedding = 2;
+}

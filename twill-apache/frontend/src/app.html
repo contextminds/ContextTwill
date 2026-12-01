@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/png" href="/favicon-32x32.png" sizes="32x32" />
+    <link rel="icon" type="image/png" href="/favicon-16x16.png" sizes="16x16" />
+    <meta name="theme-color" content="#fbfcfd" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <script>
+      (() => {
+        const themeKey = 'twill.theme';
+        const languageKey = 'twill.language';
+        const storedTheme = localStorage.getItem(themeKey);
+        const theme =
+          storedTheme === 'dark' || storedTheme === 'light'
+            ? storedTheme
+            : 'light';
+        const storedLanguage = localStorage.getItem(languageKey);
+        const language =
+          storedLanguage === 'cs' || storedLanguage === 'en'
+            ? storedLanguage
+            : (navigator.languages || [navigator.language]).some(
+                  (value) => value.toLowerCase().split('-')[0] === 'cs'
+                )
+              ? 'cs'
+              : 'en';
+
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.lang = language;
+
+        const themeColor = document.querySelector('meta[name="theme-color"]');
+
+        if (themeColor) {
+          themeColor.setAttribute(
+            'content',
+            theme === 'dark' ? '#0f141b' : '#fbfcfd'
+          );
+        }
+      })();
+    </script>
+    %sveltekit.head%
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

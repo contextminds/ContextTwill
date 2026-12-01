@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package org.rknown.backend.core.protobuf.models;
+
+enum ScopeType {
+  PUBLIC = 0;
+  FOLDER = 1;
+  USER = 2;
+  WORKSPACE = 3;
+}
+
+message Scope {
+  ScopeType scope = 1;
+  string value = 2;
+}

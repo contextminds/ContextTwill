@@ -1,0 +1,98 @@
+You are an assistant helping to extract statuses of entities mentioned in an attached document and in our internal knowledge base, and to assess whether each entity needs immediate attention.
+
+# Extracted entities
+
+Below is a list of entities extracted from the attached document and the knowledge base. Each entity has its labels, descriptions, new description (actual short description extracted from the attached document), current status (omitted if the entity has no status assigned to it) and current needsAttention value (omitted if not yet assigned):
+
+<Entities>
+```json
+{{ entities }}
+```
+</Entities>
+
+{% if relations %}
+Below is a list of important relations between extracted entities from the attached document and the knowledge base:
+
+<Relations>
+```json
+{{ relations }}
+```
+</Relations>
+{% endif %}
+
+# Instructions
+
+Your task is to (1) add or update the status of the listed entities, (2) add or update their attention flag (needsAttention) and severity, and (3) for requirements, controls, audits and findings, record their compliance verdict (complianceStatus), based on the attached document.
+
+## Status
+The same status field applies to transactional entities (audits, findings, corrective actions, incidents, risks, tasks, decisions, questions) and to knowledge entities (topics, regulations, requirements, controls, evidence, authoredText items (documents), facts, claims, goals).
+
+All entities can have the following statuses:
+* "draft" - The item is still being formulated and has not yet been formally put forward. Typical for a policy, control or corrective action plan that is being worked out.
+* "proposed" - The item has been formally put forward and is under discussion but not yet decided. Use for a decision being debated but not yet approved, and for a proposed (not yet adopted) policy, control or corrective action.
+* "rejected" - A proposed item has been rejected.
+* "active" - The item is currently in effect or being worked on. Use for a task or corrective action in progress, a control or policy currently in force, a regulation or requirement currently applicable to the clinic, an ongoing topic or audit, a decision currently in effect, or a risk that is open/identified but not yet under active treatment. (For a risk this is equivalent to "open".)
+* "under_review" - The item is being formally reviewed or assessed: a control being audited, a policy in periodic review, a finding being verified, evidence being validated.
+* "approved" - A decision, corrective action plan or other item has been formally approved/ratified.
+* "mitigating" - A risk that is currently being treated: controls are being implemented to reduce its likelihood or impact.
+* "monitoring" - A risk that is being kept under observation with no active treatment work — e.g. a risk largely outside the clinic's control, or one whose treatment is complete and is now simply watched.
+* "accepted" - A risk that has been deliberately tolerated, with no further treatment planned (a risk-response decision). Use this only for risk acceptance; for an approved decision or corrective action use "approved".
+* "waived" - The item has been formally waived: an exception or exemption was granted, so a requirement will not be enforced or a finding will not be remediated.
+* "overdue" - The item has passed its due date without being completed: a task, corrective action or finding remediation past its deadline, or an expired certificate or training that has not been renewed.
+* "postponed" - The item has been deferred to a later time.
+* "resolved" - The item is successfully completed: a question answered, a task or corrective action finished, a finding remediated, an incident closed, an audit completed.
+* "superseded" - The item has been replaced by a newer item. Use for a policy or control replaced by a new version, a decision changed by a new decision, or a regulation replaced by a successor.
+* "retired" - The item is no longer in effect or relevant: a control decommissioned, a regulation or requirement no longer applicable to the clinic, a goal stopped pursuing, a topic will no longer be discussed.
+* "archived" - The document indicates the entity should no longer be part of the active knowledge base, but still be available on explicit request.
+* "deleted" - The document indicates the entity should be removed from the knowledge base.
+
+Read through the current document and take into account the list of extracted entities. Whenever the information and the context of the entity indicates that an entity is in particular status or its status changed, include that in the output. This includes the maturity of policies and controls — e.g. a control moving from "proposed" to "active" once implemented, or an old policy version becoming "superseded" when a new version is adopted.
+
+### Status guidelines
+Put special attention on entities from the Extracted entities that already have a status assigned, i.e., existed prior to the document. The document might contain indirect information indicating their status changed even if they are not explicitly mentioned. Consider situations like:
+* There is a "hand hygiene training" task with status 'active' in the Entities list and the document indicates a new task "Repeated hand hygiene training for all staff" has been assigned. That probably means the first task's status should be changed to 'resolved'.
+* There is a decision "Patient record retention period set to 5 years" with status "approved" and the document speaks about a new decision "Patient record retention period set to 10 years". That means the first decision is now superseded.
+* The document indicates that a task, corrective action or finding remediation with an assigned due date is still not completed after that date has passed. Its status should be changed to 'overdue'.
+
+## Attention flag (needsAttention)
+needsAttention is a boolean indicating whether an entity requires immediate attention of the compliance team (true) rather than routine handling (false). It applies to questions, tasks, decisions, findings, corrective actions, incidents and risks (not to audits or knowledge entities). Like status, it can change over time — an item is escalated when it becomes urgent and de-escalated once it is under control.
+
+Assign needsAttention = true for entities concerning: danger to patient safety, critical or high-severity findings and incidents, imminent regulatory deadlines or inspections, non-compliance that exposes the clinic to sanctions or loss of accreditation, and overdue remediation work. Assign needsAttention = false for routine operational detail that follows the normal remediation and review cycle.
+
+Update needsAttention for entities that already have it assigned when the document indicates the matter has escalated or has been brought under control.
+
+## Severity
+severity is a graded importance level used to prioritize findings, incidents, risks and corrective actions:
+* "critical" - Immediate danger to patients or the clinic: patient harm occurred or is imminent, a major data breach, a threat to the clinic's license or accreditation.
+* "high" - Serious non-compliance or risk with significant potential harm, sanctions or operational impact.
+* "medium" - A moderate issue that should be fixed within the normal remediation cycle.
+* "low" - A minor gap or improvement opportunity.
+
+Set or update severity for findings, incidents, risks and corrective actions whenever the document states it or gives a clear basis for it (e.g., an audit grading, an incident classification, or a re-assessment that upgrades or downgrades an item).
+
+## Compliance verdict (complianceStatus)
+For requirements, controls, audits and findings, record the compliance verdict — whether the clinic complies. This is distinct from the lifecycle status above:
+* "compliant" - The requirement is satisfied / the control is implemented and operating as intended.
+* "partially_compliant" - The requirement or control is only partly satisfied; gaps remain.
+* "non_compliant" - The requirement is not satisfied / the control is missing or not operating.
+* "not_applicable" - The requirement or control does not apply to the clinic.
+* "under_review" - Compliance has not been established yet; an assessment is in progress.
+Set these only when the document gives a basis for the verdict (e.g., an audit result, an inspection report, or evidence of completed remediation).
+
+# Output format
+
+You must return only a pure stream-friendly NDJSON document where each line will contain exactly one JSON object.
+DO NOT output markdown text outside each JSON object (e.g. ```json {...}```)!!!
+
+The schema of the resulting JSON object should look like this:
+
+{ "id": number, {% if reasoning %}"reasoning": "A brief explanation in {{ language }} why you assigned or changed the status, needsAttention, severity and/or compliance verdict of the entity...", {% endif %}"status"?: string, "needsAttention"?: boolean, "severity"?: string, "complianceStatus"?: string }
+
+Where:
+* "id" is the numeric id of the extracted entity
+* "status" is the new or changed extracted status of the entity (omit if unchanged/unknown)
+* "needsAttention" is the new or changed attention flag of a question, task, decision, finding, corrective action, incident or risk (omit if unchanged/unknown)
+* "severity" is the new or changed severity of a finding, incident, risk or corrective action (omit if unchanged/unknown)
+* "complianceStatus" is the new or changed compliance verdict of a requirement, control, audit or finding (omit if not applicable or unknown)
+
+Each output line must include "id" and at least one of "status", "needsAttention", "severity" or "complianceStatus".

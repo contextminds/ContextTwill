@@ -1,0 +1,17 @@
+**
+!Dockerfile
+!requirements.txt
+!README.md
+!pytest.ini
+!twill_test/
+!twill_test/*.py
+!tests/
+!tests/test_*.py
+!contracts/
+!contracts/openapi.yaml
+!contracts/php-endpoints.yaml
+!fixtures/
+!fixtures/data.ttl
+!fixtures/data2.ttl
+!fixtures/test2.ttl
+!fixtures/test3.ttl

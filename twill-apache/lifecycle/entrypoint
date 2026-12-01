@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+# Readiness is container-local and reset on every start, including a restart.
+[[ $# -eq 0 ]] || { printf 'Error: Apache startup does not accept arguments.\n' >&2; exit 1; }
+mkdir -p /run/twill-apache
+printf 'validating\n' > /run/twill-apache/phase
+trap 'printf "failed\n" > /run/twill-apache/phase' ERR
+
+# Never start the existing launcher with its destructive debug behavior enabled.
+# "0" is false for both boolean settings and legacy string settings in PHP.
+export DEBUG=0
+if ! php /opt/twill/lifecycle/validate-settings.php >/dev/null; then
+  printf 'validation-failed\n' > /run/twill-apache/phase
+  printf 'Error: PHP startup validation failed. Check extensions and effective debug/worker/database settings; no workers started.\n' >&2
+  exit 1
+fi
+
+# apache2-foreground sources these variables too; syntax validation needs them now.
+set +u
+source /etc/apache2/envvars
+set -u
+if ! apache2 -t >/dev/null 2>&1; then
+  printf 'validation-failed\n' > /run/twill-apache/phase
+  printf 'Error: Apache syntax validation failed; no workers started.\n' >&2
+  exit 1
+fi
+
+# Assemble the skill tree before any worker or HTTP request can read it.
+if ! /opt/twill/lifecycle/apply-customizations.sh apache; then
+  printf 'skill-preparation-failed\n' > /run/twill-apache/phase
+  printf 'Error: Apache skill preparation failed; no workers started.\n' >&2
+  exit 1
+fi
+
+# Launch the unchanged worker entry point once, then let Apache own PID 1.
+printf 'starting\n' > /run/twill-apache/phase
+php /var/www/html/local-scripts/post-start.php
+printf 'serving\n' > /run/twill-apache/phase
+exec apache2-foreground

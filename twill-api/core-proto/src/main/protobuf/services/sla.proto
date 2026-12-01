@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+import "models/sla/entity.proto";
+import "models/sla/entityCounters.proto";
+import "models/sla/accumulatedUnits.proto";
+import "models/sla/event.proto";
+import "models/sla/sale.proto";
+import "google/protobuf/empty.proto";
+
+package org.rknown.backend.core.protobuf.services;
+
+service SlaService {
+
+  rpc Subscription (models.sla.Entity) returns (SubscriptionReply) {}
+
+  rpc Restrictions (models.sla.Entity) returns (models.sla.EntityCounters) {}
+
+  rpc Accumulate (AccumulateRequest) returns (google.protobuf.Empty) {}
+
+  rpc AskForEvent (models.sla.Event) returns (AskForEventReply) {}
+
+  rpc EventPerformed (models.sla.Event) returns (google.protobuf.Empty) {}
+
+  rpc Purchase (PurchaseRequest) returns (google.protobuf.Empty) {}
+
+  rpc Revalidate (RevalidateRequest) returns (google.protobuf.Empty) {}
+
+  rpc Register (RegisterRequest) returns (google.protobuf.Empty) {}
+
+  rpc CancelAllSubscriptions (CancelAllSubscriptionsRequest) returns (google.protobuf.Empty) {}
+
+  rpc DeleteEntity (models.sla.Entity) returns (google.protobuf.Empty) {}
+
+}
+
+message CancelAllSubscriptionsRequest {
+  string email = 1;
+}
+
+message RevalidateRequest {
+  repeated string entities = 1;
+}
+
+message PurchaseRequest {
+  string email = 1;
+  string subscription = 2;
+  bool ended = 3;
+}
+
+message RegisterRequest {
+  string email = 1;
+  string subscription = 2;
+  int32 trialDays = 3;
+}
+
+message AccumulateRequest {
+  models.sla.Entity entity = 1;
+  repeated models.sla.AccumulatedUnits accumulatedUnits = 2;
+}
+
+message AskForEventReply {
+  bool isValid = 1;
+  repeated models.sla.EventRestriction eventRestrictions = 2;
+}
+
+message SubscriptionRequest {
+  string email = 1;
+}
+
+message SubscriptionReply {
+  models.sla.Sale sale = 1;
+  models.sla.EntityCounters entityCounters = 2;
+  models.sla.Entity superEntity = 3;
+}

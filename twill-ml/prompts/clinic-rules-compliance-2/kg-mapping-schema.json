@@ -1,0 +1,36 @@
+{
+  "entities": [
+    {
+      "name": "kg_entities",
+      "includeTags": false,
+      "includeDesc": true,
+      "includeStags": true,
+      "includeMetadata": ["origin", "citation"]
+    },
+    {
+      "name": "candidate_entities",
+      "includeTags": false,
+      "includeDesc": true,
+      "includeStags": true,
+      "includeMetadata": ["origin", "citation"]
+    }
+  ],
+  "hardCodedVariables": [
+    {
+      "name": "kg_json",
+      "description": "Source graph context containing entities and relations relevant for entity linking."
+    },
+    {
+      "name": "candidates_json",
+      "description": "Candidate entities from existing graphs that may match source graph entities."
+    },
+    {
+      "name": "mapping_json",
+      "description": "Candidate mapping pairs to be evaluated by the LLM."
+    },
+    {
+      "name": "reasoning",
+      "description": "Whether to include reasoning in the mapping response."
+    }
+  ]
+}

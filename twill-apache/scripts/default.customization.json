@@ -1,0 +1,251 @@
+{
+  "$schema": "./customization.schema.json",
+  "schemaVersion": "1.0.0",
+  "modelVersion": "board-2026-06-14",
+  "instanceId": "bundled-default",
+  "workspaceName": "default",
+  "companyName": "the organization",
+  "interfaceLanguage": {
+    "available": ["en", "cs"],
+    "default": "en"
+  },
+  "kbLanguage": {
+    "available": ["English", "Czech"],
+    "default": "English"
+  },
+
+  "model": {
+    "typeId": "board",
+    "itemTypes": [
+      { "id": "topic", "kind": "structuralKnowledge",
+        "displayName": { "singular": "Topic", "plural": "Topics" },
+        "description": "A subject or theme that other knowledge items are about; organizes the knowledge base into areas of discussion.",
+        "color": "#0ea5e9", "icon": "hash",
+        "properties": ["summary", "status", "timeOfOrigin", "refersToTime"] },
+      { "id": "entity", "kind": "structuralKnowledge",
+        "displayName": { "singular": "Named entity", "plural": "Named entities" },
+        "description": "A person, organization, governing body, system, project, product, or other named thing referenced in the documents.",
+        "color": "#14b8a6", "icon": "user",
+        "properties": ["summary", "status", "timeOfOrigin", "refersToTime"] },
+      { "id": "event", "kind": "structuralKnowledge",
+        "displayName": { "singular": "Event", "plural": "Events" },
+        "description": "Something that happened or is scheduled to happen at a point or period in time.",
+        "color": "#f97316", "icon": "calendar",
+        "properties": ["summary", "status", "timeOfOrigin", "refersToTime"] },
+      { "id": "fact", "kind": "structuralKnowledge",
+        "displayName": { "singular": "Fact", "plural": "Facts" },
+        "description": "An objective, verifiable statement taken as true within the knowledge base.",
+        "color": "#0891b2", "icon": "file-text",
+        "properties": ["summary", "status", "strategicCategory", "timeOfOrigin", "refersToTime"] },
+      { "id": "claim", "kind": "structuralKnowledge",
+        "displayName": { "singular": "Claim", "plural": "Claims" },
+        "description": "An assertion made by someone that may be contested and is not yet established as fact.",
+        "color": "#06b6d4", "icon": "message-square",
+        "properties": ["summary", "status", "strategicCategory", "timeOfOrigin", "refersToTime"] },
+      { "id": "goal", "kind": "structuralKnowledge",
+        "displayName": { "singular": "Goal", "plural": "Goals" },
+        "description": "A desired outcome the organization is pursuing; carries a strategic category.",
+        "color": "#16a34a", "icon": "target",
+        "properties": ["summary", "status", "strategicCategory", "timeOfOrigin", "refersToTime", "dueDate"
+        ] },
+
+      { "id": "question", "kind": "transactional",
+        "displayName": { "singular": "Question", "plural": "Questions" },
+        "description": "An open question awaiting (or having) an answer or a decision.",
+        "color": "#8b5cf6", "icon": "help-circle",
+        "properties": ["summary", "status", "needsBoard", "timeOfOrigin", "refersToTime"] },
+      { "id": "task", "kind": "transactional",
+        "displayName": { "singular": "Task", "plural": "Tasks" },
+        "description": "A concrete unit of work to be carried out.",
+        "color": "#7c3aed", "icon": "check-square",
+        "properties": ["summary", "status", "needsBoard", "timeOfOrigin", "refersToTime",
+          "dueDate"] },
+      { "id": "problem", "kind": "transactional",
+        "displayName": { "singular": "Problem", "plural": "Problems" },
+        "description": "An identified issue or obstacle that needs to be resolved.",
+        "color": "#ea580c", "icon": "alert-octagon",
+        "properties": ["summary", "status", "needsBoard", "timeOfOrigin", "refersToTime"] },
+      { "id": "decision", "kind": "transactional",
+        "displayName": { "singular": "Decision", "plural": "Decisions" },
+        "description": "A choice that has been proposed, made, or ratified by the governance body.",
+        "color": "#2563eb", "icon": "gavel",
+        "properties": ["summary", "status", "needsBoard", "timeOfOrigin", "refersToTime"] },
+      { "id": "proposal", "kind": "transactional",
+        "displayName": { "singular": "Proposal", "plural": "Proposals" },
+        "description": "A suggested course of action put forward for consideration or approval.",
+        "color": "#9333ea", "icon": "lightbulb",
+        "properties": ["summary", "status", "needsBoard", "timeOfOrigin", "refersToTime"] },
+      { "id": "risk", "kind": "transactional",
+        "displayName": { "singular": "Risk", "plural": "Risks" },
+        "description": "A potential future event that could negatively affect objectives; tracked and treated over time.",
+        "color": "#dc2626", "icon": "alert-triangle",
+        "properties": ["summary", "status", "needsBoard", "timeOfOrigin", "refersToTime"] }
+    ],
+
+    "nodeProperties": [
+      { "id": "summary", "role": "summary",
+        "label": "Summary", "datatype": "string",
+        "description": "AI-generated summary of everything currently known about the item." },
+      { "id": "timeOfOrigin", "role": "dateTime",
+        "label": "Time of origin", "datatype": "string",
+        "description": "When the item first entered its lifecycle as inferred from source documents. For events, the time of the event. For other items, the time when goal was set, decision proposed or made, etc." },
+      { "id": "refersToTime", "role": "dateTime",
+        "label": "Refers to", "datatype": "string",
+        "description": "The time period the item's content refers to. Datatype string because the extracted value can be vague (e.g. 'september 2023')" },
+
+      { "id": "dueDate", "role": "dateTime",
+        "label": { "en": "Due date", "cs": "Termín" }, "datatype": "string",
+        "description": "The deadline by which the item must be completed. Datatype string because the extracted value can be vague (e.g. 'september 2023')" },
+
+
+      { "id": "needsBoard", "role": "importance",
+        "label": { "en": "Needs board", "cs": "Vyžaduje představenstvo" },
+        "datatype": "boolean",
+        "description": "Whether the item requires board-level attention. An importance flag used to surface items to the board." },
+
+
+      { "id": "strategicCategory",
+        "label": "Strategic category", "datatype": "enum",
+        "description": "How the item relates to strategy (mission, vision, objective, etc.). Applies to structural-knowledge item types only.",
+        "appliesToKinds": ["structuralKnowledge"],
+        "values": [
+          { "id": "mission",           "label": "Mission",           "color": "#7c3aed" },
+          { "id": "vision",            "label": "Vision",            "color": "#9333ea" },
+          { "id": "objective",         "label": "Objective",         "color": "#2563eb" },
+          { "id": "success_criterion", "label": "Success criterion", "color": "#0891b2" },
+          { "id": "non_goal",          "label": "Non-goal",          "color": "#64748b" },
+          { "id": "strategic_info",    "label": "Strategic info",    "color": "#0ea5e9" }
+        ] },
+
+      { "id": "status", "role": "lifecycle",
+        "label": "Status", "datatype": "enum",
+        "description": "The lifecycle state of the item. Open values are current; closed values are terminal.",
+        "values": [
+          { "id": "draft",      "label": "Draft",      "color": "#94a3b8", "phase": "open" },
+          { "id": "proposed",   "label": "Proposed",   "color": "#3b82f6", "phase": "open" },
+          { "id": "active",     "label": "Active",     "color": "#22c55e", "phase": "open" },
+          { "id": "mitigating", "label": "Mitigating", "color": "#f59e0b", "phase": "open" },
+          { "id": "monitoring", "label": "Monitoring", "color": "#eab308", "phase": "open" },
+          { "id": "postponed",  "label": "Postponed",  "color": "#a855f7", "phase": "open" },
+          { "id": "rejected",   "label": "Rejected",   "color": "#b91c1c", "phase": "closed" },
+          { "id": "approved",   "label": "Approved",   "color": "#15803d", "phase": "closed" },
+          { "id": "accepted",   "label": "Accepted",   "color": "#0d9488", "phase": "closed" },
+          { "id": "resolved",   "label": "Resolved",   "color": "#166534", "phase": "closed" },
+          { "id": "superseded", "label": "Superseded", "color": "#6b7280", "phase": "closed" },
+          { "id": "retired",    "label": "Retired",    "color": "#6b7280", "phase": "closed" },
+          { "id": "archived",   "label": "Archived",   "color": "#475569", "phase": "closed" },
+          { "id": "deleted",    "label": "Deleted",    "color": "#334155", "phase": "closed" },
+          { "id": "ignored",    "label": "Ignored",    "color": "#64748b", "phase": "closed" }
+        ] }
+    ],
+
+    "nodeNotes": [
+      { "uri": "http://rknown.com/data/DataProperty/initialDescription", "visible": false,
+        "label": { "en": "Description", "cs": "Popis" },
+        "description": "The description extracted from the first source document the item was mentioned. Used as Summary if Summary is empty or missing." },
+      { "uri": "http://rknown.com/data/DataProperty/statusChangedReason", "visible": true,
+        "label": { "en": "Status change context", "cs": "Okolnosti změny stavu" },
+        "description": "Explanation why the status (lifecycle state) changed." },
+      { "uri": "http://rknown.com/data/DataProperty/summaryDiff", "visible": true,
+        "label": { "en": "New information", "cs": "Nové informace" },
+        "description": "Summary of new information added to the item." },
+      { "uri": "http://rknown.com/data/DataProperty/summaryUpdate", "visible": true,
+        "label": { "en": "New summary", "cs": "Nové shrnutí" },
+        "description": "A new summary reflecting item updates." }
+    ],
+
+    "relationshipTypes": []
+  },
+
+  "views": [
+    {
+      "id": "situationOverview",
+      "name": "Situation overview",
+      "description": "Current open items in the knowledge base",
+      "type": "kanbanColumns",
+      "itemTypes": ["decision", "problem", "risk", "goal", "task"],
+      "orderBy": { "propertyId": "createdAt", "direction": "desc" },
+      "columnGrouping": {
+        "userControl": true,
+        "default": "byItemType",
+        "options": [
+          { "id": "byItemType", "label": "By type", "mode": "byItemType" },
+          { "id": "byTopic", "label": "By topic", "mode": "byRelatedItemType", "relatedItemTypeId": "topic", "minGroupSize": 2 }
+        ]
+      },
+      "filters": [
+        { "propertyId": "needsBoard", "control": "toggle",
+          "label": "Board-level items only", "default": false },
+        { "propertyId": "status", "control": "multiSelect", "label": "Show history",
+          "default": ["draft", "proposed", "active", "mitigating", "monitoring", "postponed"] }
+      ],
+      "cardLayout": { "chipPropertyId": "status", "datePropertyId": "createdAt" }
+    },
+    {
+      "id": "strategicOverview",
+      "name": "Strategic overview",
+      "description": "Strategy items grouped by strategic category",
+      "type": "kanbanColumns",
+      "itemTypes": ["goal", "claim", "fact"],
+      "orderBy": { "propertyId": "createdAt", "direction": "desc" },
+      "columnGrouping": {
+        "userControl": false,
+        "default": "byStrategicCategory",
+        "options": [
+          { "id": "byStrategicCategory", "mode": "byNodeProperty", "propertyId": "strategicCategory" }
+        ]
+      },
+      "filters": [
+        { "propertyId": "strategicCategory", "control": "multiSelect",
+          "default": ["mission", "vision", "objective", "success_criterion", "non_goal", "strategic_info"] },
+        { "propertyId": "status", "control": "multiSelect", "label": "Show history",
+          "default": ["draft", "proposed", "active", "mitigating", "monitoring", "postponed"] }
+      ],
+      "cardLayout": { "chipPropertyId": "status", "datePropertyId": "createdAt" }
+    },
+    {
+      "id": "decisionLog",
+      "name": "Decision log",
+      "description": "All decisions as a sortable table",
+      "type": "table",
+      "itemTypes": ["decision"],
+      "orderBy": { "propertyId": "createdAt", "direction": "desc" },
+      "filters": [
+        { "propertyId": "status", "control": "multiSelect", "label": "Show history",
+          "default": ["draft", "proposed", "active", "postponed"] }
+      ],
+      "columns": ["status", "needsBoard", "timeOfOrigin", "refersToTime"]
+    }
+  ],
+
+  "presentation": {
+    "itemDetail": {
+      "default":  { "propertyOrder": ["summary", "status", "needsBoard", "strategicCategory", "timeOfOrigin", "refersToTime", "dueDate", "createdAt"] },
+      "decision": { "propertyOrder": ["summary", "status", "needsBoard", "timeOfOrigin", "refersToTime", "createdAt"],
+                    "primaryStatusPropertyId": "status" },
+      "risk":     { "propertyOrder": ["summary", "status", "needsBoard", "timeOfOrigin", "refersToTime", "createdAt"],
+                    "primaryStatusPropertyId": "status" },
+      "goal":     { "propertyOrder": ["summary", "strategicCategory", "status", "timeOfOrigin", "refersToTime", "createdAt"],
+                    "primaryStatusPropertyId": "status" }
+    },
+    "fallback": {
+      "color": "#64748b", "icon": "circle",
+      "datatypeRenderers": { "boolean": "yesNo", "timestamp": "date" }
+    }
+  },
+
+  "aiTasks": [
+    { "id": "agendaBrief", "label": "Meeting brief",
+      "prompt": "Based on your knowledge base and current open items, write a comprehensive meeting brief that will help the board to prepare for the upcoming meeting. Try to include all relevant information and explain the current state of key topics so that everyone can get on the same page.", "availableTo": ["user"] },
+    { "id": "agenda", "label": "Meeting agenda",
+      "prompt": "Based on your knowledge base and current open items, consider what are currently most pressing issues and draft a detailed meeting agenda based on that.", "availableTo": ["user"] },
+    { "id": "agendaOverview", "label": "Agenda overview",
+      "prompt": "Summarize the current state of affairs in the company and the most pressing issues in a concise format. Include all information relevant for consideration on the next meeting agenda.", "availableTo": ["user"] },
+    { "id": "strategyCompleteness", "label": "Strategy completeness",
+      "prompt": "Review our strategy and identify any areas that are not fully defined or missing.", "availableTo": ["user"] },
+    { "id": "strategyAlignment", "label": "Strategy alignment",
+      "prompt": "Review current items and assess their alignment with our strategy.", "availableTo": ["user"] },
+    { "id": "proposalAssessment", "label": "Proposal assessment",
+      "prompt": "Can you assess the feasibility and alignment of a given proposal with our strategy?", "availableTo": ["user"] }
+  ]
+}

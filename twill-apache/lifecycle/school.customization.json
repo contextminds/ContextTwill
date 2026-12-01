@@ -1,0 +1,4030 @@
+{
+  "$schema": "./customization.schema.json",
+  "schemaVersion": "1.0.0",
+  "modelVersion": "school-2026-11-18",
+  "instanceId": "smgt-school",
+  "workspaceName": "smgt-school",
+  "companyName": "SŠMGT – Střední škola mediální grafiky a tisku",
+  "kbKind": "organizational",
+  "interfaceLanguage": {
+    "available": [
+      "cs",
+      "en"
+    ],
+    "default": "cs"
+  },
+  "kbLanguage": {
+    "available": [
+      "Czech",
+      "English"
+    ],
+    "default": "Czech"
+  },
+  "model": {
+    "typeId": "school",
+    "itemTypes": [
+      {
+        "id": "authoredText",
+        "kind": "structuralKnowledge",
+        "displayName": {
+          "singular": {
+            "en": "Document",
+            "cs": "Dokument"
+          },
+          "plural": {
+            "en": "Documents",
+            "cs": "Dokumenty"
+          }
+        },
+        "description": "A document of the school or one it received: an internal regulation (school rules, evaluation rules, a directive, operating or trip rules), the school educational programme (ŠVP), a plan or programme, a guideline, meeting minutes, a report, a letter, email or complaint, a form (blank or filled in), a data export from the school information system, or the text of an external law or decree. Rules, requirements, procedures and other knowledge are extracted from it; the Document type says which kind it is.",
+        "color": "#64748b",
+        "icon": "file",
+        "properties": [
+          "summary",
+          "status",
+          "docType",
+          "version",
+          "effectiveFrom",
+          "effectiveTo",
+          "reviewDue",
+          "frequency",
+          "retention",
+          "needsAttention",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "regulation",
+        "kind": "structuralKnowledge",
+        "displayName": {
+          "singular": {
+            "en": "Regulation",
+            "cs": "Předpis"
+          },
+          "plural": {
+            "en": "Regulations",
+            "cs": "Předpisy"
+          }
+        },
+        "description": "An external law, decree, government or EU regulation, ministry methodological guideline or standard the school must follow, as a whole (e.g. Act No. 561/2004 Coll., the Education Act; Decree No. 13/2005 Coll. on secondary education; GDPR). The individual obligations it states are regulatory requirements, not part of this item.",
+        "color": "#1e3a8a",
+        "icon": "book",
+        "properties": [
+          "summary",
+          "status",
+          "regulationKind",
+          "citation",
+          "version",
+          "effectiveFrom",
+          "effectiveTo",
+          "needsAttention",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "regulatoryRequirement",
+        "kind": "structuralKnowledge",
+        "displayName": {
+          "singular": {
+            "en": "Regulatory requirement",
+            "cs": "Požadavek předpisu"
+          },
+          "plural": {
+            "en": "Regulatory requirements",
+            "cs": "Požadavky předpisů"
+          }
+        },
+        "description": "A single obligation, prohibition or permission stated by an external regulation, with the provision it comes from (e.g. '§ 10 odst. 3 vyhlášky č. 13/2005 Sb.: the head teacher informs the student and guardian of a disciplinary measure without delay'). Only what a regulation states; the school's own rules are internal rules, and what a student, guardian or anyone else asks for is not a requirement.",
+        "color": "#1d4ed8",
+        "icon": "scale",
+        "properties": [
+          "summary",
+          "status",
+          "citation",
+          "statement",
+          "modality",
+          "condition",
+          "exception",
+          "timeLimit",
+          "valueMin",
+          "valueMax",
+          "unit",
+          "window",
+          "consequence",
+          "effectiveFrom",
+          "effectiveTo",
+          "needsAttention",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "internalRule",
+        "kind": "structuralKnowledge",
+        "displayName": {
+          "singular": {
+            "en": "Internal rule",
+            "cs": "Vnitřní pravidlo"
+          },
+          "plural": {
+            "en": "Internal rules",
+            "cs": "Vnitřní pravidla"
+          }
+        },
+        "description": "A single obligation, prohibition, recommendation or permission the school sets in its own documents (school rules, evaluation rules, directives, trip rules), possibly with conditions, exceptions, deadlines, numeric limits and the consequence of breaking it (e.g. '2 to 10 unexcused hours in a semester: head teacher's reprimand or a reduced behaviour grade'). A rule that restates a law is still an internal rule; it keeps the legal basis it cites.",
+        "color": "#2563eb",
+        "icon": "gavel",
+        "properties": [
+          "summary",
+          "status",
+          "statement",
+          "modality",
+          "condition",
+          "exception",
+          "timeLimit",
+          "valueMin",
+          "valueMax",
+          "unit",
+          "window",
+          "consequence",
+          "legalBasis",
+          "effectiveFrom",
+          "effectiveTo",
+          "needsAttention",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "procedure",
+        "kind": "structuralKnowledge",
+        "displayName": {
+          "singular": {
+            "en": "Procedure",
+            "cs": "Postup"
+          },
+          "plural": {
+            "en": "Procedures",
+            "cs": "Postupy"
+          }
+        },
+        "description": "A defined step-by-step process with a goal and scope, carried out by roles, typically started by a situation (e.g. excusing an absence, handling a school injury, a disciplinary interview, handling a complaint).",
+        "color": "#16a34a",
+        "icon": "list-ordered",
+        "properties": [
+          "summary",
+          "status",
+          "goal",
+          "scope",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "procedureStep",
+        "kind": "structuralKnowledge",
+        "displayName": {
+          "singular": {
+            "en": "Procedure step",
+            "cs": "Krok postupu"
+          },
+          "plural": {
+            "en": "Procedure steps",
+            "cs": "Kroky postupu"
+          }
+        },
+        "description": "A single step a procedure prescribes, possibly conditional, with a deadline, performed by a role and possibly producing or requiring a document or a record in the school information system. What a procedure prescribes, never what was actually done in a case (that is an action).",
+        "color": "#22c55e",
+        "icon": "milestone",
+        "properties": [
+          "summary",
+          "status",
+          "condition",
+          "timeLimit",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "circumstance",
+        "kind": "structuralKnowledge",
+        "displayName": {
+          "singular": {
+            "en": "Situation",
+            "cs": "Situace"
+          },
+          "plural": {
+            "en": "Situations",
+            "cs": "Situace"
+          }
+        },
+        "description": "A recognizable situation school staff may face (e.g. unexcused absence, suspected bullying, a student under the influence of an addictive substance, a school injury, a parent complaint, a failing grade at the end of a semester). It gathers the procedures, rules, requirements, documents and roles relevant when it arises, and cases are instances of it.",
+        "color": "#f97316",
+        "icon": "zap",
+        "properties": [
+          "summary",
+          "status",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "role",
+        "kind": "structuralKnowledge",
+        "displayName": {
+          "singular": {
+            "en": "Role",
+            "cs": "Role"
+          },
+          "plural": {
+            "en": "Roles",
+            "cs": "Role"
+          }
+        },
+        "description": "A job function or position at the school (e.g. head teacher, deputy head, class teacher, educational counsellor, school prevention methodologist, vocational training master, teacher on supervision duty) that performs steps, owns documents and carries responsibilities, or a general position that rules address as a group (student, adult student, guardian of a minor student). A specific person holding it is a person.",
+        "color": "#7c3aed",
+        "icon": "briefcase",
+        "properties": [
+          "summary",
+          "status",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "complianceCheck",
+        "kind": "structuralKnowledge",
+        "displayName": {
+          "singular": {
+            "en": "Compliance check",
+            "cs": "Kontrola souladu"
+          },
+          "plural": {
+            "en": "Compliance checks",
+            "cs": "Kontroly souladu"
+          }
+        },
+        "description": "A defined check whether internal rules or regulatory requirements are followed, using data from the school information system or another data source: what is checked, which data, the method and criterion, how often and who is responsible (e.g. 'each semester, students with 2 to 10 unexcused hours must have a head teacher's reprimand or a reduced behaviour grade recorded in Bakaláři').",
+        "color": "#0d9488",
+        "icon": "clipboard-check",
+        "properties": [
+          "summary",
+          "status",
+          "checkMethod",
+          "checkMode",
+          "frequency",
+          "reviewDue",
+          "lastChecked",
+          "checkResult",
+          "needsAttention",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "dataSource",
+        "kind": "structuralKnowledge",
+        "displayName": {
+          "singular": {
+            "en": "Data source",
+            "cs": "Zdroj dat"
+          },
+          "plural": {
+            "en": "Data sources",
+            "cs": "Zdroje dat"
+          }
+        },
+        "description": "A data set, module, register or report that holds school data, or a destination the school must fill or send data to: e.g. the absence records, class book, grade book or educational measures in Bakaláři, the students' excuse sheets, the school register, the injury log, or the MŠMT Matrika register (filled through XML exports from the school register). Compliance checks read data sources; procedure steps write to them. A single export file is a document.",
+        "color": "#0f766e",
+        "icon": "package",
+        "properties": [
+          "summary",
+          "status",
+          "dataFlow",
+          "dataFields",
+          "format",
+          "frequency",
+          "timeLimit",
+          "retention",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "meeting",
+        "kind": "structuralKnowledge",
+        "displayName": {
+          "singular": {
+            "en": "Meeting",
+            "cs": "Jednání"
+          },
+          "plural": {
+            "en": "Meetings",
+            "cs": "Jednání"
+          }
+        },
+        "description": "A meeting of a school body or team (pedagogical council, school board, school management, subject committee, class teachers' meeting, parents' evening) or a case meeting with a student and guardians (educational commission). Its outcomes are decisions, actions and open questions.",
+        "color": "#0ea5e9",
+        "icon": "calendar",
+        "properties": [
+          "summary",
+          "status",
+          "meetingKind",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "person",
+        "kind": "structuralKnowledge",
+        "displayName": {
+          "singular": {
+            "en": "Person",
+            "cs": "Osoba"
+          },
+          "plural": {
+            "en": "Persons",
+            "cs": "Osoby"
+          }
+        },
+        "description": "A specific person: a student, a guardian, a teacher or other school staff member, or an outside person (a doctor, a social worker, an inspector). Labelled as the source document names them, or by the pseudonym the document uses.",
+        "color": "#db2777",
+        "icon": "user",
+        "properties": [
+          "summary",
+          "status",
+          "personRole",
+          "schoolClass",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "topic",
+        "kind": "structuralKnowledge",
+        "displayName": {
+          "singular": {
+            "en": "Topic",
+            "cs": "Téma"
+          },
+          "plural": {
+            "en": "Topics",
+            "cs": "Témata"
+          }
+        },
+        "description": "A subject or theme of the school's work that documents, rules and cases are about (e.g. attendance, evaluation, safety and health, prevention of risky behaviour); organizes the knowledge base into areas. Not a curriculum topic.",
+        "color": "#38bdf8",
+        "icon": "hash",
+        "properties": [
+          "summary",
+          "status",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "entity",
+        "kind": "structuralKnowledge",
+        "displayName": {
+          "singular": {
+            "en": "Named entity",
+            "cs": "Pojmenovaná entita"
+          },
+          "plural": {
+            "en": "Named entities",
+            "cs": "Pojmenované entity"
+          }
+        },
+        "description": "An organization, body, authority, system, place, class or other named thing referenced in the documents that is not better captured by a more specific type: e.g. the school board, the pedagogical council, the founder, the Czech School Inspectorate, a child protection authority (OSPOD), an educational counselling centre (PPP), Bakaláři, class 2.A. People are persons.",
+        "color": "#14b8a6",
+        "icon": "users",
+        "properties": [
+          "summary",
+          "status",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "fact",
+        "kind": "structuralKnowledge",
+        "displayName": {
+          "singular": {
+            "en": "Fact",
+            "cs": "Fakt"
+          },
+          "plural": {
+            "en": "Facts",
+            "cs": "Fakta"
+          }
+        },
+        "description": "An objective, verifiable statement taken as true within the knowledge base (e.g. 'the school has 412 students in the 2024/25 school year').",
+        "color": "#0891b2",
+        "icon": "file-text",
+        "properties": [
+          "summary",
+          "status",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "case",
+        "kind": "transactional",
+        "displayName": {
+          "singular": {
+            "en": "Case",
+            "cs": "Případ"
+          },
+          "plural": {
+            "en": "Cases",
+            "cs": "Případy"
+          }
+        },
+        "description": "A matter handled over time that concerns a student, a class, a guardian or a staff member: a behaviour or absence problem, suspected bullying, substance use, learning support, failing results, a school injury, a complaint or a request (e.g. for an individual education plan). Its actions, decisions and findings are tracked against the procedures and rules that apply to it.",
+        "color": "#ea580c",
+        "icon": "inbox",
+        "properties": [
+          "summary",
+          "status",
+          "caseType",
+          "severity",
+          "schoolClass",
+          "dueDate",
+          "needsAttention",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "action",
+        "kind": "transactional",
+        "displayName": {
+          "singular": {
+            "en": "Action",
+            "cs": "Úkon"
+          },
+          "plural": {
+            "en": "Actions",
+            "cs": "Úkony"
+          }
+        },
+        "description": "Something actually done, or assigned to be done, by a specific person or role: a step taken in a case (an interview with guardians, a written notice, a disciplinary measure, a referral to a counselling centre, a report to OSPOD, a reply to a complaint), a task assigned at a meeting, or the remedy of a finding. Never what a document merely prescribes; that is a procedure step or a rule.",
+        "color": "#65a30d",
+        "icon": "wrench",
+        "properties": [
+          "summary",
+          "status",
+          "actionType",
+          "dueDate",
+          "doneOn",
+          "needsAttention",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "finding",
+        "kind": "transactional",
+        "displayName": {
+          "singular": {
+            "en": "Finding",
+            "cs": "Zjištění"
+          },
+          "plural": {
+            "en": "Findings",
+            "cs": "Zjištění"
+          }
+        },
+        "description": "A flagged deviation that needs to be dealt with: internal documentation missing, incomplete, outdated, incorrect or conflicting with a regulation or with itself; data showing a rule was not followed; a case missing an action its procedure requires; or a finding of an inspection or audit.",
+        "color": "#dc2626",
+        "icon": "alert-triangle",
+        "properties": [
+          "summary",
+          "status",
+          "findingType",
+          "findingSource",
+          "severity",
+          "dueDate",
+          "needsAttention",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "decision",
+        "kind": "transactional",
+        "displayName": {
+          "singular": {
+            "en": "Decision",
+            "cs": "Rozhodnutí"
+          },
+          "plural": {
+            "en": "Decisions",
+            "cs": "Rozhodnutí"
+          }
+        },
+        "description": "A choice made or proposed by an office holder or a body with decision-making power: a decision of the head teacher (including formal decisions such as conditional expulsion, expulsion, approval of an individual education plan or a transfer, also when it was discussed at the pedagogical council, which only advises), a resolution of the school board, or a management decision. Educational measures (napomenutí, důtka) and behaviour grades are actions, not decisions.",
+        "color": "#9333ea",
+        "icon": "check-square",
+        "properties": [
+          "summary",
+          "status",
+          "effectiveFrom",
+          "effectiveTo",
+          "dueDate",
+          "needsAttention",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      },
+      {
+        "id": "question",
+        "kind": "transactional",
+        "displayName": {
+          "singular": {
+            "en": "Open question",
+            "cs": "Otevřená otázka"
+          },
+          "plural": {
+            "en": "Open questions",
+            "cs": "Otevřené otázky"
+          }
+        },
+        "description": "A question or unresolved point raised in a meeting or document that awaits an answer or a decision and may be carried over to the next meeting.",
+        "color": "#ca8a04",
+        "icon": "help-circle",
+        "properties": [
+          "summary",
+          "status",
+          "dueDate",
+          "needsAttention",
+          "itemDate",
+          "itemEnteredKB",
+          "refersToTime"
+        ]
+      }
+    ],
+    "nodeProperties": [
+      {
+        "id": "summary",
+        "role": "summary",
+        "label": {
+          "en": "Summary",
+          "cs": "Shrnutí"
+        },
+        "datatype": "string",
+        "description": "AI-generated summary of everything currently known about the item."
+      },
+      {
+        "id": "status",
+        "role": "lifecycle",
+        "label": {
+          "en": "Status",
+          "cs": "Stav"
+        },
+        "datatype": "enum",
+        "description": "The lifecycle state of the item. Open values are current; closed values are terminal.",
+        "values": [
+          {
+            "id": "draft",
+            "label": {
+              "en": "Draft",
+              "cs": "Koncept"
+            },
+            "color": "#94a3b8",
+            "phase": "open",
+            "description": "Being prepared, not yet issued or put forward: a draft document or rule."
+          },
+          {
+            "id": "proposed",
+            "label": {
+              "en": "Proposed",
+              "cs": "Navrženo"
+            },
+            "color": "#3b82f6",
+            "phase": "open",
+            "description": "Put forward and not yet decided: a proposed change of a document or rule, a decision under discussion, a request awaiting a decision."
+          },
+          {
+            "id": "planned",
+            "label": {
+              "en": "Planned",
+              "cs": "Naplánováno"
+            },
+            "color": "#0ea5e9",
+            "phase": "open",
+            "description": "Agreed or scheduled, not started: a meeting still ahead, an action assigned but not started, a regulation or document adopted but not yet in force, a compliance check defined but not yet run."
+          },
+          {
+            "id": "active",
+            "label": {
+              "en": "Active",
+              "cs": "Aktivní"
+            },
+            "color": "#22c55e",
+            "phase": "open",
+            "description": "In force or under way: a regulation, document, rule or procedure in force; a case being handled; an action in progress; a finding not yet dealt with; a decision in force; an open question; a person currently at the school; a compliance check in use; a data source in use."
+          },
+          {
+            "id": "waiting",
+            "label": {
+              "en": "Waiting",
+              "cs": "Čeká"
+            },
+            "color": "#eab308",
+            "phase": "open",
+            "description": "A case, action or question waiting for someone outside the school's control: a guardian's reply, a counselling centre's report, an authority's statement."
+          },
+          {
+            "id": "under_review",
+            "label": {
+              "en": "Under review",
+              "cs": "V revizi"
+            },
+            "color": "#8b5cf6",
+            "phase": "open",
+            "description": "A document, rule or procedure being revised, or a finding being investigated."
+          },
+          {
+            "id": "postponed",
+            "label": {
+              "en": "Postponed",
+              "cs": "Odloženo"
+            },
+            "color": "#a855f7",
+            "phase": "open",
+            "description": "Deferred or temporarily suspended: a meeting or action moved to a later date, a rule or check suspended for now."
+          },
+          {
+            "id": "completed",
+            "label": {
+              "en": "Completed",
+              "cs": "Dokončeno"
+            },
+            "color": "#166534",
+            "phase": "closed",
+            "description": "Done: an action carried out, a meeting held."
+          },
+          {
+            "id": "resolved",
+            "label": {
+              "en": "Resolved",
+              "cs": "Vyřešeno"
+            },
+            "color": "#0d9488",
+            "phase": "closed",
+            "description": "Settled: a case closed with an outcome (a complaint answered, a problem dealt with), a finding remedied, a question answered."
+          },
+          {
+            "id": "accepted",
+            "label": {
+              "en": "Accepted",
+              "cs": "Akceptováno"
+            },
+            "color": "#0369a1",
+            "phase": "closed",
+            "description": "A finding acknowledged and deliberately left without a remedy, with the reason recorded."
+          },
+          {
+            "id": "rejected",
+            "label": {
+              "en": "Rejected",
+              "cs": "Zamítnuto"
+            },
+            "color": "#b91c1c",
+            "phase": "closed",
+            "description": "Turned down or found unfounded: a proposal or request rejected, a complaint found unjustified, a finding found invalid."
+          },
+          {
+            "id": "missed",
+            "label": {
+              "en": "Missed",
+              "cs": "Nesplněno"
+            },
+            "color": "#9f1239",
+            "phase": "closed",
+            "description": "An action that was due and was not done in time, and can no longer be done as required."
+          },
+          {
+            "id": "superseded",
+            "label": {
+              "en": "Superseded",
+              "cs": "Nahrazeno"
+            },
+            "color": "#6b7280",
+            "phase": "closed",
+            "description": "Replaced by a newer item: a document or rule replaced by a new version, a regulation replaced by a new one, a decision changed by a later decision."
+          },
+          {
+            "id": "retired",
+            "label": {
+              "en": "Retired",
+              "cs": "Zrušeno"
+            },
+            "color": "#6b7280",
+            "phase": "closed",
+            "description": "No longer in effect or relevant: a repealed regulation, a withdrawn document, an abolished rule, a discontinued check or data source, a person who has left the school."
+          },
+          {
+            "id": "archived",
+            "label": {
+              "en": "Archived",
+              "cs": "Archivováno"
+            },
+            "color": "#475569",
+            "phase": "closed",
+            "description": "No longer part of the active knowledge base, still available on explicit request."
+          },
+          {
+            "id": "deleted",
+            "label": {
+              "en": "Deleted",
+              "cs": "Smazáno"
+            },
+            "color": "#334155",
+            "phase": "closed",
+            "description": "To be removed from the knowledge base."
+          }
+        ]
+      },
+      {
+        "id": "itemDate",
+        "role": "dateTime",
+        "label": {
+          "en": "Item date",
+          "cs": "Datum položky"
+        },
+        "datatype": "string",
+        "description": "The item's own date, as inferred from source documents: for a document, when it was issued; for a regulation, rule or procedure, when it was introduced; for a meeting, when it took place; for a case, when it began (the incident, or the day the complaint or request was received); for an action, decision, finding or question, when it was assigned, made, identified or raised. Emit the value in exactly one of these normalized shapes and nothing else: YYYY-MM-DD, YYYY-MM, YYYY-Qn (n=1..4) or YYYY - for example '2024-06-11', '2024-06', '2024-Q2', '2024'. Use the least precise shape the document actually supports, and omit the property entirely when the document gives no basis for a date."
+      },
+      {
+        "id": "itemEnteredKB",
+        "role": "dateTime",
+        "label": {
+          "en": "Entered knowledge base",
+          "cs": "Vloženo do znalostní báze"
+        },
+        "datatype": "string",
+        "description": "The date the item first entered the knowledge base, always in the shape YYYY-MM-DD. Written once when the item is first created and never updated. Never extracted from documents - do not emit this property."
+      },
+      {
+        "id": "refersToTime",
+        "role": "dateTime",
+        "label": {
+          "en": "Refers to",
+          "cs": "Vztahuje se k"
+        },
+        "datatype": "string",
+        "description": "The time period the item's content refers to (e.g. 'school year 2024/25', 'first semester 2024'). Datatype string because the extracted value can be vague (e.g. 'from September 2024')."
+      },
+      {
+        "id": "dueDate",
+        "role": "dateTime",
+        "label": {
+          "en": "Due date",
+          "cs": "Termín"
+        },
+        "datatype": "string",
+        "description": "The concrete date by which the item must be done or settled: an action's deadline, the date by which a complaint must be answered, a finding's remedy deadline, the date a question must be answered by. Datatype string because the extracted value can be vague (e.g. 'from September 2024')."
+      },
+      {
+        "id": "needsAttention",
+        "role": "importance",
+        "label": {
+          "en": "Needs attention",
+          "cs": "Vyžaduje pozornost"
+        },
+        "datatype": "boolean",
+        "description": "Whether the item needs someone's attention now: an overdue or missed action, a case with a required action not done, an open finding of high severity, a document past its review date, a rule resting on a superseded regulation. An importance flag used to surface urgent work."
+      },
+      {
+        "id": "severity",
+        "label": {
+          "en": "Severity",
+          "cs": "Závažnost"
+        },
+        "datatype": "enum",
+        "description": "How serious a case or finding is.",
+        "values": [
+          {
+            "id": "low",
+            "label": {
+              "en": "Low",
+              "cs": "Nízká"
+            },
+            "color": "#94a3b8",
+            "description": "Minor; no harm to anyone and no legal consequence expected."
+          },
+          {
+            "id": "medium",
+            "label": {
+              "en": "Medium",
+              "cs": "Střední"
+            },
+            "color": "#3b82f6",
+            "description": "Should be dealt with in the normal course of work."
+          },
+          {
+            "id": "high",
+            "label": {
+              "en": "High",
+              "cs": "Vysoká"
+            },
+            "color": "#f59e0b",
+            "description": "Affects a student's rights, safety or results, or breaks a binding regulation; needs to be dealt with soon."
+          },
+          {
+            "id": "critical",
+            "label": {
+              "en": "Critical",
+              "cs": "Kritická"
+            },
+            "color": "#dc2626",
+            "description": "Endangers health or safety, or exposes the school to a legal sanction; needs immediate attention."
+          }
+        ]
+      },
+      {
+        "id": "docType",
+        "label": {
+          "en": "Document type",
+          "cs": "Typ dokumentu"
+        },
+        "datatype": "enum",
+        "description": "The kind of document.",
+        "values": [
+          {
+            "id": "internal_regulation",
+            "label": {
+              "en": "Internal regulation",
+              "cs": "Vnitřní předpis"
+            },
+            "color": "#2563eb",
+            "description": "A binding internal regulation of the school: school rules (školní řád), evaluation rules (klasifikační řád), a directive (směrnice), operating rules (provozní řád), trip or course rules."
+          },
+          {
+            "id": "school_programme",
+            "label": {
+              "en": "School educational programme",
+              "cs": "Školní vzdělávací program"
+            },
+            "color": "#7c3aed",
+            "description": "The school educational programme (ŠVP) or a part of it."
+          },
+          {
+            "id": "plan",
+            "label": {
+              "en": "Plan or programme",
+              "cs": "Plán nebo program"
+            },
+            "color": "#0ea5e9",
+            "description": "A plan or programme: the annual plan, the minimum prevention programme, a crisis or evacuation plan, a control plan, a further training plan."
+          },
+          {
+            "id": "guideline",
+            "label": {
+              "en": "Guideline",
+              "cs": "Metodický pokyn"
+            },
+            "color": "#0891b2",
+            "description": "A general, non-binding guide or recommendation, internal or from the ministry or another authority."
+          },
+          {
+            "id": "minutes",
+            "label": {
+              "en": "Minutes",
+              "cs": "Zápis z jednání"
+            },
+            "color": "#16a34a",
+            "description": "Minutes or a record of a meeting: pedagogical council, school board, management, educational commission."
+          },
+          {
+            "id": "report",
+            "label": {
+              "en": "Report",
+              "cs": "Zpráva"
+            },
+            "color": "#f97316",
+            "description": "A report: the annual report, an inspection or audit report, a counselling centre's report, an evaluation."
+          },
+          {
+            "id": "correspondence",
+            "label": {
+              "en": "Correspondence",
+              "cs": "Korespondence"
+            },
+            "color": "#ca8a04",
+            "description": "A letter, email or message sent or received: a complaint, a request, a notice to guardians, a reply."
+          },
+          {
+            "id": "form",
+            "label": {
+              "en": "Form",
+              "cs": "Formulář"
+            },
+            "color": "#0d9488",
+            "description": "A form, blank or filled in: a guardian's consent, an injury report, a record of a disciplinary interview, a doctor's confirmation, an application."
+          },
+          {
+            "id": "data_export",
+            "label": {
+              "en": "Data export",
+              "cs": "Export dat"
+            },
+            "color": "#0f766e",
+            "description": "A single data export or report file from the school information system or another register, e.g. an absence report from Bakaláři or one XML file sent to the MŠMT Matrika register."
+          },
+          {
+            "id": "regulation_text",
+            "label": {
+              "en": "Regulation text",
+              "cs": "Text předpisu"
+            },
+            "color": "#1e3a8a",
+            "description": "The text, or part of the text, of an external law, decree or other regulation."
+          },
+          {
+            "id": "other",
+            "label": {
+              "en": "Other",
+              "cs": "Jiné"
+            },
+            "color": "#64748b",
+            "description": "Any other document."
+          }
+        ]
+      },
+      {
+        "id": "version",
+        "label": {
+          "en": "Version",
+          "cs": "Verze"
+        },
+        "datatype": "string",
+        "description": "The version of a document (e.g. 'v2', 'platné od 15. 5. 2024'), or the consolidated version of a regulation the text was taken from (e.g. 'znění účinné od 1. 1. 2026')."
+      },
+      {
+        "id": "effectiveFrom",
+        "role": "dateTime",
+        "label": {
+          "en": "Effective from",
+          "cs": "Účinnost od"
+        },
+        "datatype": "string",
+        "description": "The date from which the document, regulation, requirement, rule or decision is in force. Datatype string because the extracted value can be vague (e.g. 'from September 2024')."
+      },
+      {
+        "id": "effectiveTo",
+        "role": "dateTime",
+        "label": {
+          "en": "Effective to",
+          "cs": "Účinnost do"
+        },
+        "datatype": "string",
+        "description": "The date until which the document, regulation, requirement, rule or decision is in force, if limited. Datatype string because the extracted value can be vague (e.g. 'from September 2024')."
+      },
+      {
+        "id": "reviewDue",
+        "role": "dateTime",
+        "label": {
+          "en": "Review due",
+          "cs": "Termín revize"
+        },
+        "datatype": "string",
+        "description": "When the next review of the document, or the next run of the compliance check, is due. Datatype string because the extracted value can be vague (e.g. 'from September 2024')."
+      },
+      {
+        "id": "frequency",
+        "label": {
+          "en": "Frequency",
+          "cs": "Frekvence"
+        },
+        "datatype": "enum",
+        "description": "How often the document must be reviewed, the compliance check run, or the data reported.",
+        "values": [
+          {
+            "id": "weekly",
+            "label": {
+              "en": "Weekly",
+              "cs": "Týdně"
+            },
+            "color": "#dc2626",
+            "description": "Every week."
+          },
+          {
+            "id": "monthly",
+            "label": {
+              "en": "Monthly",
+              "cs": "Měsíčně"
+            },
+            "color": "#f97316",
+            "description": "Every month."
+          },
+          {
+            "id": "quarterly",
+            "label": {
+              "en": "Quarterly",
+              "cs": "Čtvrtletně"
+            },
+            "color": "#f59e0b",
+            "description": "Every quarter (čtvrtletí)."
+          },
+          {
+            "id": "semiannual",
+            "label": {
+              "en": "Every semester",
+              "cs": "Pololetně"
+            },
+            "color": "#eab308",
+            "description": "Every semester (pololetí), or twice a year at fixed dates."
+          },
+          {
+            "id": "annual",
+            "label": {
+              "en": "Annual",
+              "cs": "Ročně"
+            },
+            "color": "#16a34a",
+            "description": "Once a school or calendar year."
+          },
+          {
+            "id": "biennial",
+            "label": {
+              "en": "Every two years",
+              "cs": "Jednou za dva roky"
+            },
+            "color": "#0891b2",
+            "description": "Every two years."
+          },
+          {
+            "id": "on_event",
+            "label": {
+              "en": "On event",
+              "cs": "Při události"
+            },
+            "color": "#7c3aed",
+            "description": "Whenever a triggering event happens (e.g. after every school injury, at every change of a student's data)."
+          },
+          {
+            "id": "as_needed",
+            "label": {
+              "en": "As needed",
+              "cs": "Podle potřeby"
+            },
+            "color": "#64748b",
+            "description": "No fixed interval."
+          }
+        ]
+      },
+      {
+        "id": "retention",
+        "label": {
+          "en": "Retention",
+          "cs": "Doba uchování"
+        },
+        "datatype": "string",
+        "description": "How long the document or data must be kept (e.g. '10 let', 'do konce školního roku'), as stated by the shredding plan or a regulation."
+      },
+      {
+        "id": "regulationKind",
+        "label": {
+          "en": "Kind of regulation",
+          "cs": "Druh předpisu"
+        },
+        "datatype": "enum",
+        "description": "The legal form of the external regulation.",
+        "values": [
+          {
+            "id": "act",
+            "label": {
+              "en": "Act",
+              "cs": "Zákon"
+            },
+            "color": "#1e3a8a",
+            "description": "An act of parliament (zákon), e.g. 561/2004 Sb."
+          },
+          {
+            "id": "decree",
+            "label": {
+              "en": "Decree",
+              "cs": "Vyhláška"
+            },
+            "color": "#1d4ed8",
+            "description": "A ministry decree (vyhláška), e.g. 13/2005 Sb."
+          },
+          {
+            "id": "government_regulation",
+            "label": {
+              "en": "Government regulation",
+              "cs": "Nařízení vlády"
+            },
+            "color": "#2563eb",
+            "description": "A government regulation (nařízení vlády)."
+          },
+          {
+            "id": "eu_regulation",
+            "label": {
+              "en": "EU regulation",
+              "cs": "Předpis EU"
+            },
+            "color": "#4f46e5",
+            "description": "A regulation or directive of the European Union, e.g. GDPR."
+          },
+          {
+            "id": "methodological_guideline",
+            "label": {
+              "en": "Methodological guideline",
+              "cs": "Metodický pokyn"
+            },
+            "color": "#0891b2",
+            "description": "A methodological guideline or recommendation of the Ministry of Education (MŠMT) or another authority."
+          },
+          {
+            "id": "standard",
+            "label": {
+              "en": "Standard",
+              "cs": "Norma"
+            },
+            "color": "#0d9488",
+            "description": "A technical or professional standard (e.g. ČSN)."
+          },
+          {
+            "id": "other",
+            "label": {
+              "en": "Other",
+              "cs": "Jiný"
+            },
+            "color": "#64748b",
+            "description": "Any other external rule-setting document."
+          }
+        ]
+      },
+      {
+        "id": "citation",
+        "label": {
+          "en": "Citation",
+          "cs": "Citace"
+        },
+        "datatype": "string",
+        "description": "The official citation: for a regulation, its number and name (e.g. 'zákon č. 561/2004 Sb., školský zákon'); for a regulatory requirement, the provision that states it (e.g. '§ 10 odst. 3 vyhlášky č. 13/2005 Sb.')."
+      },
+      {
+        "id": "statement",
+        "label": {
+          "en": "Statement",
+          "cs": "Znění"
+        },
+        "datatype": "string",
+        "description": "The normative text of the requirement or rule - what it obliges, forbids, recommends or permits."
+      },
+      {
+        "id": "modality",
+        "label": {
+          "en": "Modality",
+          "cs": "Modalita"
+        },
+        "datatype": "enum",
+        "description": "The deontic force of the requirement or rule.",
+        "values": [
+          {
+            "id": "must",
+            "label": {
+              "en": "Must",
+              "cs": "Musí"
+            },
+            "color": "#dc2626",
+            "description": "An obligation."
+          },
+          {
+            "id": "must_not",
+            "label": {
+              "en": "Must not",
+              "cs": "Nesmí"
+            },
+            "color": "#7f1d1d",
+            "description": "A prohibition."
+          },
+          {
+            "id": "should",
+            "label": {
+              "en": "Should",
+              "cs": "Mělo by"
+            },
+            "color": "#f59e0b",
+            "description": "A recommendation."
+          },
+          {
+            "id": "may",
+            "label": {
+              "en": "May",
+              "cs": "Smí"
+            },
+            "color": "#16a34a",
+            "description": "A permission."
+          }
+        ]
+      },
+      {
+        "id": "condition",
+        "label": {
+          "en": "Condition",
+          "cs": "Podmínka"
+        },
+        "datatype": "string",
+        "description": "The condition under which the requirement, rule or step applies (e.g. 'u nezletilého žáka', 'při podezření na požití návykové látky')."
+      },
+      {
+        "id": "exception",
+        "label": {
+          "en": "Exception",
+          "cs": "Výjimka"
+        },
+        "datatype": "string",
+        "description": "Circumstances under which the requirement or rule does not apply."
+      },
+      {
+        "id": "timeLimit",
+        "label": {
+          "en": "Time limit",
+          "cs": "Lhůta"
+        },
+        "datatype": "string",
+        "description": "The time limit a requirement, rule or procedure step sets, counted from the event that starts it, or a data destination's reporting deadline, as the document states it (e.g. 'do 3 pracovních dnů', 'nejpozději do konce září'). Not a calendar date: the concrete date something is due is dueDate. Datatype string because the value is relative or recurring."
+      },
+      {
+        "id": "valueMin",
+        "label": {
+          "en": "Minimum",
+          "cs": "Minimum"
+        },
+        "datatype": "number",
+        "description": "Lower bound of the numeric limit the requirement or rule sets, if any (e.g. 2 in '2 až 10 neomluvených hodin')."
+      },
+      {
+        "id": "valueMax",
+        "label": {
+          "en": "Maximum",
+          "cs": "Maximum"
+        },
+        "datatype": "number",
+        "description": "Upper bound of the numeric limit the requirement or rule sets, if any (e.g. 10 in '2 až 10 neomluvených hodin')."
+      },
+      {
+        "id": "unit",
+        "label": {
+          "en": "Unit",
+          "cs": "Jednotka"
+        },
+        "datatype": "string",
+        "description": "Unit of the numeric limit (e.g. 'neomluvené hodiny', 'pozdní příchody', 'žáci', 'Kč', '% odučených hodin')."
+      },
+      {
+        "id": "window",
+        "label": {
+          "en": "Period",
+          "cs": "Období"
+        },
+        "datatype": "string",
+        "description": "The period over which the numeric limit is counted (e.g. 'za pololetí', 'za den', 'za školní rok')."
+      },
+      {
+        "id": "consequence",
+        "label": {
+          "en": "Consequence",
+          "cs": "Důsledek"
+        },
+        "datatype": "string",
+        "description": "What follows when the requirement or rule is broken or its condition is met: the disciplinary measure, sanction or required response (e.g. 'důtka ředitele školy nebo snížená známka z chování')."
+      },
+      {
+        "id": "legalBasis",
+        "label": {
+          "en": "Legal basis",
+          "cs": "Právní základ"
+        },
+        "datatype": "string",
+        "description": "The external provision an internal rule cites as its basis, as written in the document (e.g. '§ 31 zákona č. 561/2004 Sb.'). Only when the document cites one."
+      },
+      {
+        "id": "goal",
+        "label": {
+          "en": "Goal",
+          "cs": "Cíl"
+        },
+        "datatype": "string",
+        "description": "What the procedure is meant to achieve."
+      },
+      {
+        "id": "scope",
+        "label": {
+          "en": "Scope",
+          "cs": "Rozsah"
+        },
+        "datatype": "string",
+        "description": "Where and to whom the procedure applies (classes, forms of study, situations, school events)."
+      },
+      {
+        "id": "checkMethod",
+        "label": {
+          "en": "Check method",
+          "cs": "Způsob kontroly"
+        },
+        "datatype": "string",
+        "description": "How the compliance check is carried out: which records or fields are read, the criterion that marks a deviation, and what counts as compliant (e.g. 'za každého žáka sečíst neomluvené hodiny za pololetí; při 2 až 10 hodinách musí být v evidenci výchovných opatření důtka ředitele nebo snížená známka z chování')."
+      },
+      {
+        "id": "checkMode",
+        "label": {
+          "en": "Check mode",
+          "cs": "Druh kontroly"
+        },
+        "datatype": "enum",
+        "description": "Who or what performs the compliance check.",
+        "values": [
+          {
+            "id": "manual",
+            "label": {
+              "en": "Manual",
+              "cs": "Ruční"
+            },
+            "color": "#64748b",
+            "description": "A person goes through the records or documents."
+          },
+          {
+            "id": "sis_report",
+            "label": {
+              "en": "SIS report",
+              "cs": "Sestava v IS"
+            },
+            "color": "#0d9488",
+            "description": "A standard report or filter of the school information system (Bakaláři) answers it."
+          },
+          {
+            "id": "ai_assisted",
+            "label": {
+              "en": "AI-assisted",
+              "cs": "S pomocí AI"
+            },
+            "color": "#7c3aed",
+            "description": "The assistant compares an uploaded data export or documents with the criterion."
+          },
+          {
+            "id": "automated",
+            "label": {
+              "en": "Automated",
+              "cs": "Automatická"
+            },
+            "color": "#16a34a",
+            "description": "A script or integration runs it without a person."
+          }
+        ]
+      },
+      {
+        "id": "lastChecked",
+        "role": "dateTime",
+        "label": {
+          "en": "Last checked",
+          "cs": "Naposledy kontrolováno"
+        },
+        "datatype": "string",
+        "description": "When the compliance check was last run, in the shape YYYY-MM-DD when known. Datatype string because the extracted value can be vague (e.g. 'from September 2024')."
+      },
+      {
+        "id": "checkResult",
+        "label": {
+          "en": "Check result",
+          "cs": "Výsledek kontroly"
+        },
+        "datatype": "enum",
+        "description": "The result of the last run of the compliance check.",
+        "values": [
+          {
+            "id": "compliant",
+            "label": {
+              "en": "Compliant",
+              "cs": "V souladu"
+            },
+            "color": "#16a34a",
+            "description": "No deviation was found."
+          },
+          {
+            "id": "partially_compliant",
+            "label": {
+              "en": "Partially compliant",
+              "cs": "Částečně v souladu"
+            },
+            "color": "#f59e0b",
+            "description": "Some records or cases deviate; the deviations are findings."
+          },
+          {
+            "id": "non_compliant",
+            "label": {
+              "en": "Non-compliant",
+              "cs": "V rozporu"
+            },
+            "color": "#dc2626",
+            "description": "The rule is not followed as a whole."
+          },
+          {
+            "id": "not_evaluable",
+            "label": {
+              "en": "Not evaluable",
+              "cs": "Nelze vyhodnotit"
+            },
+            "color": "#64748b",
+            "description": "The data was missing, incomplete or unreadable, so no result could be given."
+          }
+        ]
+      },
+      {
+        "id": "dataFlow",
+        "label": {
+          "en": "Data flow",
+          "cs": "Směr dat"
+        },
+        "datatype": "enum",
+        "description": "Whether the school reads from the data source or must deliver data to it.",
+        "values": [
+          {
+            "id": "source",
+            "label": {
+              "en": "Source",
+              "cs": "Zdroj"
+            },
+            "color": "#0d9488",
+            "description": "The school keeps data here and checks read it."
+          },
+          {
+            "id": "destination",
+            "label": {
+              "en": "Destination",
+              "cs": "Cíl"
+            },
+            "color": "#7c3aed",
+            "description": "The school must fill or send data here (e.g. the MŠMT Matrika register, a statistical report)."
+          },
+          {
+            "id": "both",
+            "label": {
+              "en": "Both",
+              "cs": "Obojí"
+            },
+            "color": "#0891b2",
+            "description": "Both a source and a destination."
+          }
+        ]
+      },
+      {
+        "id": "dataFields",
+        "label": {
+          "en": "Data fields",
+          "cs": "Datová pole"
+        },
+        "datatype": "string",
+        "description": "The fields, columns or records the data source holds that matter for compliance (e.g. 'žák, třída, datum, počet omluvených a neomluvených hodin')."
+      },
+      {
+        "id": "format",
+        "label": {
+          "en": "Format",
+          "cs": "Formát"
+        },
+        "datatype": "string",
+        "description": "The form the data takes (e.g. 'modul Absence v Bakalářích', 'XML', 'CSV', 'papírová kniha úrazů')."
+      },
+      {
+        "id": "meetingKind",
+        "label": {
+          "en": "Kind of meeting",
+          "cs": "Druh jednání"
+        },
+        "datatype": "enum",
+        "description": "The body or purpose of the meeting.",
+        "values": [
+          {
+            "id": "pedagogical_council",
+            "label": {
+              "en": "Pedagogical council",
+              "cs": "Pedagogická rada"
+            },
+            "color": "#2563eb",
+            "description": "A meeting of all teaching staff chaired by the head teacher."
+          },
+          {
+            "id": "school_board",
+            "label": {
+              "en": "School board",
+              "cs": "Školská rada"
+            },
+            "color": "#7c3aed",
+            "description": "A meeting of the school board."
+          },
+          {
+            "id": "management",
+            "label": {
+              "en": "Management meeting",
+              "cs": "Porada vedení"
+            },
+            "color": "#0891b2",
+            "description": "A meeting of the school management."
+          },
+          {
+            "id": "staff_meeting",
+            "label": {
+              "en": "Staff meeting",
+              "cs": "Provozní porada"
+            },
+            "color": "#0ea5e9",
+            "description": "An operational meeting of staff."
+          },
+          {
+            "id": "subject_committee",
+            "label": {
+              "en": "Subject committee",
+              "cs": "Předmětová komise"
+            },
+            "color": "#16a34a",
+            "description": "A meeting of teachers of a subject or field."
+          },
+          {
+            "id": "educational_commission",
+            "label": {
+              "en": "Educational commission",
+              "cs": "Výchovná komise"
+            },
+            "color": "#ea580c",
+            "description": "A case meeting with a student and guardians about behaviour, absence or results."
+          },
+          {
+            "id": "parents_meeting",
+            "label": {
+              "en": "Parents' meeting",
+              "cs": "Třídní schůzky"
+            },
+            "color": "#ca8a04",
+            "description": "A meeting with parents of a class or year."
+          },
+          {
+            "id": "other",
+            "label": {
+              "en": "Other",
+              "cs": "Jiné"
+            },
+            "color": "#64748b",
+            "description": "Any other meeting."
+          }
+        ]
+      },
+      {
+        "id": "personRole",
+        "label": {
+          "en": "Person's role",
+          "cs": "Vztah ke škole"
+        },
+        "datatype": "enum",
+        "description": "How the person relates to the school.",
+        "values": [
+          {
+            "id": "student",
+            "label": {
+              "en": "Student",
+              "cs": "Žák"
+            },
+            "color": "#2563eb",
+            "description": "A student of the school."
+          },
+          {
+            "id": "guardian",
+            "label": {
+              "en": "Guardian",
+              "cs": "Zákonný zástupce"
+            },
+            "color": "#7c3aed",
+            "description": "A parent or other legal guardian of a student."
+          },
+          {
+            "id": "teacher",
+            "label": {
+              "en": "Teacher",
+              "cs": "Pedagog"
+            },
+            "color": "#16a34a",
+            "description": "A teacher or other pedagogical staff member (incl. the head teacher, counsellor, training master)."
+          },
+          {
+            "id": "staff",
+            "label": {
+              "en": "Other staff",
+              "cs": "Jiný zaměstnanec"
+            },
+            "color": "#0891b2",
+            "description": "A non-teaching staff member."
+          },
+          {
+            "id": "external",
+            "label": {
+              "en": "External",
+              "cs": "Externí osoba"
+            },
+            "color": "#64748b",
+            "description": "An outside person: a doctor, social worker, inspector, police officer, school board member from outside."
+          }
+        ]
+      },
+      {
+        "id": "schoolClass",
+        "label": {
+          "en": "Class",
+          "cs": "Třída"
+        },
+        "datatype": "string",
+        "description": "The class the student belongs to or the case concerns, as the school writes it (e.g. '2.A')."
+      },
+      {
+        "id": "caseType",
+        "label": {
+          "en": "Case type",
+          "cs": "Druh případu"
+        },
+        "datatype": "enum",
+        "description": "What the case is about. The most specific matter wins: a complaint or request about bullying, absence, an injury, learning support or study results takes that type, and who raised it is recorded as a relation. The complaint types are for complaints about the conduct of the school or its staff, teaching, evaluation or services; the request type is for requests to the head teacher that no other type covers.",
+        "values": [
+          {
+            "id": "behaviour",
+            "label": {
+              "en": "Behaviour",
+              "cs": "Chování"
+            },
+            "color": "#f97316",
+            "description": "A breach of the school rules or other misbehaviour (excluding the more specific types below)."
+          },
+          {
+            "id": "absence",
+            "label": {
+              "en": "Absence",
+              "cs": "Absence"
+            },
+            "color": "#eab308",
+            "description": "Unexcused or excessive absence, late arrivals, truancy."
+          },
+          {
+            "id": "bullying",
+            "label": {
+              "en": "Bullying",
+              "cs": "Šikana"
+            },
+            "color": "#dc2626",
+            "description": "Suspected or confirmed bullying, incl. cyberbullying."
+          },
+          {
+            "id": "substance_use",
+            "label": {
+              "en": "Substance use",
+              "cs": "Návykové látky"
+            },
+            "color": "#9f1239",
+            "description": "Alcohol, tobacco or other addictive substances at school or school events."
+          },
+          {
+            "id": "learning_support",
+            "label": {
+              "en": "Learning support",
+              "cs": "Podpora při vzdělávání"
+            },
+            "color": "#2563eb",
+            "description": "Special educational needs, support measures, an individual education plan, talented students."
+          },
+          {
+            "id": "study_results",
+            "label": {
+              "en": "Study results",
+              "cs": "Prospěch"
+            },
+            "color": "#7c3aed",
+            "description": "Failing or unassessed results, commission or repeat exams, re-examination requests."
+          },
+          {
+            "id": "injury",
+            "label": {
+              "en": "Injury",
+              "cs": "Úraz"
+            },
+            "color": "#be123c",
+            "description": "A school injury."
+          },
+          {
+            "id": "safety_incident",
+            "label": {
+              "en": "Safety incident",
+              "cs": "Bezpečnostní incident"
+            },
+            "color": "#b45309",
+            "description": "Damage to property, theft, a dangerous situation without injury."
+          },
+          {
+            "id": "parent_complaint",
+            "label": {
+              "en": "Parent complaint",
+              "cs": "Stížnost rodiče"
+            },
+            "color": "#0891b2",
+            "description": "A complaint by a parent or guardian about the conduct of the school or its staff, teaching, evaluation or services."
+          },
+          {
+            "id": "student_complaint",
+            "label": {
+              "en": "Student complaint",
+              "cs": "Stížnost žáka"
+            },
+            "color": "#0d9488",
+            "description": "A complaint by a student about the conduct of the school or its staff, teaching, evaluation or services."
+          },
+          {
+            "id": "other_complaint",
+            "label": {
+              "en": "Other complaint",
+              "cs": "Jiná stížnost"
+            },
+            "color": "#0ea5e9",
+            "description": "A complaint by staff, a neighbour, a partner or another outside party."
+          },
+          {
+            "id": "request",
+            "label": {
+              "en": "Request",
+              "cs": "Žádost"
+            },
+            "color": "#16a34a",
+            "description": "A request to the head teacher that no other type covers: release from physical education, a transfer, an interruption of studies, recognition of prior education. A request for an individual education plan is learning_support; a request for a re-examination is study_results."
+          },
+          {
+            "id": "other",
+            "label": {
+              "en": "Other",
+              "cs": "Jiné"
+            },
+            "color": "#64748b",
+            "description": "Any other matter."
+          }
+        ]
+      },
+      {
+        "id": "actionType",
+        "label": {
+          "en": "Action type",
+          "cs": "Druh úkonu"
+        },
+        "datatype": "enum",
+        "description": "What kind of action it is.",
+        "values": [
+          {
+            "id": "interview",
+            "label": {
+              "en": "Interview",
+              "cs": "Pohovor"
+            },
+            "color": "#2563eb",
+            "description": "An interview with a student or guardians, e.g. a disciplinary interview."
+          },
+          {
+            "id": "notification",
+            "label": {
+              "en": "Notification",
+              "cs": "Vyrozumění"
+            },
+            "color": "#0891b2",
+            "description": "Informing a student, guardian or staff member, in writing or verifiably."
+          },
+          {
+            "id": "measure",
+            "label": {
+              "en": "Educational measure",
+              "cs": "Výchovné opatření"
+            },
+            "color": "#f97316",
+            "description": "A praise or disciplinary measure under § 10 of Decree 13/2005: pochvala, napomenutí třídního učitele, důtka třídního učitele, důtka ředitele školy; also a reduced behaviour grade given as the consequence of a breach (formally part of the semester evaluation)."
+          },
+          {
+            "id": "referral",
+            "label": {
+              "en": "Referral",
+              "cs": "Doporučení"
+            },
+            "color": "#7c3aed",
+            "description": "Referring the student to a counselling centre, doctor or other specialist."
+          },
+          {
+            "id": "report",
+            "label": {
+              "en": "Report to authority",
+              "cs": "Hlášení"
+            },
+            "color": "#dc2626",
+            "description": "Reporting to an authority or insurer: OSPOD, police, the insurer, the founder."
+          },
+          {
+            "id": "record",
+            "label": {
+              "en": "Record",
+              "cs": "Záznam"
+            },
+            "color": "#64748b",
+            "description": "Writing a required record: the record of a disciplinary interview, an injury report, an entry in Bakaláři."
+          },
+          {
+            "id": "meeting",
+            "label": {
+              "en": "Meeting",
+              "cs": "Jednání"
+            },
+            "color": "#16a34a",
+            "description": "Convening a meeting, e.g. an educational commission."
+          },
+          {
+            "id": "reply",
+            "label": {
+              "en": "Reply",
+              "cs": "Odpověď"
+            },
+            "color": "#0d9488",
+            "description": "Replying to a complaint or request."
+          },
+          {
+            "id": "remedy",
+            "label": {
+              "en": "Remedy",
+              "cs": "Náprava"
+            },
+            "color": "#65a30d",
+            "description": "Fixing a finding: updating a document, correcting data, training staff."
+          },
+          {
+            "id": "task",
+            "label": {
+              "en": "Task",
+              "cs": "Úkol"
+            },
+            "color": "#ca8a04",
+            "description": "Any other assigned task, e.g. from a meeting."
+          }
+        ]
+      },
+      {
+        "id": "doneOn",
+        "role": "dateTime",
+        "label": {
+          "en": "Done on",
+          "cs": "Provedeno dne"
+        },
+        "datatype": "string",
+        "description": "When the action was actually carried out, in the shape YYYY-MM-DD when known. Datatype string because the extracted value can be vague (e.g. 'from September 2024')."
+      },
+      {
+        "id": "findingType",
+        "label": {
+          "en": "Finding type",
+          "cs": "Druh zjištění"
+        },
+        "datatype": "enum",
+        "description": "What kind of deviation the finding is.",
+        "values": [
+          {
+            "id": "missing",
+            "label": {
+              "en": "Missing",
+              "cs": "Chybí"
+            },
+            "color": "#dc2626",
+            "description": "A regulation requires a document, rule, procedure or record that the school does not have."
+          },
+          {
+            "id": "incomplete",
+            "label": {
+              "en": "Incomplete",
+              "cs": "Neúplné"
+            },
+            "color": "#f97316",
+            "description": "The document or rule exists but lacks content a regulation requires."
+          },
+          {
+            "id": "outdated",
+            "label": {
+              "en": "Outdated",
+              "cs": "Zastaralé"
+            },
+            "color": "#eab308",
+            "description": "The document or rule relies on a superseded or amended regulation, or is past its review date."
+          },
+          {
+            "id": "incorrect",
+            "label": {
+              "en": "Incorrect",
+              "cs": "Nesprávné"
+            },
+            "color": "#b91c1c",
+            "description": "The document or rule contradicts a regulation (e.g. a wrong time limit)."
+          },
+          {
+            "id": "conflicting",
+            "label": {
+              "en": "Conflicting",
+              "cs": "Rozporné"
+            },
+            "color": "#9333ea",
+            "description": "Internal documents or rules contradict each other."
+          },
+          {
+            "id": "data_deviation",
+            "label": {
+              "en": "Data deviation",
+              "cs": "Odchylka v datech"
+            },
+            "color": "#0891b2",
+            "description": "Data in the school information system shows that a rule or requirement was not followed."
+          },
+          {
+            "id": "missed_action",
+            "label": {
+              "en": "Missed action",
+              "cs": "Chybějící úkon"
+            },
+            "color": "#be123c",
+            "description": "A case lacks an action that a procedure, rule or requirement required."
+          },
+          {
+            "id": "other",
+            "label": {
+              "en": "Other",
+              "cs": "Jiné"
+            },
+            "color": "#64748b",
+            "description": "Any other deviation."
+          }
+        ]
+      },
+      {
+        "id": "findingSource",
+        "label": {
+          "en": "Found by",
+          "cs": "Zdroj zjištění"
+        },
+        "datatype": "enum",
+        "description": "How the finding was identified.",
+        "values": [
+          {
+            "id": "compliance_check",
+            "label": {
+              "en": "Compliance check",
+              "cs": "Kontrola souladu"
+            },
+            "color": "#0d9488",
+            "description": "A run of a compliance check."
+          },
+          {
+            "id": "document_review",
+            "label": {
+              "en": "Document review",
+              "cs": "Revize dokumentace"
+            },
+            "color": "#2563eb",
+            "description": "A review of internal documents against regulations."
+          },
+          {
+            "id": "case_review",
+            "label": {
+              "en": "Case review",
+              "cs": "Revize případu"
+            },
+            "color": "#ea580c",
+            "description": "A review of how a case was handled."
+          },
+          {
+            "id": "inspection",
+            "label": {
+              "en": "Inspection",
+              "cs": "Inspekce"
+            },
+            "color": "#dc2626",
+            "description": "An inspection by the Czech School Inspectorate or another authority."
+          },
+          {
+            "id": "audit",
+            "label": {
+              "en": "Audit",
+              "cs": "Audit"
+            },
+            "color": "#7c3aed",
+            "description": "An internal or external audit."
+          },
+          {
+            "id": "other",
+            "label": {
+              "en": "Other",
+              "cs": "Jiné"
+            },
+            "color": "#64748b",
+            "description": "Reported in another way, e.g. by staff or a parent."
+          }
+        ]
+      }
+    ],
+    "nodeNotes": [
+      {
+        "uri": "http://rknown.com/data/DataProperty/initialDescription",
+        "visible": false,
+        "label": {
+          "en": "Description",
+          "cs": "Popis"
+        },
+        "description": "The description extracted from the first source document the item was mentioned. Used as Summary if Summary is empty or missing."
+      },
+      {
+        "uri": "http://rknown.com/data/DataProperty/statusChangedReason",
+        "visible": true,
+        "label": {
+          "en": "Status change context",
+          "cs": "Okolnosti změny stavu"
+        },
+        "description": "Explanation why the status (lifecycle state) changed."
+      },
+      {
+        "uri": "http://rknown.com/data/DataProperty/summaryDiff",
+        "visible": true,
+        "label": {
+          "en": "New information",
+          "cs": "Nové informace"
+        },
+        "description": "Summary of new information added to the item."
+      },
+      {
+        "uri": "http://rknown.com/data/DataProperty/summaryUpdate",
+        "visible": true,
+        "label": {
+          "en": "New summary",
+          "cs": "Nové shrnutí"
+        },
+        "description": "A new summary reflecting item updates."
+      }
+    ],
+    "relationshipTypes": [
+      {
+        "id": "documentSupersedesDocument",
+        "label": {
+          "en": "supersedes",
+          "cs": "nahrazuje"
+        },
+        "description": "The document replaces an older version or document.",
+        "sourceType": "authoredText",
+        "targetType": "authoredText"
+      },
+      {
+        "id": "documentReferencesDocument",
+        "label": {
+          "en": "references",
+          "cs": "odkazuje na"
+        },
+        "description": "The document cites or points to another document.",
+        "sourceType": "authoredText",
+        "targetType": "authoredText"
+      },
+      {
+        "id": "documentIssuedUnderRegulation",
+        "label": {
+          "en": "issued under",
+          "cs": "vydán podle"
+        },
+        "description": "The internal document is issued under or implements the regulation (e.g. the school rules under § 30 of the Education Act).",
+        "sourceType": "authoredText",
+        "targetType": "regulation"
+      },
+      {
+        "id": "documentOwnedByRole",
+        "label": {
+          "en": "owned by",
+          "cs": "garantuje"
+        },
+        "description": "The role responsible for keeping the document current.",
+        "sourceType": "authoredText",
+        "targetType": "role"
+      },
+      {
+        "id": "documentApprovedByEntity",
+        "label": {
+          "en": "approved by",
+          "cs": "schválil"
+        },
+        "description": "The body that approved the document (e.g. the school board approving the school rules).",
+        "sourceType": "authoredText",
+        "targetType": "entity"
+      },
+      {
+        "id": "documentHasTopic",
+        "label": {
+          "en": "is about",
+          "cs": "týká se"
+        },
+        "description": "The document is about the topic.",
+        "sourceType": "authoredText",
+        "targetType": "topic"
+      },
+      {
+        "id": "documentRelevantInCircumstance",
+        "label": {
+          "en": "used when",
+          "cs": "použije se při"
+        },
+        "description": "The document is directly useful when the situation arises (e.g. a form to fill in, a plan to follow).",
+        "sourceType": "authoredText",
+        "targetType": "circumstance"
+      },
+      {
+        "id": "documentRecordsMeeting",
+        "label": {
+          "en": "records",
+          "cs": "zaznamenává"
+        },
+        "description": "The minutes or record of the meeting.",
+        "sourceType": "authoredText",
+        "targetType": "meeting"
+      },
+      {
+        "id": "documentConcernsCase",
+        "label": {
+          "en": "concerns",
+          "cs": "týká se"
+        },
+        "description": "The letter, complaint, form or record belongs to the case.",
+        "sourceType": "authoredText",
+        "targetType": "case"
+      },
+      {
+        "id": "documentExportedFromDataSource",
+        "label": {
+          "en": "exported from",
+          "cs": "export z"
+        },
+        "description": "The data export was taken from, or is the delivery to, the data source.",
+        "sourceType": "authoredText",
+        "targetType": "dataSource"
+      },
+      {
+        "id": "regulationAmendsRegulation",
+        "label": {
+          "en": "amends",
+          "cs": "novelizuje"
+        },
+        "description": "The regulation amends another regulation.",
+        "sourceType": "regulation",
+        "targetType": "regulation"
+      },
+      {
+        "id": "regulationSupersedesRegulation",
+        "label": {
+          "en": "replaces",
+          "cs": "nahrazuje"
+        },
+        "description": "The regulation repeals and replaces another.",
+        "sourceType": "regulation",
+        "targetType": "regulation"
+      },
+      {
+        "id": "regulationHasTopic",
+        "label": {
+          "en": "is about",
+          "cs": "týká se"
+        },
+        "description": "The regulation is about the topic.",
+        "sourceType": "regulation",
+        "targetType": "topic"
+      },
+      {
+        "id": "requirementStatedByRegulation",
+        "label": {
+          "en": "stated by",
+          "cs": "stanoví"
+        },
+        "description": "The regulation that states the requirement.",
+        "sourceType": "regulatoryRequirement",
+        "targetType": "regulation"
+      },
+      {
+        "id": "requirementAppliesToRole",
+        "label": {
+          "en": "binds",
+          "cs": "zavazuje"
+        },
+        "description": "The role the requirement is binding for.",
+        "sourceType": "regulatoryRequirement",
+        "targetType": "role"
+      },
+      {
+        "id": "requirementAppliesInCircumstance",
+        "label": {
+          "en": "applies when",
+          "cs": "platí při"
+        },
+        "description": "The requirement applies when the situation arises.",
+        "sourceType": "regulatoryRequirement",
+        "targetType": "circumstance"
+      },
+      {
+        "id": "requirementRequiresDocument",
+        "label": {
+          "en": "requires",
+          "cs": "vyžaduje"
+        },
+        "description": "The requirement obliges the school to have, keep or include content in the document (e.g. evaluation rules must be part of the school rules).",
+        "sourceType": "regulatoryRequirement",
+        "targetType": "authoredText"
+      },
+      {
+        "id": "requirementConcernsDataSource",
+        "label": {
+          "en": "concerns data",
+          "cs": "týká se dat"
+        },
+        "description": "The requirement prescribes what data must be kept in or reported to the data source.",
+        "sourceType": "regulatoryRequirement",
+        "targetType": "dataSource"
+      },
+      {
+        "id": "ruleImplementsRequirement",
+        "label": {
+          "en": "implements",
+          "cs": "naplňuje"
+        },
+        "description": "The internal rule implements or restates the regulatory requirement. Coverage checking traverses this relation.",
+        "sourceType": "internalRule",
+        "targetType": "regulatoryRequirement"
+      },
+      {
+        "id": "ruleAppliesToRole",
+        "label": {
+          "en": "binds",
+          "cs": "zavazuje"
+        },
+        "description": "The role the rule is binding for.",
+        "sourceType": "internalRule",
+        "targetType": "role"
+      },
+      {
+        "id": "ruleAppliesInCircumstance",
+        "label": {
+          "en": "applies when",
+          "cs": "platí při"
+        },
+        "description": "The rule applies when the situation arises.",
+        "sourceType": "internalRule",
+        "targetType": "circumstance"
+      },
+      {
+        "id": "ruleImplementedByProcedure",
+        "label": {
+          "en": "carried out by",
+          "cs": "provádí"
+        },
+        "description": "The procedure puts the rule into practice.",
+        "sourceType": "internalRule",
+        "targetType": "procedure"
+      },
+      {
+        "id": "ruleRequiresDocument",
+        "label": {
+          "en": "requires",
+          "cs": "vyžaduje"
+        },
+        "description": "The rule requires a document (e.g. a doctor's confirmation, a record of a disciplinary interview).",
+        "sourceType": "internalRule",
+        "targetType": "authoredText"
+      },
+      {
+        "id": "ruleConflictsWithRule",
+        "label": {
+          "en": "conflicts with",
+          "cs": "je v rozporu s"
+        },
+        "description": "The rule contradicts another internal rule.",
+        "sourceType": "internalRule",
+        "targetType": "internalRule"
+      },
+      {
+        "id": "ruleRevisionOfRule",
+        "label": {
+          "en": "revises",
+          "cs": "je novou verzí"
+        },
+        "description": "The rule is a newer revision of another rule.",
+        "sourceType": "internalRule",
+        "targetType": "internalRule"
+      },
+      {
+        "id": "ruleHasTopic",
+        "label": {
+          "en": "is about",
+          "cs": "týká se"
+        },
+        "description": "The rule is about the topic.",
+        "sourceType": "internalRule",
+        "targetType": "topic"
+      },
+      {
+        "id": "procedureHasStep",
+        "label": {
+          "en": "has step",
+          "cs": "má krok"
+        },
+        "description": "The procedure consists of the step.",
+        "sourceType": "procedure",
+        "targetType": "procedureStep"
+      },
+      {
+        "id": "stepNextStep",
+        "label": {
+          "en": "followed by",
+          "cs": "následuje"
+        },
+        "description": "The step that follows this step in the procedure.",
+        "sourceType": "procedureStep",
+        "targetType": "procedureStep"
+      },
+      {
+        "id": "procedureAppliesInCircumstance",
+        "label": {
+          "en": "used when",
+          "cs": "použije se při"
+        },
+        "description": "The procedure is carried out when the situation arises, including being started by it.",
+        "sourceType": "procedure",
+        "targetType": "circumstance"
+      },
+      {
+        "id": "procedureImplementsRequirement",
+        "label": {
+          "en": "implements",
+          "cs": "naplňuje"
+        },
+        "description": "The procedure puts the regulatory requirement into practice directly.",
+        "sourceType": "procedure",
+        "targetType": "regulatoryRequirement"
+      },
+      {
+        "id": "procedureProducesDocument",
+        "label": {
+          "en": "produces",
+          "cs": "vytváří"
+        },
+        "description": "Carrying out the procedure produces the document (e.g. an injury report).",
+        "sourceType": "procedure",
+        "targetType": "authoredText"
+      },
+      {
+        "id": "procedureHasTopic",
+        "label": {
+          "en": "is about",
+          "cs": "týká se"
+        },
+        "description": "The procedure is about the topic.",
+        "sourceType": "procedure",
+        "targetType": "topic"
+      },
+      {
+        "id": "stepProducesDocument",
+        "label": {
+          "en": "produces",
+          "cs": "vytváří"
+        },
+        "description": "Carrying out the step produces the document (e.g. a filled form, a record).",
+        "sourceType": "procedureStep",
+        "targetType": "authoredText"
+      },
+      {
+        "id": "stepRequiresDocument",
+        "label": {
+          "en": "requires",
+          "cs": "vyžaduje"
+        },
+        "description": "The step needs the document as an input (e.g. a blank form, a doctor's confirmation).",
+        "sourceType": "procedureStep",
+        "targetType": "authoredText"
+      },
+      {
+        "id": "stepRecordsInDataSource",
+        "label": {
+          "en": "records in",
+          "cs": "zapisuje do"
+        },
+        "description": "Carrying out the step leaves a record in the data source (e.g. an entry in the class book in Bakaláři).",
+        "sourceType": "procedureStep",
+        "targetType": "dataSource"
+      },
+      {
+        "id": "rolePerformsStep",
+        "label": {
+          "en": "performs",
+          "cs": "provádí"
+        },
+        "description": "The role carries out the step.",
+        "sourceType": "role",
+        "targetType": "procedureStep"
+      },
+      {
+        "id": "rolePerformsProcedure",
+        "label": {
+          "en": "performs",
+          "cs": "provádí"
+        },
+        "description": "The role carries out the procedure.",
+        "sourceType": "role",
+        "targetType": "procedure"
+      },
+      {
+        "id": "roleInvolvedInCircumstance",
+        "label": {
+          "en": "involved when",
+          "cs": "zapojena při"
+        },
+        "description": "The role is involved, or must be informed, when the situation arises.",
+        "sourceType": "role",
+        "targetType": "circumstance"
+      },
+      {
+        "id": "circumstanceBroaderCircumstance",
+        "label": {
+          "en": "is a case of",
+          "cs": "je případem"
+        },
+        "description": "The situation is a specific case of a broader situation.",
+        "sourceType": "circumstance",
+        "targetType": "circumstance"
+      },
+      {
+        "id": "checkVerifiesRule",
+        "label": {
+          "en": "verifies",
+          "cs": "ověřuje"
+        },
+        "description": "The compliance check verifies the internal rule.",
+        "sourceType": "complianceCheck",
+        "targetType": "internalRule"
+      },
+      {
+        "id": "checkVerifiesRequirement",
+        "label": {
+          "en": "verifies",
+          "cs": "ověřuje"
+        },
+        "description": "The compliance check verifies the regulatory requirement.",
+        "sourceType": "complianceCheck",
+        "targetType": "regulatoryRequirement"
+      },
+      {
+        "id": "checkUsesDataSource",
+        "label": {
+          "en": "reads",
+          "cs": "čte"
+        },
+        "description": "The compliance check reads the data source.",
+        "sourceType": "complianceCheck",
+        "targetType": "dataSource"
+      },
+      {
+        "id": "checkResponsibleRole",
+        "label": {
+          "en": "responsible",
+          "cs": "odpovídá"
+        },
+        "description": "The role responsible for running the compliance check.",
+        "sourceType": "complianceCheck",
+        "targetType": "role"
+      },
+      {
+        "id": "dataSourceInSystem",
+        "label": {
+          "en": "part of",
+          "cs": "součást"
+        },
+        "description": "The system the data source belongs to (e.g. Bakaláři).",
+        "sourceType": "dataSource",
+        "targetType": "entity"
+      },
+      {
+        "id": "dataSourceFeedsDataSource",
+        "label": {
+          "en": "feeds",
+          "cs": "plní"
+        },
+        "description": "Data from the data source is passed on to another one (e.g. the school register feeds the MŠMT Matrika register).",
+        "sourceType": "dataSource",
+        "targetType": "dataSource"
+      },
+      {
+        "id": "personHoldsRole",
+        "label": {
+          "en": "holds",
+          "cs": "zastává"
+        },
+        "description": "The person holds the role.",
+        "sourceType": "person",
+        "targetType": "role"
+      },
+      {
+        "id": "personGuardianOfPerson",
+        "label": {
+          "en": "guardian of",
+          "cs": "zákonný zástupce"
+        },
+        "description": "The person is a parent or legal guardian of the student.",
+        "sourceType": "person",
+        "targetType": "person"
+      },
+      {
+        "id": "personMemberOfEntity",
+        "label": {
+          "en": "member of",
+          "cs": "člen"
+        },
+        "description": "The person belongs to the class, body or organization.",
+        "sourceType": "person",
+        "targetType": "entity"
+      },
+      {
+        "id": "caseConcernsPerson",
+        "label": {
+          "en": "concerns",
+          "cs": "týká se"
+        },
+        "description": "The case concerns the person (usually a student).",
+        "sourceType": "case",
+        "targetType": "person"
+      },
+      {
+        "id": "caseRaisedByPerson",
+        "label": {
+          "en": "raised by",
+          "cs": "podal"
+        },
+        "description": "The person who raised the case: the complainant or applicant.",
+        "sourceType": "case",
+        "targetType": "person"
+      },
+      {
+        "id": "caseHandledByPerson",
+        "label": {
+          "en": "handled by",
+          "cs": "řeší"
+        },
+        "description": "The staff member handling the case.",
+        "sourceType": "case",
+        "targetType": "person"
+      },
+      {
+        "id": "caseConcernsEntity",
+        "label": {
+          "en": "concerns",
+          "cs": "týká se"
+        },
+        "description": "The case concerns the class, body or outside organization.",
+        "sourceType": "case",
+        "targetType": "entity"
+      },
+      {
+        "id": "caseInCircumstance",
+        "label": {
+          "en": "is a case of",
+          "cs": "je případem"
+        },
+        "description": "The situation the case is an instance of; its procedures and rules apply to the case.",
+        "sourceType": "case",
+        "targetType": "circumstance"
+      },
+      {
+        "id": "caseRelatedToCase",
+        "label": {
+          "en": "related to",
+          "cs": "souvisí s"
+        },
+        "description": "The cases are connected.",
+        "sourceType": "case",
+        "targetType": "case"
+      },
+      {
+        "id": "actionPartOfCase",
+        "label": {
+          "en": "part of",
+          "cs": "v rámci"
+        },
+        "description": "The action was taken or assigned in the case.",
+        "sourceType": "action",
+        "targetType": "case"
+      },
+      {
+        "id": "actionFulfilsStep",
+        "label": {
+          "en": "fulfils",
+          "cs": "plní"
+        },
+        "description": "The action carries out the step the procedure prescribes.",
+        "sourceType": "action",
+        "targetType": "procedureStep"
+      },
+      {
+        "id": "actionAppliesRule",
+        "label": {
+          "en": "applies",
+          "cs": "uplatňuje"
+        },
+        "description": "The action is taken under the internal rule (e.g. a reprimand for late arrivals).",
+        "sourceType": "action",
+        "targetType": "internalRule"
+      },
+      {
+        "id": "actionAssignedToPerson",
+        "label": {
+          "en": "assigned to",
+          "cs": "přiděleno"
+        },
+        "description": "The person who carried out or must carry out the action.",
+        "sourceType": "action",
+        "targetType": "person"
+      },
+      {
+        "id": "actionFromMeeting",
+        "label": {
+          "en": "assigned at",
+          "cs": "uloženo na"
+        },
+        "description": "The meeting at which the action was assigned.",
+        "sourceType": "action",
+        "targetType": "meeting"
+      },
+      {
+        "id": "actionImplementsDecision",
+        "label": {
+          "en": "implements",
+          "cs": "provádí"
+        },
+        "description": "The action carries out the decision.",
+        "sourceType": "action",
+        "targetType": "decision"
+      },
+      {
+        "id": "actionRemediesFinding",
+        "label": {
+          "en": "remedies",
+          "cs": "napravuje"
+        },
+        "description": "The action fixes the finding.",
+        "sourceType": "action",
+        "targetType": "finding"
+      },
+      {
+        "id": "actionProducesDocument",
+        "label": {
+          "en": "produces",
+          "cs": "vytváří"
+        },
+        "description": "The action produced the document (e.g. the record of a disciplinary interview, a reply letter).",
+        "sourceType": "action",
+        "targetType": "authoredText"
+      },
+      {
+        "id": "findingConcernsDocument",
+        "label": {
+          "en": "concerns",
+          "cs": "týká se"
+        },
+        "description": "The document the finding is about.",
+        "sourceType": "finding",
+        "targetType": "authoredText"
+      },
+      {
+        "id": "findingConcernsRequirement",
+        "label": {
+          "en": "concerns",
+          "cs": "týká se"
+        },
+        "description": "The regulatory requirement that is not met or not covered.",
+        "sourceType": "finding",
+        "targetType": "regulatoryRequirement"
+      },
+      {
+        "id": "findingConcernsRule",
+        "label": {
+          "en": "concerns",
+          "cs": "týká se"
+        },
+        "description": "The internal rule that is deficient or not followed.",
+        "sourceType": "finding",
+        "targetType": "internalRule"
+      },
+      {
+        "id": "findingConcernsCase",
+        "label": {
+          "en": "concerns",
+          "cs": "týká se"
+        },
+        "description": "The case in which the deviation occurred.",
+        "sourceType": "finding",
+        "targetType": "case"
+      },
+      {
+        "id": "findingConcernsPerson",
+        "label": {
+          "en": "concerns",
+          "cs": "týká se"
+        },
+        "description": "The person whose records show the deviation.",
+        "sourceType": "finding",
+        "targetType": "person"
+      },
+      {
+        "id": "findingFromCheck",
+        "label": {
+          "en": "found by",
+          "cs": "zjištěno kontrolou"
+        },
+        "description": "The compliance check whose run identified the finding.",
+        "sourceType": "finding",
+        "targetType": "complianceCheck"
+      },
+      {
+        "id": "meetingOfEntity",
+        "label": {
+          "en": "meeting of",
+          "cs": "jednání"
+        },
+        "description": "The body that met.",
+        "sourceType": "meeting",
+        "targetType": "entity"
+      },
+      {
+        "id": "meetingConcernsCase",
+        "label": {
+          "en": "deals with",
+          "cs": "projednává"
+        },
+        "description": "The meeting dealt with the case.",
+        "sourceType": "meeting",
+        "targetType": "case"
+      },
+      {
+        "id": "decisionMadeAtMeeting",
+        "label": {
+          "en": "made at",
+          "cs": "přijato na"
+        },
+        "description": "The meeting at which the decision was made.",
+        "sourceType": "decision",
+        "targetType": "meeting"
+      },
+      {
+        "id": "decisionMadeByEntity",
+        "label": {
+          "en": "made by",
+          "cs": "rozhodl"
+        },
+        "description": "The body with decision-making power that made the decision (e.g. the school board). Not the pedagogical council, which only advises the head teacher.",
+        "sourceType": "decision",
+        "targetType": "entity"
+      },
+      {
+        "id": "decisionMadeByRole",
+        "label": {
+          "en": "made by",
+          "cs": "rozhodl"
+        },
+        "description": "The office holder that made the decision, usually the head teacher.",
+        "sourceType": "decision",
+        "targetType": "role"
+      },
+      {
+        "id": "decisionConcernsCase",
+        "label": {
+          "en": "concerns",
+          "cs": "týká se"
+        },
+        "description": "The case the decision is about.",
+        "sourceType": "decision",
+        "targetType": "case"
+      },
+      {
+        "id": "decisionChangesDocument",
+        "label": {
+          "en": "changes",
+          "cs": "mění"
+        },
+        "description": "The decision adopts, approves or changes the document.",
+        "sourceType": "decision",
+        "targetType": "authoredText"
+      },
+      {
+        "id": "decisionResolvesQuestion",
+        "label": {
+          "en": "resolves",
+          "cs": "řeší"
+        },
+        "description": "The decision answers the open question.",
+        "sourceType": "decision",
+        "targetType": "question"
+      },
+      {
+        "id": "decisionSupersedesDecision",
+        "label": {
+          "en": "supersedes",
+          "cs": "nahrazuje"
+        },
+        "description": "The decision replaces an earlier decision.",
+        "sourceType": "decision",
+        "targetType": "decision"
+      },
+      {
+        "id": "questionRaisedAtMeeting",
+        "label": {
+          "en": "raised at",
+          "cs": "vzneseno na"
+        },
+        "description": "The meeting at which the question was raised or discussed.",
+        "sourceType": "question",
+        "targetType": "meeting"
+      },
+      {
+        "id": "topicBroaderTopic",
+        "label": {
+          "en": "part of",
+          "cs": "součást"
+        },
+        "description": "The topic is a narrower part of a broader topic.",
+        "sourceType": "topic",
+        "targetType": "topic"
+      },
+      {
+        "id": "factConcernsEntity",
+        "label": {
+          "en": "about",
+          "cs": "o"
+        },
+        "description": "The fact is about the named entity.",
+        "sourceType": "fact",
+        "targetType": "entity"
+      },
+      {
+        "id": "factSupersedesFact",
+        "label": {
+          "en": "supersedes",
+          "cs": "nahrazuje"
+        },
+        "description": "The fact replaces an outdated fact.",
+        "sourceType": "fact",
+        "targetType": "fact"
+      }
+    ]
+  },
+  "views": [
+    {
+      "id": "caseBoard",
+      "name": {
+        "en": "Cases",
+        "cs": "Případy"
+      },
+      "description": {
+        "en": "Open cases with their actions, by case type or situation",
+        "cs": "Otevřené případy a jejich úkony podle druhu případu nebo situace"
+      },
+      "type": "kanbanColumns",
+      "itemTypes": [
+        "case"
+      ],
+      "orderBy": {
+        "propertyId": "createdAt",
+        "direction": "desc"
+      },
+      "columnGrouping": {
+        "userControl": true,
+        "default": "by_caseType",
+        "options": [
+          {
+            "id": "by_caseType",
+            "label": {
+              "en": "By case type",
+              "cs": "Podle druhu"
+            },
+            "mode": "byNodeProperty",
+            "propertyId": "caseType",
+            "minGroupSize": 1
+          },
+          {
+            "id": "byStatus",
+            "label": {
+              "en": "By status",
+              "cs": "Podle stavu"
+            },
+            "mode": "byNodeProperty",
+            "propertyId": "status",
+            "minGroupSize": 1
+          },
+          {
+            "id": "by_circumstance",
+            "label": {
+              "en": "By situation",
+              "cs": "Podle situace"
+            },
+            "mode": "byRelatedItemType",
+            "relatedItemTypeId": "circumstance",
+            "minGroupSize": 2
+          }
+        ]
+      },
+      "filters": [
+        {
+          "propertyId": "needsAttention",
+          "control": "toggle",
+          "label": {
+            "en": "Needs attention only",
+            "cs": "Pouze vyžadující pozornost"
+          },
+          "default": false
+        },
+        {
+          "propertyId": "severity",
+          "control": "multiSelect",
+          "label": {
+            "en": "Severity",
+            "cs": "Závažnost"
+          },
+          "default": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        {
+          "propertyId": "status",
+          "control": "multiSelect",
+          "label": {
+            "en": "Show history",
+            "cs": "Zobrazit historii"
+          },
+          "default": [
+            "draft",
+            "proposed",
+            "planned",
+            "active",
+            "waiting",
+            "under_review",
+            "postponed"
+          ]
+        }
+      ],
+      "cardLayout": {
+        "chipPropertyId": "status",
+        "datePropertyId": "itemDate"
+      }
+    },
+    {
+      "id": "actionList",
+      "name": {
+        "en": "Actions",
+        "cs": "Úkony"
+      },
+      "description": {
+        "en": "All actions from cases, meetings and findings, with due and done dates",
+        "cs": "Všechny úkony z případů, jednání a zjištění s termínem a datem provedení"
+      },
+      "type": "table",
+      "itemTypes": [
+        "action"
+      ],
+      "orderBy": {
+        "propertyId": "createdAt",
+        "direction": "desc"
+      },
+      "filters": [
+        {
+          "propertyId": "needsAttention",
+          "control": "toggle",
+          "label": {
+            "en": "Needs attention only",
+            "cs": "Pouze vyžadující pozornost"
+          },
+          "default": false
+        },
+        {
+          "propertyId": "actionType",
+          "control": "multiSelect",
+          "label": {
+            "en": "Action type",
+            "cs": "Druh úkonu"
+          },
+          "default": [
+            "interview",
+            "notification",
+            "measure",
+            "referral",
+            "report",
+            "record",
+            "meeting",
+            "reply",
+            "remedy",
+            "task"
+          ]
+        },
+        {
+          "propertyId": "status",
+          "control": "multiSelect",
+          "label": {
+            "en": "Show history",
+            "cs": "Zobrazit historii"
+          },
+          "default": [
+            "draft",
+            "proposed",
+            "planned",
+            "active",
+            "waiting",
+            "under_review",
+            "postponed"
+          ]
+        }
+      ],
+      "columns": [
+        "status",
+        "actionType",
+        "dueDate",
+        "doneOn",
+        "needsAttention",
+        "itemDate"
+      ]
+    },
+    {
+      "id": "findingsBoard",
+      "name": {
+        "en": "Findings",
+        "cs": "Zjištění"
+      },
+      "description": {
+        "en": "Open findings by type or by how they were found",
+        "cs": "Otevřená zjištění podle druhu nebo zdroje"
+      },
+      "type": "kanbanColumns",
+      "itemTypes": [
+        "finding"
+      ],
+      "orderBy": {
+        "propertyId": "createdAt",
+        "direction": "desc"
+      },
+      "columnGrouping": {
+        "userControl": true,
+        "default": "by_findingType",
+        "options": [
+          {
+            "id": "by_findingType",
+            "label": {
+              "en": "By type",
+              "cs": "Podle druhu"
+            },
+            "mode": "byNodeProperty",
+            "propertyId": "findingType",
+            "minGroupSize": 1
+          },
+          {
+            "id": "by_findingSource",
+            "label": {
+              "en": "By source",
+              "cs": "Podle zdroje"
+            },
+            "mode": "byNodeProperty",
+            "propertyId": "findingSource",
+            "minGroupSize": 1
+          },
+          {
+            "id": "byStatus",
+            "label": {
+              "en": "By status",
+              "cs": "Podle stavu"
+            },
+            "mode": "byNodeProperty",
+            "propertyId": "status",
+            "minGroupSize": 1
+          }
+        ]
+      },
+      "filters": [
+        {
+          "propertyId": "severity",
+          "control": "multiSelect",
+          "label": {
+            "en": "Severity",
+            "cs": "Závažnost"
+          },
+          "default": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        {
+          "propertyId": "needsAttention",
+          "control": "toggle",
+          "label": {
+            "en": "Needs attention only",
+            "cs": "Pouze vyžadující pozornost"
+          },
+          "default": false
+        },
+        {
+          "propertyId": "status",
+          "control": "multiSelect",
+          "label": {
+            "en": "Show history",
+            "cs": "Zobrazit historii"
+          },
+          "default": [
+            "draft",
+            "proposed",
+            "planned",
+            "active",
+            "waiting",
+            "under_review",
+            "postponed"
+          ]
+        }
+      ],
+      "cardLayout": {
+        "chipPropertyId": "severity",
+        "datePropertyId": "itemDate"
+      }
+    },
+    {
+      "id": "regulatoryCoverage",
+      "name": {
+        "en": "Regulations and rules",
+        "cs": "Předpisy a pravidla"
+      },
+      "description": {
+        "en": "Regulatory requirements and internal rules grouped by regulation or topic",
+        "cs": "Požadavky předpisů a vnitřní pravidla seskupené podle předpisu nebo tématu"
+      },
+      "type": "kanbanColumns",
+      "itemTypes": [
+        "regulatoryRequirement",
+        "internalRule"
+      ],
+      "orderBy": {
+        "propertyId": "createdAt",
+        "direction": "desc"
+      },
+      "columnGrouping": {
+        "userControl": true,
+        "default": "by_regulation",
+        "options": [
+          {
+            "id": "by_regulation",
+            "label": {
+              "en": "By regulation",
+              "cs": "Podle předpisu"
+            },
+            "mode": "byRelatedItemType",
+            "relatedItemTypeId": "regulation"
+          },
+          {
+            "id": "by_topic",
+            "label": {
+              "en": "By topic",
+              "cs": "Podle tématu"
+            },
+            "mode": "byRelatedItemType",
+            "relatedItemTypeId": "topic",
+            "minGroupSize": 2
+          },
+          {
+            "id": "byItemType",
+            "label": {
+              "en": "By type",
+              "cs": "Podle typu"
+            },
+            "mode": "byItemType"
+          }
+        ]
+      },
+      "filters": [
+        {
+          "propertyId": "needsAttention",
+          "control": "toggle",
+          "label": {
+            "en": "Needs attention only",
+            "cs": "Pouze vyžadující pozornost"
+          },
+          "default": false
+        },
+        {
+          "propertyId": "status",
+          "control": "multiSelect",
+          "label": {
+            "en": "Show history",
+            "cs": "Zobrazit historii"
+          },
+          "default": [
+            "draft",
+            "proposed",
+            "planned",
+            "active",
+            "waiting",
+            "under_review",
+            "postponed"
+          ]
+        }
+      ],
+      "cardLayout": {
+        "chipPropertyId": "modality",
+        "datePropertyId": "itemDate"
+      }
+    },
+    {
+      "id": "situationsBoard",
+      "name": {
+        "en": "What to do when…",
+        "cs": "Co dělat, když…"
+      },
+      "description": {
+        "en": "Procedures and internal rules grouped by the situation in which they apply",
+        "cs": "Postupy a vnitřní pravidla seskupené podle situace, ve které se uplatňují"
+      },
+      "type": "kanbanColumns",
+      "itemTypes": [
+        "procedure",
+        "internalRule"
+      ],
+      "orderBy": {
+        "propertyId": "createdAt",
+        "direction": "desc"
+      },
+      "columnGrouping": {
+        "userControl": true,
+        "default": "by_circumstance",
+        "options": [
+          {
+            "id": "by_circumstance",
+            "label": {
+              "en": "By situation",
+              "cs": "Podle situace"
+            },
+            "mode": "byRelatedItemType",
+            "relatedItemTypeId": "circumstance"
+          },
+          {
+            "id": "by_topic",
+            "label": {
+              "en": "By topic",
+              "cs": "Podle tématu"
+            },
+            "mode": "byRelatedItemType",
+            "relatedItemTypeId": "topic",
+            "minGroupSize": 2
+          }
+        ]
+      },
+      "filters": [
+        {
+          "propertyId": "status",
+          "control": "multiSelect",
+          "label": {
+            "en": "Show history",
+            "cs": "Zobrazit historii"
+          },
+          "default": [
+            "draft",
+            "proposed",
+            "planned",
+            "active",
+            "waiting",
+            "under_review",
+            "postponed"
+          ]
+        }
+      ],
+      "cardLayout": {
+        "chipPropertyId": "status",
+        "datePropertyId": "itemDate"
+      }
+    },
+    {
+      "id": "complianceChecks",
+      "name": {
+        "en": "Compliance checks",
+        "cs": "Kontroly souladu"
+      },
+      "description": {
+        "en": "Defined checks with their mode, frequency and last result",
+        "cs": "Definované kontroly s druhem, frekvencí a posledním výsledkem"
+      },
+      "type": "table",
+      "itemTypes": [
+        "complianceCheck"
+      ],
+      "orderBy": {
+        "propertyId": "createdAt",
+        "direction": "desc"
+      },
+      "filters": [
+        {
+          "propertyId": "needsAttention",
+          "control": "toggle",
+          "label": {
+            "en": "Needs attention only",
+            "cs": "Pouze vyžadující pozornost"
+          },
+          "default": false
+        },
+        {
+          "propertyId": "status",
+          "control": "multiSelect",
+          "label": {
+            "en": "Show history",
+            "cs": "Zobrazit historii"
+          },
+          "default": [
+            "draft",
+            "proposed",
+            "planned",
+            "active",
+            "waiting",
+            "under_review",
+            "postponed"
+          ]
+        }
+      ],
+      "columns": [
+        "status",
+        "checkMode",
+        "frequency",
+        "lastChecked",
+        "checkResult",
+        "reviewDue"
+      ]
+    },
+    {
+      "id": "documentRegister",
+      "name": {
+        "en": "Document register",
+        "cs": "Registr dokumentů"
+      },
+      "description": {
+        "en": "Internal documents with type, version, validity and review date",
+        "cs": "Dokumenty s typem, verzí, platností a termínem revize"
+      },
+      "type": "table",
+      "itemTypes": [
+        "authoredText"
+      ],
+      "orderBy": {
+        "propertyId": "createdAt",
+        "direction": "desc"
+      },
+      "filters": [
+        {
+          "propertyId": "docType",
+          "control": "multiSelect",
+          "label": {
+            "en": "Document type",
+            "cs": "Typ dokumentu"
+          },
+          "default": [
+            "internal_regulation",
+            "school_programme",
+            "plan",
+            "guideline",
+            "minutes",
+            "report",
+            "correspondence",
+            "form",
+            "data_export",
+            "regulation_text",
+            "other"
+          ]
+        },
+        {
+          "propertyId": "needsAttention",
+          "control": "toggle",
+          "label": {
+            "en": "Needs attention only",
+            "cs": "Pouze vyžadující pozornost"
+          },
+          "default": false
+        },
+        {
+          "propertyId": "status",
+          "control": "multiSelect",
+          "label": {
+            "en": "Show history",
+            "cs": "Zobrazit historii"
+          },
+          "default": [
+            "draft",
+            "proposed",
+            "planned",
+            "active",
+            "waiting",
+            "under_review",
+            "postponed"
+          ]
+        }
+      ],
+      "columns": [
+        "docType",
+        "status",
+        "version",
+        "effectiveFrom",
+        "reviewDue",
+        "needsAttention"
+      ]
+    },
+    {
+      "id": "meetingOutcomes",
+      "name": {
+        "en": "Meeting outcomes",
+        "cs": "Výstupy z jednání"
+      },
+      "description": {
+        "en": "Decisions, actions and open questions grouped by the meeting they came from",
+        "cs": "Rozhodnutí, úkony a otevřené otázky seskupené podle jednání"
+      },
+      "type": "kanbanColumns",
+      "itemTypes": [
+        "decision",
+        "action",
+        "question"
+      ],
+      "orderBy": {
+        "propertyId": "createdAt",
+        "direction": "desc"
+      },
+      "columnGrouping": {
+        "userControl": true,
+        "default": "by_meeting",
+        "options": [
+          {
+            "id": "by_meeting",
+            "label": {
+              "en": "By meeting",
+              "cs": "Podle jednání"
+            },
+            "mode": "byRelatedItemType",
+            "relatedItemTypeId": "meeting"
+          },
+          {
+            "id": "byItemType",
+            "label": {
+              "en": "By type",
+              "cs": "Podle typu"
+            },
+            "mode": "byItemType"
+          },
+          {
+            "id": "byStatus",
+            "label": {
+              "en": "By status",
+              "cs": "Podle stavu"
+            },
+            "mode": "byNodeProperty",
+            "propertyId": "status",
+            "minGroupSize": 1
+          }
+        ]
+      },
+      "filters": [
+        {
+          "propertyId": "needsAttention",
+          "control": "toggle",
+          "label": {
+            "en": "Needs attention only",
+            "cs": "Pouze vyžadující pozornost"
+          },
+          "default": false
+        },
+        {
+          "propertyId": "status",
+          "control": "multiSelect",
+          "label": {
+            "en": "Show history",
+            "cs": "Zobrazit historii"
+          },
+          "default": [
+            "draft",
+            "proposed",
+            "planned",
+            "active",
+            "waiting",
+            "under_review",
+            "postponed"
+          ]
+        }
+      ],
+      "cardLayout": {
+        "chipPropertyId": "status",
+        "datePropertyId": "itemDate"
+      }
+    },
+    {
+      "id": "dataSources",
+      "name": {
+        "en": "Data sources",
+        "cs": "Zdroje dat"
+      },
+      "description": {
+        "en": "Data sources and destinations of the school information system and registers",
+        "cs": "Zdroje a cíle dat školního informačního systému a evidencí"
+      },
+      "type": "table",
+      "itemTypes": [
+        "dataSource"
+      ],
+      "orderBy": {
+        "propertyId": "createdAt",
+        "direction": "desc"
+      },
+      "filters": [
+        {
+          "propertyId": "status",
+          "control": "multiSelect",
+          "label": {
+            "en": "Show history",
+            "cs": "Zobrazit historii"
+          },
+          "default": [
+            "draft",
+            "proposed",
+            "planned",
+            "active",
+            "waiting",
+            "under_review",
+            "postponed"
+          ]
+        }
+      ],
+      "columns": [
+        "dataFlow",
+        "format",
+        "frequency",
+        "timeLimit",
+        "status"
+      ]
+    }
+  ],
+  "presentation": {
+    "itemDetail": {
+      "default": {
+        "propertyOrder": [
+          "summary",
+          "status",
+          "needsAttention",
+          "itemDate",
+          "refersToTime",
+          "itemEnteredKB"
+        ],
+        "primaryStatusPropertyId": "status"
+      },
+      "authoredText": {
+        "propertyOrder": [
+          "summary",
+          "docType",
+          "status",
+          "version",
+          "effectiveFrom",
+          "effectiveTo",
+          "reviewDue",
+          "frequency",
+          "retention",
+          "needsAttention",
+          "itemDate",
+          "refersToTime",
+          "itemEnteredKB"
+        ],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": [
+          "regulation",
+          "internalRule",
+          "procedure",
+          "case",
+          "meeting",
+          "finding"
+        ]
+      },
+      "regulation": {
+        "propertyOrder": [
+          "summary",
+          "citation",
+          "regulationKind",
+          "status",
+          "version",
+          "effectiveFrom",
+          "effectiveTo",
+          "needsAttention",
+          "itemDate",
+          "refersToTime",
+          "itemEnteredKB"
+        ],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": [
+          "regulatoryRequirement",
+          "authoredText",
+          "regulation",
+          "topic"
+        ]
+      },
+      "regulatoryRequirement": {
+        "propertyOrder": [
+          "summary",
+          "statement",
+          "citation",
+          "modality",
+          "condition",
+          "exception",
+          "timeLimit",
+          "valueMin",
+          "valueMax",
+          "unit",
+          "window",
+          "consequence",
+          "status",
+          "effectiveFrom",
+          "effectiveTo",
+          "needsAttention",
+          "itemDate",
+          "refersToTime",
+          "itemEnteredKB"
+        ],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": [
+          "regulation",
+          "internalRule",
+          "procedure",
+          "complianceCheck",
+          "finding",
+          "role"
+        ]
+      },
+      "internalRule": {
+        "propertyOrder": [
+          "summary",
+          "statement",
+          "modality",
+          "condition",
+          "exception",
+          "timeLimit",
+          "valueMin",
+          "valueMax",
+          "unit",
+          "window",
+          "consequence",
+          "legalBasis",
+          "status",
+          "effectiveFrom",
+          "effectiveTo",
+          "needsAttention",
+          "itemDate",
+          "refersToTime",
+          "itemEnteredKB"
+        ],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": [
+          "regulatoryRequirement",
+          "authoredText",
+          "procedure",
+          "circumstance",
+          "complianceCheck",
+          "finding"
+        ]
+      },
+      "procedure": {
+        "propertyOrder": [
+          "summary",
+          "goal",
+          "scope",
+          "status",
+          "itemDate",
+          "refersToTime",
+          "itemEnteredKB"
+        ],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": [
+          "procedureStep",
+          "circumstance",
+          "internalRule",
+          "role",
+          "authoredText"
+        ]
+      },
+      "procedureStep": {
+        "propertyOrder": [
+          "summary",
+          "condition",
+          "timeLimit",
+          "status",
+          "itemDate",
+          "refersToTime",
+          "itemEnteredKB"
+        ],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": [
+          "procedure",
+          "role",
+          "authoredText",
+          "dataSource",
+          "action"
+        ]
+      },
+      "complianceCheck": {
+        "propertyOrder": [
+          "summary",
+          "checkMethod",
+          "checkMode",
+          "frequency",
+          "lastChecked",
+          "checkResult",
+          "reviewDue",
+          "status",
+          "needsAttention",
+          "itemDate",
+          "refersToTime",
+          "itemEnteredKB"
+        ],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": [
+          "internalRule",
+          "regulatoryRequirement",
+          "dataSource",
+          "finding",
+          "role"
+        ]
+      },
+      "dataSource": {
+        "propertyOrder": [
+          "summary",
+          "dataFlow",
+          "dataFields",
+          "format",
+          "frequency",
+          "timeLimit",
+          "retention",
+          "status",
+          "itemDate",
+          "refersToTime",
+          "itemEnteredKB"
+        ],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": [
+          "complianceCheck",
+          "entity",
+          "regulatoryRequirement",
+          "procedureStep",
+          "dataSource"
+        ]
+      },
+      "meeting": {
+        "propertyOrder": [
+          "summary",
+          "meetingKind",
+          "status",
+          "itemDate",
+          "refersToTime",
+          "itemEnteredKB"
+        ],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": [
+          "decision",
+          "action",
+          "question",
+          "case",
+          "authoredText",
+          "entity"
+        ]
+      },
+      "person": {
+        "propertyOrder": [
+          "summary",
+          "personRole",
+          "schoolClass",
+          "status",
+          "itemDate",
+          "refersToTime",
+          "itemEnteredKB"
+        ],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": [
+          "case",
+          "role",
+          "person",
+          "action",
+          "entity"
+        ]
+      },
+      "case": {
+        "propertyOrder": [
+          "summary",
+          "caseType",
+          "status",
+          "severity",
+          "needsAttention",
+          "schoolClass",
+          "dueDate",
+          "itemDate",
+          "refersToTime",
+          "itemEnteredKB"
+        ],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": [
+          "person",
+          "action",
+          "circumstance",
+          "decision",
+          "finding",
+          "authoredText"
+        ]
+      },
+      "action": {
+        "propertyOrder": [
+          "summary",
+          "actionType",
+          "status",
+          "dueDate",
+          "doneOn",
+          "needsAttention",
+          "itemDate",
+          "refersToTime",
+          "itemEnteredKB"
+        ],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": [
+          "case",
+          "procedureStep",
+          "person",
+          "meeting",
+          "finding",
+          "decision"
+        ]
+      },
+      "finding": {
+        "propertyOrder": [
+          "summary",
+          "findingType",
+          "findingSource",
+          "severity",
+          "status",
+          "needsAttention",
+          "dueDate",
+          "itemDate",
+          "refersToTime",
+          "itemEnteredKB"
+        ],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": [
+          "regulatoryRequirement",
+          "internalRule",
+          "authoredText",
+          "case",
+          "complianceCheck",
+          "action"
+        ]
+      },
+      "decision": {
+        "propertyOrder": [
+          "summary",
+          "status",
+          "effectiveFrom",
+          "effectiveTo",
+          "dueDate",
+          "needsAttention",
+          "itemDate",
+          "refersToTime",
+          "itemEnteredKB"
+        ],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": [
+          "meeting",
+          "case",
+          "action",
+          "authoredText",
+          "entity",
+          "role"
+        ]
+      },
+      "question": {
+        "propertyOrder": [
+          "summary",
+          "status",
+          "dueDate",
+          "needsAttention",
+          "itemDate",
+          "refersToTime",
+          "itemEnteredKB"
+        ],
+        "primaryStatusPropertyId": "status",
+        "defaultRelatedItemTypes": [
+          "meeting",
+          "decision",
+          "case",
+          "topic"
+        ]
+      }
+    },
+    "fallback": {
+      "color": "#64748b",
+      "icon": "circle",
+      "datatypeRenderers": {
+        "boolean": "yesNo",
+        "timestamp": "date"
+      }
+    }
+  },
+  "aiTasks": [
+    {
+      "id": "regulatoryCompliance",
+      "label": {
+        "en": "Check compliance (regulatory)",
+        "cs": "Kontrola souladu s předpisy"
+      },
+      "prompt": {
+        "en": "Check the school's internal documentation against the external regulations in the knowledge base. For each regulation, go through its regulatory requirements and report whether an internal rule or procedure implements each one, and whether the documents the requirement asks for exist and contain what it requires. Report every gap with its type - missing, incomplete, outdated, incorrect or conflicting - the requirement and provision it concerns, the affected document, the severity and a suggested remedy. Also report internal rules resting on a superseded or amended regulation and documents past their review date. Say which regulations or parts of them are not in the knowledge base and therefore could not be checked. Offer to record the gaps as findings.",
+        "cs": "Zkontroluj vnitřní dokumentaci školy proti externím předpisům ve znalostní bázi. U každého předpisu projdi jeho požadavky a uveď, zda je naplňuje některé vnitřní pravidlo nebo postup a zda dokumenty, které požadavek vyžaduje, existují a obsahují, co mají. Každý nedostatek uveď s druhem - chybí, neúplné, zastaralé, nesprávné nebo rozporné - s požadavkem a ustanovením, kterého se týká, dotčeným dokumentem, závažností a návrhem nápravy. Uveď také vnitřní pravidla opřená o nahrazený nebo novelizovaný předpis a dokumenty po termínu revize. Napiš, které předpisy nebo jejich části ve znalostní bázi nejsou a nešlo je proto zkontrolovat. Nabídni zapsání nedostatků jako zjištění."
+      },
+      "agentDescription": "Use when the user asks whether the school's internal documents and rules comply with a law, decree or other regulation, what internal documentation is missing, incomplete, outdated, incorrect or conflicting, or for a regulatory gap analysis before an inspection.",
+      "availableTo": [
+        "agent",
+        "user"
+      ]
+    },
+    {
+      "id": "caseAnalysis",
+      "label": {
+        "en": "Analyze case and next steps",
+        "cs": "Analýza případu a další kroky"
+      },
+      "prompt": {
+        "en": "Analyze a case: summarize what happened and who is involved, list the actions taken so far with their dates, and compare them with the procedures, internal rules and regulatory requirements that apply to the case's situation. Point out required actions that were not done or were done late, time limits that are running or have passed, and documents that should exist but are missing. Then propose the next steps in order, each with the responsible role, the time limit and the rule or requirement it follows from. If no case is named, ask which one, or offer the open cases that need attention.",
+        "cs": "Analyzuj případ: shrň, co se stalo a kdo je zapojen, vypiš dosavadní úkony s daty a porovnej je s postupy, vnitřními pravidly a požadavky předpisů, které platí pro situaci případu. Upozorni na povinné úkony, které nebyly provedeny nebo byly provedeny pozdě, na běžící a uplynulé lhůty a na dokumenty, které by měly existovat, ale chybí. Pak navrhni další kroky v pořadí, každý s odpovědnou rolí, lhůtou a pravidlem nebo požadavkem, ze kterého vyplývá. Pokud případ není určen, zeptej se na něj nebo nabídni otevřené případy vyžadující pozornost."
+      },
+      "agentDescription": "Use when the user asks about the state of a specific case (a student issue, a complaint, an injury, a request), whether it was handled according to the rules, what is overdue in it, or what should be done next.",
+      "availableTo": [
+        "agent",
+        "user"
+      ]
+    },
+    {
+      "id": "findingsOverview",
+      "label": {
+        "en": "Overview findings",
+        "cs": "Přehled zjištění"
+      },
+      "prompt": {
+        "en": "Give an overview of the open findings: group them by type and severity, and for each give what it concerns (a document, rule, requirement or case), how it was found, how long it has been open, its remedy deadline and whether a remedy action exists and is on time. Put first the findings that need attention: high or critical severity, past their deadline, or with no remedy action. End with findings resolved or accepted recently.",
+        "cs": "Podej přehled otevřených zjištění: seskup je podle druhu a závažnosti a u každého uveď, čeho se týká (dokumentu, pravidla, požadavku nebo případu), jak bylo zjištěno, jak dlouho je otevřené, termín nápravy a zda existuje úkon nápravy a je v termínu. Na začátek dej zjištění vyžadující pozornost: vysoké nebo kritické závažnosti, po termínu nebo bez úkonu nápravy. Na závěr uveď nedávno vyřešená nebo akceptovaná zjištění."
+      },
+      "agentDescription": "Use when the user asks what compliance problems or findings are open, what needs attention, for a status of remedies, or for an overview before a management meeting or inspection.",
+      "availableTo": [
+        "agent",
+        "user"
+      ]
+    },
+    {
+      "id": "findingNextSteps",
+      "label": {
+        "en": "Propose next steps for a finding",
+        "cs": "Návrh dalších kroků ke zjištění"
+      },
+      "prompt": {
+        "en": "For a finding, explain the deviation and its basis (the requirement, rule or data it concerns), assess its severity and the risk of leaving it, and propose the steps to remedy it: what to change in which document, rule, procedure or data, who should do it and by when, and how to verify that the remedy worked (e.g. which compliance check to run again). If the deviation might be justified, say what would have to be recorded to accept it instead. If no finding is named, ask which one, or offer the open findings that need attention.",
+        "cs": "U zjištění vysvětli odchylku a její základ (požadavek, pravidlo nebo data, kterých se týká), posuď závažnost a riziko jejího ponechání a navrhni kroky k nápravě: co změnit v kterém dokumentu, pravidle, postupu nebo datech, kdo to má udělat a do kdy a jak ověřit, že náprava zabrala (např. kterou kontrolu souladu znovu spustit). Pokud může být odchylka odůvodněná, uveď, co by bylo třeba zaznamenat k jejímu akceptování. Pokud zjištění není určeno, zeptej se na něj nebo nabídni otevřená zjištění vyžadující pozornost."
+      },
+      "agentDescription": "Use when the user asks how to fix or deal with a specific finding, compliance gap, inspection finding or data deviation, who should remedy it, or whether it can be accepted.",
+      "availableTo": [
+        "agent",
+        "user"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,3394 @@
+openapi: 3.1.0
+info:
+  title: Twill Backend API
+  version: 0.1.0
+  summary: REST API exposed by the Pekko HTTP api service.
+  description: |
+    Contract extracted from the Pekko HTTP routes in `api/src/main/scala/org/rknown/backend/api`.
+    Most write endpoints accept `application/x-www-form-urlencoded`; settings endpoints accept arbitrary JSON.
+    All requests have a 60s response timeout unless otherwise stated for the operation.
+    The body of each request should be a maximum of 8MB, unless otherwise specified for the given operation.
+    Response code 400 means invalid input data within a request.
+servers:
+  - url: http://localhost:8801
+    description: Local development server
+  - url: http://localhost/api
+    description: Default Compose installation, through the twill-apache gateway
+security:
+  - bearerAuth: []
+  - cmAccessTokenCookie: []
+tags:
+  - name: user
+  - name: graphs
+  - name: data
+  - name: files
+  - name: chat
+  - name: ml
+  - name: resources
+  - name: related-resources
+  - name: workspace
+  - name: teams
+  - name: folders
+paths:
+  /login:
+    post:
+      summary: Log in
+      description: |
+        Login user with several authentication methods. You can use login with email + password, with valid Google access token or with a Google ID.
+        
+        If the user logs in via a Google account and the user is not currently registered internally, then a user account is automatically created for them.
+  
+        After successful authentication, an internal access token with a given validity is returned to the user (can be specified using the lifetime parameter).
+      tags: [user]
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/LoginWithPasswordForm'
+                - $ref: '#/components/schemas/LoginWithTokenForm'
+                - $ref: '#/components/schemas/LoginWithGoogleForm'
+      responses:
+        '200':
+          $ref: '#/components/responses/AccessToken'
+        '400':
+          $ref: '#/components/responses/Error'
+  /register:
+    post:
+      summary: Register user
+      description: |
+        Registers a user by creating a user account with a password. This is an alternative to logging in with a Google ID or Google Access Token. If the user cannot or does not want to use Google authentication, they must create an account manually through this operation. Only email + password are required (the password must be 1 to 256 characters long).
+        
+        As part of registration, a validation code is sent to the user's email address. The user must enter this code through the `activateAccount` operation. The code is valid for 1 day. The user account is created only after a valid code is entered.
+      tags: [user]
+      operationId: register
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/RegisterForm'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '400':
+          $ref: '#/components/responses/Error'
+  /activate-account:
+    get:
+      summary: Activate account
+      description: Activates a newly created account. After user registration, the new user receives an email with an activation code. After entering the code through this operation, the account is created.
+      tags: [user]
+      operationId: activateAccount
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CodeQuery'
+      responses:
+        '200':
+          description: If a valid code was entered and the user was created successfully, an access token is returned immediately, so the user is logged in right away.
+          $ref: '#/components/responses/AccessToken'
+        '404':
+          description: This code is returned when the code is invalid or the user has already been registered in the past and cannot be registered again.
+          $ref: '#/components/responses/Error'
+        '400':
+          $ref: '#/components/responses/Error'
+  /reset-password:
+    post:
+      summary: Request password reset
+      description: |
+        If a user forgets their login password, they can reset it. In this operation, the user enters the email address where the password reset code will be sent (the process continues with the `changePassword` operation). The code is valid for 1 hour.
+      tags: [user]
+      operationId: resetPassword
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/ResetPasswordForm'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '400':
+          $ref: '#/components/responses/Error'
+  /change-password:
+    post:
+      summary: Change password with reset code
+      description: After requesting a password reset, a password reset code is sent by email. This code is submitted together with the new password in this request. If the code is valid, the user's password is changed and an access token is returned immediately, so the user does not need to log in again.
+      tags: [user]
+      operationId: changePassword
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [password, code]
+              properties:
+                password:
+                  description: New password.
+                  $ref: '#/components/schemas/Password'
+                code:
+                  type: string
+                  description: Password reset code received at the email address.
+      responses:
+        '200':
+          $ref: '#/components/responses/AccessToken'
+          description: Password was changed. An access token is returned.
+        '404':
+          $ref: '#/components/responses/Error'
+          description: Invalid code when changing the password.
+        '400':
+          $ref: '#/components/responses/Error'
+  /login-with-invitation-code:
+    get:
+      summary: Validate invitation code
+      description: Checks whether an invitation code for a newly invited workspace member is still valid for the given email address. The code is not consumed by this request.
+      tags: [user]
+      operationId: validateInvitationCode
+      security: []
+      parameters:
+        - name: email
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Email'
+          description: Email address of the invited user.
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 1500
+          description: Invitation code received in the workspace invitation email.
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+          description: The invitation code is valid for the given email address.
+        '404':
+          $ref: '#/components/responses/Error'
+          description: The invitation code is invalid or no longer exists for the given email address.
+        '400':
+          $ref: '#/components/responses/Error'
+    post:
+      summary: Log in with invitation code
+      description: Sets the first password for a user account created from a workspace invitation, consumes the invitation code, creates a login session, and returns an access token. The invitation code has no expiration, but it is removed after this operation or after any other successful login by the user.
+      tags: [user]
+      operationId: loginWithInvitationCode
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginWithInvitationCodeForm'
+      responses:
+        '200':
+          $ref: '#/components/responses/AccessToken'
+          description: Password was created and the user was logged in.
+        '404':
+          $ref: '#/components/responses/Error'
+          description: The invitation code is invalid or no longer exists for the given email address.
+        '400':
+          $ref: '#/components/responses/Error'
+  /user:
+    get:
+      summary: Get current user
+      description: Lists details of the currently logged-in user.
+      tags: [user]
+      operationId: getCurrentUser
+      responses:
+        '200':
+          description: Current user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+    post:
+      summary: Update current user
+      description: Updates the nickname, locale, and password. Only the fields included in the request are changed.
+      tags: [user]
+      operationId: updateCurrentUser
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                nick:
+                  description: New nickname.
+                  $ref: '#/components/schemas/Nick'
+                locale:
+                  description: Interface language setting (en, cs).
+                  $ref: '#/components/schemas/Locale'
+                password:
+                  description: New password.
+                  $ref: '#/components/schemas/Password'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '400':
+          $ref: '#/components/responses/Error'
+  /user/new-token:
+    post:
+      summary: Issue an internal access token
+      description: |
+        Issues a fresh internal access token for the authenticated user, including the configured login account.
+
+        - `exclusive=false` or an omitted field issues a regular `cm-` token. Successful authentication renews its idle timeout. It counts toward the limit of five regular tokens per user.
+        - `exclusive=true` issues an `ie-` token with a fixed lifetime from issuance. Use and session restoration leave its expiration fixed. It counts toward a separate limit of 50 exclusive tokens per user.
+
+        At capacity, issuance keeps the new token and revokes the previously issued token with the earliest expiration in the same group. Tokens in the other group are unaffected.
+
+        Session changes take effect in memory. The service saves active tokens when the user session closes and restores the last successfully saved state when the session opens again.
+      tags: [user]
+      operationId: issueUserAccessToken
+      requestBody:
+        required: false
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                lifetime:
+                  $ref: '#/components/schemas/TokenLifetime'
+                  description: Idle timeout for a regular token or fixed lifetime from issuance for an exclusive token, in minutes.
+                  default: 30
+                exclusive:
+                  type: boolean
+                  description: Use the literal form value `true` to issue an exclusive token or `false` to issue a regular token.
+                  default: false
+      responses:
+        '200':
+          $ref: '#/components/responses/AccessToken'
+          description: Fresh access token returned under `token` with a `cm-` or `ie-` prefix.
+        '400':
+          $ref: '#/components/responses/Error'
+          description: The supplied lifetime is empty, malformed, or outside the accepted range, or the exclusive field has a value other than `true` or `false`.
+        '401':
+          $ref: '#/components/responses/Error'
+          description: Authentication is required.
+  /user/settings:
+    get:
+      summary: Get user settings
+      description: Returns additional user settings. A JSON object with arbitrary properties is expected.
+      tags: [user]
+      operationId: getUserSettings
+      responses:
+        '200':
+          $ref: '#/components/responses/AnyJsonObject'
+    put:
+      summary: Save user settings
+      description: Saves additional user settings. The settings file is expected to be a JSON object with arbitrary properties.
+      tags: [user]
+      operationId: putUserSettings
+      requestBody:
+        $ref: '#/components/requestBodies/AnyJsonObject'
+      responses:
+        '200':
+          $ref: '#/components/responses/FileInfo'
+        '400':
+          $ref: '#/components/responses/Error'
+  /logout:
+    get:
+      summary: Log out
+      tags: [user]
+      operationId: logout
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+  /graphs:
+    get:
+      summary: List user graphs
+      description: This operation returns a list of all graphs that the user owns or can access either as an content editor or as a viewer (the user must be explicitly added as an editor or viewer for the given graph). This graph list is treated as the list of graphs within the currently logged-in user's user workspace.
+      tags: [graphs]
+      operationId: getGraphs
+      responses:
+        '200':
+          description: User graphs with role (contentEditor = can edit content of the graph, metadataEditor = can edit content and metadata of the graph and can delete the graph, viewer = read only).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GraphWithRole'
+    post:
+      summary: Create graph
+      description: Creates a new graph under the currently logged-in user (the graph owner). This operation creates an empty graph without content.
+      tags: [graphs]
+      operationId: createGraph
+      requestBody:
+        $ref: '#/components/requestBodies/CreateGraphForm'
+      responses:
+        '200':
+          description: Created graph.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Graph'
+        '400':
+          $ref: '#/components/responses/Error'
+  /graphs/{graphId}:
+    get:
+      summary: Get graph
+      description: Lists metadata for the given graph that the user can access.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+      tags: [graphs]
+      operationId: getGraph
+      responses:
+        '200':
+          description: Graph with current user role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphWithRole'
+        '400':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+          description: A graph with the given ID does not exist or the user does not have access to it.
+    post:
+      summary: Update graph
+      description: |
+        Updates the metadata included in the request for the given graph. This metadata may be updated only by the graph metadata editor (graph owner, workspace owner, and workspace admins).
+        
+        This request can explicitly define the list of users who will be able to edit or view the graph.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+      tags: [graphs]
+      operationId: updateGraph
+      requestBody:
+        $ref: '#/components/requestBodies/UpdateGraphForm'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+    delete:
+      summary: Delete graph
+      description: Deletes the graph, including its content and all associated attachments. This operation can be performed only by the graph metadata editor.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+      tags: [graphs]
+      operationId: deleteGraph
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '403':
+          $ref: '#/components/responses/Error'
+  /graphs/{graphId}/viewers:
+    get:
+      summary: List graph viewers
+      description: Lists all users explicitly assigned to this graph who may edit or read it. Only the graph metadata editor can access this list.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+      tags: [graphs]
+      operationId: getGraphViewers
+      responses:
+        '200':
+          description: Users explicitly assigned to the graph.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GraphViewer'
+        '403':
+          $ref: '#/components/responses/Error'
+  /graphs/{graphId}/folders:
+    get:
+      summary: List graph folders
+      description: Lists all folders to which the graph is assigned within the graph's workspace.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+      tags: [graphs, folders]
+      operationId: getGraphFolders
+      responses:
+        '200':
+          description: Folders assigned to the graph.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Folder'
+  /graphs/{graphId}/data:
+    get:
+      summary: Get graph RDF data
+      description: |
+        Lists the graph content in RDF. The RDF graph content should follow the defined graph ontology (see datamodels/graph-schema.ttl and datamodels/graph-shapes.ttl). The RDF formats returned by the operation are either Turtle or JSON-LD (depending on the Accept header; the default is JSON-LD).
+        
+        The content version can be reviewed using the returned `Revision` HTTP header.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+      tags: [data]
+      operationId: getGraphData
+      responses:
+        '200':
+          description: RDF graph data.
+          headers:
+            Revision:
+              schema:
+                type: integer
+                format: int64
+              description: A special incrementing HTTP header used to identify the version of the given graph content. When saving a graph, the content version can be checked; if it is not valid, a conflict is identified and the graph is not saved.
+          content:
+            text/turtle:
+              schema:
+                type: string
+            application/ld+json:
+              schema: {}
+    post:
+      summary: Save graph RDF data
+      description: |
+        Saves RDF data to the graph. The RDF graph content should follow the defined graph ontology (see datamodels/graph-schema.ttl and datamodels/graph-shapes.ttl). Supported RDF formats are Turtle and JSON-LD. The maximum allowed request size for this operation is 16 MB. This operation can be performed only by a user with the `contentEditor` or `metadataEditor` role, typically the owner, workspace owner, workspace admin, or graph editor. Graph content typically includes nodes (with a name, descriptions, metadata, status, type, and tag), relations between nodes (with an optional description), and any additional graph metadata.
+        
+        The request can include a `Revision` HTTP header containing the content version, which increments with each new version. For the graph to be saved, the `Revision` header value must be one greater than the current graph version. Otherwise a conflict occurred and the server returns 409 Conflict. If the header is not included in the request, this means a forced update and the content is saved without version checking.
+        
+        By default, all content data is saved to indexes in the background so that the request is not blocking and long-running. The `waitForIndexing` parameter can be used to make the save operation wait until the data is fully saved to all indexes.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - name: Revision
+          in: header
+          required: false
+          schema:
+            type: integer
+            format: int64
+          description: The version of the graph being saved must equal the current version + 1.
+        - name: waitForIndexing
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      tags: [data]
+      operationId: insertGraphData
+      requestBody:
+        required: true
+        content:
+          text/turtle:
+            schema:
+              type: string
+          application/ld+json:
+            schema: {}
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+          headers:
+            Revision:
+              schema:
+                type: integer
+                format: int64
+              description: Current graph version (revision) after saving.
+        '409':
+          $ref: '#/components/responses/Error'
+          description: A version conflict occurred. The graph was not saved.
+        '403':
+          $ref: '#/components/responses/Error'
+          description: The user does not have permission to edit the graph.
+        '400':
+          $ref: '#/components/responses/Error'
+        '413':
+          $ref: '#/components/responses/Error'
+          description: The request size is larger than 16 MB.
+  /graphs/{graphId}/files:
+    get:
+      summary: List graph files
+      description: Returns metadata for source files attached to the graph. Published optimized PDFs and compressed Markdown files are derived artifacts and are omitted from this listing; use their dedicated operations to discover them.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+      tags: [files]
+      operationId: getGraphFiles
+      responses:
+        '200':
+          $ref: '#/components/responses/FileInfoArray'
+  /graphs/{graphId}/files/{fileName}:
+    get:
+      summary: Download graph file
+      description: |
+        Downloads the content of a file attached to the graph. The file content is downloaded as a stream.
+        
+        The `Range` header can also be used in the request, for example `Range: bytes=0-1023`. This makes it possible to retrieve only parts of the file content. When the Range header is used, the operation returns `Content-Range: bytes <from>-<to>/*`. The operation also returns the following headers: `Accept-Ranges: bytes`, `Cache-Control: max-age=604800`, Last-Modified, ETag, Content-Type, and Content-Length.
+        
+        Content version checking mechanisms can also be used in the request. The `If-Modified-Since` header and `If-Match` can be used (see the HEAD request).
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - $ref: '#/components/parameters/FileName'
+        - name: Range
+          in: header
+          required: false
+          schema:
+            type: string
+          description: Range of file content to return.
+      tags: [files]
+      operationId: downloadGraphFile
+      responses:
+        '200':
+          description: File content.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          headers:
+            Accept-Ranges:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+            Last-Modified:
+              schema:
+                type: string
+            ETag:
+              schema:
+                type: string
+        '404':
+          $ref: '#/components/responses/Error'
+          description: The file does not exist.
+    head:
+      summary: Get graph file headers
+      description: |
+        Returns only metadata headers for the file and checks content versions.
+        
+        If the `If-Modified-Since` header is used and the file timestamp is less than or equal to the timestamp provided in the header, the `304 NotModified` response is returned. Otherwise request evaluation continues. If the `If-Match` header is used and the etag provided in the header does not match the file etag, 412 PreconditionFailed is returned. Otherwise request evaluation continues. If all conditions pass, 200 is returned with headers only, as in the GET request.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - $ref: '#/components/parameters/FileName'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IfModifiedSince'
+      tags: [ files ]
+      operationId: headGraphFile
+      responses:
+        '200':
+          description: HTTP headers only.
+        '304':
+          description: NotModified response if the file timestamp is less than or equal to the timestamp provided in the header.
+        '412':
+          description: The HTTP header in the request has a different etag than the file etag.
+    put:
+      summary: Upload graph file
+      description: |
+        Uploads a source file to the graph. Derived filenames cannot be uploaded directly. Replacing a source invalidates its optimized PDFs, published compressed Markdown, and temporary compression state. This operation can be performed only by a graph content editor. The optional `If-Match` header can be used to check data integrity and prevent conflicts. Any content type can be saved.
+        
+        The request timeout does not apply to file uploads, and the maximum uploaded file size is configured through backend variables.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - $ref: '#/components/parameters/FileName'
+        - $ref: '#/components/parameters/IfMatch'
+      tags: [files]
+      operationId: uploadGraphFile
+      requestBody:
+        required: true
+        content:
+          '*/*':
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+          headers:
+            ETag:
+              schema:
+                type: string
+        '409':
+          $ref: '#/components/responses/Error'
+        '400':
+          $ref: '#/components/responses/Error'
+    delete:
+      summary: Delete graph file
+      description: Deletes a source file and all optimized PDFs and published compressed Markdown. Derived filenames cannot be deleted directly. This operation can be performed only by a graph content editor.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - $ref: '#/components/parameters/FileName'
+      tags: [files]
+      operationId: deleteGraphFile
+      responses:
+        '200':
+          $ref: '#/components/responses/FileInfo'
+        '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /graphs/{graphId}/files/{fileName}/create-graph:
+    post:
+      summary: Create graph content from file
+      description: |
+        Automatically creates graph content (graphId) from a published source (must be .pdf, .txt or .md), optimized PDF, or compressed Markdown file (fileName) associated with the graph. During this process, text is extracted from the file and a graph summarizing the text according to predefined rules is created from the text. This operation is often very time-consuming, so it is performed asynchronously. The operation only starts the process and returns the task ID. The `/create-graph-status` operation is then used to monitor the task status.
+        
+        Graph creation is performed in multiple steps using an LLM and internal mapping of discovered entities to already existing resources stored in the knowledge graph. Individual extraction steps can be enabled or configured via the `options` parameter, described by the `MlOptions` schema.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - $ref: '#/components/parameters/FileName'
+      tags: [files, ml]
+      operationId: createGraphFromFile
+      requestBody:
+        $ref: '#/components/requestBodies/CreateGraphFromSourceForm'
+      responses:
+        '200':
+          description: If the task was created successfully, the operation returns the task ID as text/plain content.
+          content:
+            text/plain:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/Error'
+  /graphs/{graphId}/files/{fileName}/optimized-pdf:
+    get:
+      summary: List optimized PDFs
+      description: Returns `<source-stem>.optimized.pdf`, or numbered `<source-stem>.optimized.<positive-index>.pdf` files in ascending numeric index order. The `fileName` path parameter must identify a source file, not a derived file. Returns 200 with an empty array when the source or its optimized PDFs do not exist.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - $ref: '#/components/parameters/FileName'
+      tags: [files]
+      operationId: getOptimizedPdfFiles
+      responses:
+        '200':
+          $ref: '#/components/responses/FileInfoArray'
+        '400':
+          $ref: '#/components/responses/Error'
+    delete:
+      summary: Delete optimized PDFs
+      description: Deletes all optimized PDF variants and published compressed Markdown created from the source document {fileName}. The `fileName` path parameter must identify an existing source file, not a derived file. The source document itself is preserved and derived files do not affect source storage quota. This operation can be performed only by a graph content editor.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - $ref: '#/components/parameters/FileName'
+      tags: [files]
+      operationId: deleteOptimizedPdfFiles
+      responses:
+        '200':
+          $ref: '#/components/responses/FileInfoArray'
+        '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+    post:
+      summary: Optimize file to PDF
+      description: |
+        Optimizes the source document {fileName}. Optimization converts it to `<source-stem>.optimized.pdf`, or splits it into ordered `<source-stem>.optimized.<positive-index>.pdf` files bounded by both size and page-count parameters. Adjacent parts may repeat the requested number of overlapping pages. An already bounded PDF is still copied to the optimized name.
+
+        The `fileName` path parameter must identify an existing source file, not a derived file. The size and page limits must be positive, while `overlappingPages` must be non-negative and defaults to zero.
+        
+        This operation can be more time-consuming, so the request timeout limit is set to 2 minutes.
+        
+        Before conversion, the operation invalidates previous optimized PDFs and published compressed Markdown. It returns the newly created optimized documents in order.
+        
+        This operation can be performed only by a graph content editor.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - $ref: '#/components/parameters/FileName'
+      tags: [files]
+      operationId: optimizeFileToPdf
+      requestBody:
+        $ref: '#/components/requestBodies/OptimizeFileToPdfForm'
+      responses:
+        '200':
+          $ref: '#/components/responses/FileInfoArray'
+        '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/Error'
+  /graphs/{graphId}/files/{fileName}/compressed:
+    get:
+      summary: Get compressed Markdown metadata
+      description: Returns metadata for the published `<source-stem>.compressed.md` file. The `fileName` path parameter must identify a source file, not a derived file. Returns 404 when the source or its published compressed result does not exist.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - $ref: '#/components/parameters/FileName'
+      tags: [files]
+      operationId: getCompressedFile
+      responses:
+        '200':
+          $ref: '#/components/responses/FileInfo'
+        '400':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+    post:
+      summary: Compress optimized PDFs to Markdown
+      description: |
+        Synchronously compresses the source document's optimized PDFs to Markdown. The `fileName` path parameter must identify an existing source file, not a derived file, and at least one optimized PDF must already exist.
+
+        A single optimized PDF is compressed directly using `maxOutputTokens`. Multiple numbered PDFs are compressed with an effective per-chunk limit of `min(maxOutputTokensPerChunk, configured server maximum / 2)` and recursively merged in source order. Intermediate merges use the effective per-chunk limit; the operation that creates the final Markdown uses `maxOutputTokens`.
+
+        Completed instance-local temporary leaf and merge results are deterministic and are reused after a failure. Reuse is keyed only by graph and source stem: changed token limits or `options` are not considered. Invoke DELETE on this `compressed` resource before intentionally retrying with different compression parameters.
+
+        Replacing or deleting the source and creating or deleting optimized PDFs invalidates the published compressed file and all related temporary state.
+
+        The HTTP request timeout is configured by the backend. A timeout response does not cancel compression: processing and the source-specific mutation lock continue until the underlying operation finishes. An immediate conflicting retry on the same graph and source therefore returns 409 Conflict, while mutations for other sources remain independent.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - $ref: '#/components/parameters/FileName'
+      tags: [files]
+      operationId: compressFile
+      requestBody:
+        $ref: '#/components/requestBodies/CompressFileForm'
+      responses:
+        '200':
+          $ref: '#/components/responses/FileInfo'
+        '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/Error'
+    delete:
+      summary: Delete compressed Markdown state
+      description: Idempotently deletes the published compressed file and every source-specific temporary compression artifact for an existing source file. The `fileName` path parameter must identify a source file, not a derived file. The response contains metadata for the deleted published file, or null when only temporary state or no compression state existed. This operation can be performed only by a graph content editor.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - $ref: '#/components/parameters/FileName'
+      tags: [files]
+      operationId: deleteCompressedFile
+      responses:
+        '200':
+          $ref: '#/components/responses/OptionalFileInfo'
+        '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /graphs/{graphId}/chat:
+    get:
+      summary: List graph chat sessions
+      description: This operation returns a list of all chat sessions associated with the given graph. A chat session is a record of a conversation between the user and the AI assistant that the user can continue at any time.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+      tags: [chat]
+      operationId: getGraphChatSessions
+      responses:
+        '200':
+          description: Chat sessions associated with the graph.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GraphChatSession'
+    put:
+      summary: Create graph chat session
+      description: |
+        Creates a new chat session for the graph. When creating a graph chat session, a JSON array is streamed with objects containing header (chat metadata such as title and context summary), context (list of resource URIs used in the context), attachment (file attachments included in the context), and the conversation as repeated question and answer objects.
+        
+        This operation returns the created graph chat session, including the chat ID and metadata. This operation can be performed only by a graph content editor.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+      tags: [chat]
+      operationId: createGraphChatSession
+      requestBody:
+        $ref: '#/components/requestBodies/GraphChatInputStream'
+      responses:
+        '200':
+          $ref: '#/components/responses/GraphChatSession'
+        '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /graphs/{graphId}/chat/{chatId}:
+    get:
+      summary: Get graph chat session
+      description: Returns metadata for the graph chat session with the given UUID.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - $ref: '#/components/parameters/ChatId'
+      tags: [chat]
+      operationId: getGraphChatSession
+      responses:
+        '200':
+          $ref: '#/components/responses/GraphChatSession'
+        '404':
+          $ref: '#/components/responses/Error'
+    delete:
+      summary: Delete graph chat session
+      description: Deletes the graph chat session with the given UUID. This operation can be performed only by a graph content editor.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - $ref: '#/components/parameters/ChatId'
+      tags: [chat]
+      operationId: deleteGraphChatSession
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '403':
+          $ref: '#/components/responses/Error'
+  /graphs/{graphId}/chat/{chatId}/qa:
+    get:
+      summary: Get graph chat conversation
+      description: |
+        Returns the conversation for the given graph chat session. The conversation consists of an array of JSON objects, where each object is identified by its key and belongs to one of the following types:
+        
+        * `context`: URI of a resource that is part of the context of the given graph chat session.
+        * `attachment`: Information about an attached chat file that is part of the context.
+        * `question`: User question to the AI assistant.
+        * `answer`: AI assistant answer to the given question.
+        
+        The JSON objects are returned in the order `context`, `attachment`, followed by alternating `question` and `answer` pairs. The order of the pairs determines their sequence in the conversation.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - $ref: '#/components/parameters/ChatId'
+      tags: [chat]
+      operationId: getGraphChatQas
+      responses:
+        '200':
+          description: Array of JSON objects with conversation details.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GraphChatOutput'
+    put:
+      summary: Add graph chat conversation items
+      description: |
+        Adds additional question-answer pairs to the graph chat session conversation. The `after-index` query parameter can also be used to specify exactly where in the conversation to insert the given question-answer pair (by default, it is always inserted at the end of the conversation). This operation can be performed only by a graph content editor.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - $ref: '#/components/parameters/ChatId'
+        - name: after-index
+          in: query
+          required: false
+          description: Index of the question-answer pair after which to insert the question-answer sequence from this request.
+          schema:
+            type: integer
+      tags: [chat]
+      operationId: addGraphChatQa
+      requestBody:
+        $ref: '#/components/requestBodies/GraphChatQuestionAnswerStream'
+      responses:
+        '200':
+          $ref: '#/components/responses/GraphChatSession'
+        '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+    delete:
+      summary: Delete graph chat conversation item
+      description: Removes the question-answer pair from the graph chat session conversation at the given index (zero-based). This operation can be performed only by a graph content editor.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - $ref: '#/components/parameters/ChatId'
+        - name: index
+          in: query
+          required: true
+          schema:
+            type: integer
+      tags: [chat]
+      operationId: removeGraphChatQa
+      responses:
+        '200':
+          $ref: '#/components/responses/GraphChatSession'
+        '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /graphs/{graphId}/chat/{chatId}/attachment:
+    put:
+      summary: Add graph chat context attachments
+      description: Inserts a context attachment into the conversation of the given graph chat session. This operation does not upload any file; it only specifies which files already attached to the graph will be used for the context of this conversation. The request contains a JSON array of objects, where each object identifies exactly one attachment. This operation can be performed only by a graph content editor.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - $ref: '#/components/parameters/ChatId'
+      tags: [chat]
+      operationId: addGraphChatAttachments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/GraphChatAttachment'
+      responses:
+        '200':
+          $ref: '#/components/responses/GraphChatSession'
+        '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /graphs/{graphId}/chat/{chatId}/attachment/{fileName}:
+    delete:
+      summary: Remove graph chat context attachment
+      description: Removes a context attachment from the graph chat session. This operation does not delete the file, only the file assignment to the chat. The fileName is the realName (the actual file name). This operation can be performed only by a graph content editor.
+      parameters:
+        - $ref: '#/components/parameters/GraphId'
+        - $ref: '#/components/parameters/ChatId'
+        - $ref: '#/components/parameters/FileName'
+      tags: [chat]
+      operationId: removeGraphChatAttachment
+      responses:
+        '200':
+          $ref: '#/components/responses/GraphChatSession'
+        '403':
+          $ref: '#/components/responses/Error'
+  /create-graph-from-text:
+    post:
+      summary: Create graph from text
+      description: |
+        Same as `createGraphFromFile`, but the input is not a file; it is text in a POST parameter.
+
+        As with `createGraphFromFile`, extraction steps can be enabled or configured via the `options` parameter, described by the `MlOptions` schema.
+      tags: [ml]
+      operationId: createGraphFromText
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/CreateGraphFromSourceForm'
+                - type: object
+                  required: [text]
+                  properties:
+                    text:
+                      type: string
+      responses:
+        '200':
+          description: Created extraction task ID.
+          content:
+            text/plain:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/Error'
+  /create-graph-status:
+    get:
+      summary: Get create graph task status
+      description: |
+        After an extraction task is created using the `createGraphFromFile` or `createGraphFromText` operation, this operation returns the current task status, including progress, logs, intermediate results, or the final result if the task has already been completed.
+        
+        Reading intermediate results and logs is streaming. Once intermediate results and logs are read, they are removed from memory and will no longer be shown in the next status request. Therefore, each response returns only newly received (not yet fetched) results. After the final result is fetched, the task status request returns 404.
+        
+        If an error occurred while executing the task, the operation returns 500 with an error description.
+      tags: [ml]
+      operationId: createGraphStatus
+      parameters:
+        - name: taskId
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/NonEmptyShortText'
+      responses:
+        '200':
+          $ref: '#/components/responses/TaskStatus'
+        '404':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /similar-resources-from-text:
+    post:
+      summary: Find similar resources from text
+      description: |
+        Finds resources in the accessible knowledge graph that are semantically similar to the supplied text. The text is embedded and compared with indexed resource content, then the result can be constrained by scope, tags, semantic types, last-modified timestamp filters, and status filters.
+
+        Use this operation when the client has a free-form user query or a text excerpt and needs candidate resources that may describe the same topic, decision, task, risk, person, or other governance entity. Returned resources are ranked by the backend similarity and reciprocal-rank-fusion scores.
+      tags: [ml]
+      operationId: similarResourcesFromText
+      requestBody:
+        $ref: '#/components/requestBodies/FulltextRelatedForm'
+      responses:
+        '200':
+          $ref: '#/components/responses/SimilarResources'
+        '400':
+          $ref: '#/components/responses/Error'
+  /resources:
+    get:
+      summary: Describe resources
+      description: |
+        Describes one or more resources by URI. A resource is an aggregated view of graph nodes with the same URI across all graphs visible in the selected scopes.
+
+        The response contains labels, notes, tags, current statuses, and creation/modification timestamps aggregated from accessible graphs. If no `uri` value is supplied, the backend returns an empty array.
+      tags: [resources]
+      operationId: describeResourcesGet
+      parameters:
+        - name: uri
+          in: query
+          required: false
+          description: Resource URI to describe. Repeat the parameter to describe multiple resources in one request.
+          schema:
+            type: array
+            maxItems: 100
+            items:
+              type: string
+        - $ref: '#/components/parameters/ScopeQueryRepeated'
+      responses:
+        '200':
+          $ref: '#/components/responses/DescribedResources'
+        '400':
+          $ref: '#/components/responses/Error'
+    post:
+      summary: Describe resources from form data
+      description: Same as `describeResourcesGet`, but accepts repeated `uri` and `scope` values as form fields.
+      tags: [resources]
+      operationId: describeResourcesPost
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                uri:
+                  description: Resource URI to describe. Repeat the field to describe multiple resources.
+                  type: array
+                  maxItems: 100
+                  items:
+                    type: string
+                scope:
+                  description: Scope values that limit where resource data is aggregated from.
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Scope'
+      responses:
+        '200':
+          $ref: '#/components/responses/DescribedResources'
+  /resources/fulltext:
+    get:
+      summary: Search resources by full text
+      description: |
+        Searches resources by full-text query in the accessible knowledge graph. Results are resource-level matches, not graph documents, and include the matching resource URI, labels, and scopes where the resource was found.
+
+        Filters can restrict the search to scopes, simple tags, semantic tags, last-modified timestamps, and statuses. Sorting can be controlled with repeated `sort` values.
+      tags: [resources]
+      operationId: fulltextResources
+      parameters:
+        - $ref: '#/components/parameters/TextQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - $ref: '#/components/parameters/ScopeQueryRepeated'
+        - $ref: '#/components/parameters/TagQueryRepeated'
+        - name: ntag
+          in: query
+          required: false
+          description: Simple tags that must not be assigned to the resource.
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/NonEmptyShortText'
+        - name: stag
+          in: query
+          required: false
+          description: Semantic tags/types that must be assigned to the resource.
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/NonEmptyShortText'
+        - $ref: '#/components/parameters/TimestampQueryRepeated'
+        - $ref: '#/components/parameters/StatusQueryRepeated'
+        - name: sort
+          in: query
+          required: false
+          description: Sort directives. Use `score`, `relevance`, `created`, or `modified`; prefix with `+` for ascending or `-` for descending. No prefix is treated as descending.
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/NonEmptyShortText'
+      responses:
+        '200':
+          $ref: '#/components/responses/FulltextResources'
+        '400':
+          $ref: '#/components/responses/Error'
+  /related-resources:
+    post:
+      summary: Find related resources
+      description: |
+        Finds resources related to one or more input resources. Relatedness is derived from graph structure, shared graph context, and optional boosting resources.
+
+        Use `resource` for the primary resources, `gr` for graph resources that should be treated as strong context (the result must not contain any resource from `gr`), and `or` for other context resources (a resource from `or` can appear in the result). The repeated boost arrays are aligned by index with the corresponding resource arrays.
+        
+        You can apply additional filters to select related resources by their tags and search resources in specified scopes. Sorting can be controlled with repeated `sort` values. Supported fields are `score`, `created`, and `modified`; prefix a field with `+` for ascending or `-` for descending. No prefix is treated as descending. When multiple `sort` values are supplied, they are applied in order.
+      tags: [related-resources]
+      operationId: relatedResources
+      requestBody:
+        $ref: '#/components/requestBodies/RelatedResourcesForm'
+      responses:
+        '200':
+          $ref: '#/components/responses/RelatedResources'
+        '400':
+          $ref: '#/components/responses/Error'
+  /direct-paths:
+    post:
+      summary: Find direct paths between resources
+      description: |
+        Finds direct graph edges between the supplied resources within the selected scopes. Each response item represents a single direct path with a source resource URI, target resource URI, edge URI, and edge label.
+
+        Use `exclude` to omit already processed source-target pairs from the result. The backend accepts each `exclude` form value as a serialized triple object.
+      tags: [related-resources]
+      operationId: directPaths
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [limit]
+              properties:
+                resource:
+                  description: Resource URI included in the path search. Repeat the field for multiple resources.
+                  type: array
+                  items:
+                    type: string
+                exclude:
+                  type: array
+                  items:
+                    type: string
+                    description: Serialized `StringTriple` accepted by the server unmarshaller, for example `{"s":"sourceUri","p":"edgeUri","o":"targetUri"}`.
+                limit:
+                  type: integer
+                  minimum: 1
+                  description: Maximum number of direct paths to return.
+                scope:
+                  description: Scopes in which direct paths are searched.
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Scope'
+      responses:
+        '200':
+          $ref: '#/components/responses/DirectPaths'
+        '400':
+          $ref: '#/components/responses/Error'
+  /workspace:
+    get:
+      summary: List workspaces
+      description: Lists all shared workspaces that the logged-in user can access.
+      tags: [workspace]
+      operationId: getWorkspaces
+      responses:
+        '200':
+          $ref: '#/components/responses/Workspaces'
+    post:
+      summary: Create workspace
+      description: Creates a new workspace. The logged-in user becomes the workspace owner, and the backend creates the workspace metadata and default workspace structures such as the primary `Everyone` team.
+      tags: [workspace]
+      operationId: createWorkspace
+      requestBody:
+        $ref: '#/components/requestBodies/NameForm'
+      responses:
+        '200':
+          description: Created workspace.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workspace'
+        '400':
+          $ref: '#/components/responses/Error'
+  /workspace/{workspaceId}:
+    get:
+      summary: Get workspace
+      description: Returns workspace details together with the role of the logged-in user in that workspace.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      tags: [workspace]
+      operationId: getWorkspace
+      responses:
+        '200':
+          $ref: '#/components/responses/WorkspaceWithRole'
+    post:
+      summary: Rename workspace
+      description: Renames the workspace. Only the primary workspace owner can perform this operation.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      tags: [workspace]
+      operationId: renameWorkspace
+      requestBody:
+        $ref: '#/components/requestBodies/NameForm'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+    delete:
+      summary: Delete workspace
+      description: Deletes the workspace and its workspace-level metadata. Only the primary workspace owner can perform this operation. This operation also deletes all graphs attached to the workspace.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      tags: [workspace]
+      operationId: deleteWorkspace
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '403':
+          $ref: '#/components/responses/Error'
+  /workspace/{workspaceId}/settings:
+    get:
+      summary: Get workspace settings
+      description: Downloads the arbitrary JSON settings document stored for the workspace. The backend returns it as a file-like JSON response and may include entity metadata headers used by conditional updates. The backend is schema-agnostic, but in Twill this document is by convention the workspace's `customization.json` (glossary "Customization File") conforming to `customization/customization.schema.json`. A newly created workspace has an empty settings document until the first PUT (see POST `/workspace`).
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      tags: [workspace]
+      operationId: getWorkspaceSettings
+      responses:
+        '200':
+          $ref: '#/components/responses/AnyJsonObject'
+        '403':
+          $ref: '#/components/responses/Error'
+    put:
+      summary: Replace workspace settings
+      description: Replaces the arbitrary JSON settings document stored for the workspace. Workspace owners and admins can update settings; `If-Match` can be used to avoid overwriting a newer settings document. There is no partial update — clients must read-modify-write the full document. In Twill the document is the workspace's `customization.json` (see GET).
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/IfMatch'
+      tags: [workspace]
+      operationId: putWorkspaceSettings
+      requestBody:
+        $ref: '#/components/requestBodies/AnyJsonObject'
+      responses:
+        '200':
+          $ref: '#/components/responses/FileInfo'
+        '409':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '400':
+          $ref: '#/components/responses/Error'
+  /workspace/{workspaceId}/graphs:
+    get:
+      summary: List workspace graphs
+      description: Lists all graphs assigned to the workspace that the logged-in user can access. Each item includes the user's graph role and the folders that contain the graph.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      tags: [workspace, graphs]
+      operationId: getWorkspaceGraphs
+      responses:
+        '200':
+          $ref: '#/components/responses/WorkspaceGraphs'
+  /workspace/{workspaceId}/transfer-ownership:
+    post:
+      summary: Transfer workspace ownership
+      description: Transfers primary workspace ownership to another existing user identified by email. Only the current primary workspace owner can perform this operation.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      tags: [workspace]
+      operationId: transferWorkspaceOwnership
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [user]
+              properties:
+                user:
+                  $ref: '#/components/schemas/NonEmptyShortText'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '403':
+          $ref: '#/components/responses/Error'
+        '400':
+          $ref: '#/components/responses/Error'
+  /workspace/{workspaceId}/secondary-owners:
+    get:
+      summary: List workspace admins
+      description: Lists workspace admins. The backend calls these users secondary owners; in Twill terminology they are workspace admins.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      tags: [workspace]
+      operationId: getWorkspaceSecondaryOwners
+      responses:
+        '200':
+          $ref: '#/components/responses/Users'
+    post:
+      summary: Add workspace admin
+      description: Adds an existing user as a workspace admin. Workspace owners and existing workspace admins can perform this operation.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      tags: [workspace]
+      operationId: addWorkspaceSecondaryOwner
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [user]
+              properties:
+                user:
+                  $ref: '#/components/schemas/Email'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '403':
+          $ref: '#/components/responses/Error'
+        '400':
+          $ref: '#/components/responses/Error'
+  /workspace/{workspaceId}/secondary-owners/{email}:
+    delete:
+      summary: Remove workspace admin
+      description: Removes a workspace admin assignment from the user identified by email. Workspace owners and existing workspace admins can perform this operation.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/EmailPath'
+      tags: [workspace]
+      operationId: removeWorkspaceSecondaryOwner
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '403':
+          $ref: '#/components/responses/Error'
+  /workspace/{workspaceId}/teams:
+    get:
+      summary: List teams
+      description: Lists teams in the workspace visible to the logged-in user. Workspace owners/admins see all teams; team editors see teams they can manage. Each team item also includes folders assigned to that team.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      tags: [teams]
+      operationId: getTeams
+      responses:
+        '200':
+          $ref: '#/components/responses/TeamsWithFolders'
+    post:
+      summary: Create team
+      description: Creates a team in the workspace. Only workspace owners and workspace admins can create teams.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      tags: [teams]
+      operationId: createTeam
+      requestBody:
+        $ref: '#/components/requestBodies/NameForm'
+      responses:
+        '200':
+          $ref: '#/components/responses/Team'
+        '403':
+          $ref: '#/components/responses/Error'
+  /workspace/{workspaceId}/teams/{teamId}:
+    get:
+      summary: Get team
+      description: Returns details of a team visible to the logged-in user.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/TeamId'
+      tags: [teams]
+      operationId: getTeam
+      responses:
+        '200':
+          $ref: '#/components/responses/Team'
+    post:
+      summary: Rename team
+      description: Renames a team. Only workspace owners and workspace admins can rename teams. The primary `Everyone` team is immutable.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/TeamId'
+      tags: [teams]
+      operationId: renameTeam
+      requestBody:
+        $ref: '#/components/requestBodies/NameForm'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '403':
+          $ref: '#/components/responses/Error'
+        '400':
+          $ref: '#/components/responses/Error'
+    delete:
+      summary: Delete team
+      description: Deletes a team. Only workspace owners and workspace admins can delete teams. The primary `Everyone` team cannot be deleted.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/TeamId'
+      tags: [teams]
+      operationId: deleteTeam
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '403':
+          $ref: '#/components/responses/Error'
+  /workspace/{workspaceId}/teams/{teamId}/members:
+    get:
+      summary: List team members
+      description: Lists members of the team, including whether each member has the team editor role.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/TeamId'
+      tags: [teams]
+      operationId: getTeamMembers
+      responses:
+        '200':
+          $ref: '#/components/responses/TeamMembers'
+    post:
+      summary: Add team members
+      description: |
+        Adds one or more users to the team. Form input adds a single email and role flag; JSON input adds multiple email addresses at once. An email can be in the wildcard form, e.g. `*@example.com`. It means that any with an email address with a specific domain has access to the workspace.
+
+        Users do not have to be registered before being added. Adding a user to any team also makes the user a workspace member and a member of the workspace's `Everyone` team.
+        
+        Only workspace owner, admins and a team editor can add new members to the team. 
+        
+        If a member is added to the workspace, the email notification is sent to each new member.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/TeamId'
+      tags: [teams]
+      operationId: addTeamMembers
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [email, editor]
+              properties:
+                email:
+                  $ref: '#/components/schemas/Email'
+                  description: Email address of the user to add to the team.
+                editor:
+                  description: Whether the added user should be a team editor.
+                  type: boolean
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/Email'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '403':
+          $ref: '#/components/responses/Error'
+        '400':
+          $ref: '#/components/responses/Error'
+  /workspace/{workspaceId}/teams/{teamId}/members/{email}:
+    delete:
+      summary: Remove team member
+      description: Removes a user from the team. Removing a user from the `Everyone` team removes that user from the workspace and all workspace teams. Only workspace owner, admins and a team member can perform this operation.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/TeamId'
+        - $ref: '#/components/parameters/EmailPath'
+      tags: [teams]
+      operationId: removeTeamMember
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '403':
+          $ref: '#/components/responses/Error'
+  /workspace/{workspaceId}/folders:
+    get:
+      summary: List folders
+      description: Lists folders in the workspace that the logged-in user can read. Each item is returned together with the effective folder permissions granted to the user.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      tags: [folders]
+      operationId: getFolders
+      responses:
+        '200':
+          $ref: '#/components/responses/FoldersWithPermissions'
+    post:
+      summary: Create folder
+      description: Creates a folder in the workspace. Folders can be nested by supplying a parent folder ID. Only workspace owners and workspace admins can create folders.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      tags: [folders]
+      operationId: createFolder
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  $ref: '#/components/schemas/NonEmptyShortText'
+                parent:
+                  type: string
+                  description: Optional parent folder ID. If omitted, the folder is created at the workspace root.
+      responses:
+        '200':
+          $ref: '#/components/responses/Folder'
+        '403':
+          $ref: '#/components/responses/Error'
+        '400':
+          $ref: '#/components/responses/Error'
+  /workspace/{workspaceId}/folders/{folderId}:
+    get:
+      summary: Get folder
+      description: Returns folder details and effective permissions for the logged-in user. The user must have at least read access to the folder.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/FolderId'
+      tags: [folders]
+      operationId: getFolder
+      responses:
+        '200':
+          $ref: '#/components/responses/FolderWithPermissions'
+    post:
+      summary: Update folder
+      description: Updates folder name and/or parent folder assignment. Supplying an empty `parent` value moves the folder to the workspace root. Only workspace owners and workspace admins can update folders.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/FolderId'
+      tags: [folders]
+      operationId: updateFolder
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name:
+                  $ref: '#/components/schemas/NonEmptyShortText'
+                  description: New folder name. If omitted, the name is not changed.
+                parent:
+                  type: string
+                  description: Empty string moves the folder to root.
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '403':
+          $ref: '#/components/responses/Error'
+        '400':
+          $ref: '#/components/responses/Error'
+    delete:
+      summary: Delete folder
+      description: Deletes the folder. Graphs inside the folder are not deleted; only the folder assignment is removed. Only workspace owners and workspace admins can delete folders.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/FolderId'
+      tags: [folders]
+      operationId: deleteFolder
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '403':
+          $ref: '#/components/responses/Error'
+  /workspace/{workspaceId}/folders/{folderId}/graphs:
+    get:
+      summary: List folder graphs
+      description: Lists graphs assigned to the folder that the logged-in user can access. The response exposes each graph with the effective graph role for the user.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/FolderId'
+      tags: [folders, graphs]
+      operationId: getFolderGraphs
+      responses:
+        '200':
+          $ref: '#/components/responses/FolderGraphs'
+    post:
+      summary: Add graph to folder
+      description: Adds an existing graph to the folder. The graph must belong to the same workspace. The user must have `canAdd` permission for the folder or be workspace owner or admin.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/FolderId'
+      tags: [folders, graphs]
+      operationId: addGraphToFolder
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [graph]
+              properties:
+                graph:
+                  type: string
+                  description: Graph ID in `name` form.
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '403':
+          $ref: '#/components/responses/Error'
+  /workspace/{workspaceId}/folders/{folderId}/graphs/{graphId}:
+    delete:
+      summary: Remove graph from folder
+      description: Removes a graph from the folder without deleting the graph. A user can remove their own graph, or any graph if they have `canRemove` permission for the folder or are workspace owner or admins.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/FolderId'
+        - $ref: '#/components/parameters/GraphId'
+      tags: [folders, graphs]
+      operationId: removeGraphFromFolder
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '403':
+          $ref: '#/components/responses/Error'
+  /workspace/{workspaceId}/folders/{folderId}/teams:
+    get:
+      summary: List folder teams
+      description: Lists teams assigned to the folder together with their folder permission levels.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/FolderId'
+      tags: [folders, teams]
+      operationId: getFolderTeams
+      responses:
+        '200':
+          $ref: '#/components/responses/FolderTeams'
+    post:
+      summary: Assign team to folder
+      description: Assigns a team to the folder and sets its folder permissions. Only workspace owners and workspace admins can change folder team assignments.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/FolderId'
+      tags: [folders, teams]
+      operationId: addTeamToFolder
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [team]
+              properties:
+                team:
+                  type: string
+                  description: Team ID in `name` form.
+                permissionLevel:
+                  description: Permission levels granted to the team for this folder. `canRead` allows reading graphs in the folder, `canAdd` also allows adding own graphs and editing folder graphs, and `canRemove` allows removing graphs from the folder.
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/PermissionLevel'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '403':
+          $ref: '#/components/responses/Error'
+  /workspace/{workspaceId}/folders/{folderId}/teams/{teamId}:
+    delete:
+      summary: Remove team from folder
+      description: Removes a team assignment from the folder. This does not delete the team itself. Only workspace owners and workspace admins can perform this operation.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/FolderId'
+        - $ref: '#/components/parameters/TeamId'
+      tags: [folders, teams]
+      operationId: removeTeamFromFolder
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '403':
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Twill access token
+      description: |
+        Access token passed in the `Authorization` header as `Bearer <token>`.
+        This is the first authentication method evaluated by the backend.
+
+        The token value is the `token` string returned by login-like endpoints
+        using the `AccessToken` response schema. Internal Twill session tokens
+        are serialized with the `cm-` prefix, for example `cm-<random-token>`.
+        Google access tokens may also be accepted by the backend and are
+        interpreted as Google tokens unless the value starts with `cm-`.
+    cmAccessTokenCookie:
+      type: apiKey
+      in: cookie
+      name: cmAccessToken
+      description: |
+        Access token passed as the `cmAccessToken` cookie. The cookie value uses
+        the same token string as `bearerAuth`, without the `Bearer` prefix, for
+        example `cmAccessToken=cm-<random-token>`.
+
+        The backend evaluates this cookie only after no OAuth2 Bearer
+        credentials were provided.
+  parameters:
+    GraphId:
+      name: graphId
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Graph name or shared id. Values with length >= 32 are treated as shared names.
+    WorkspaceId:
+      name: workspaceId
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Workspace ID in `name` form.
+    FolderId:
+      name: folderId
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Folder ID in `name` form.
+    TeamId:
+      name: teamId
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Team ID in `name` form.
+    ChatId:
+      name: chatId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    FileName:
+      name: fileName
+      in: path
+      required: true
+      schema:
+        type: string
+      description: |
+        General public file download and graph-creation paths accept source names matching `^[a-zA-Z\d]+[.][a-zA-Z\d]+$`, optimized names `<stem>.optimized.pdf` or `<stem>.optimized.<positive-index>.pdf`, and compressed names `<stem>.compressed.md`. Source upload, source deletion, and the `optimized-pdf` and `compressed` transformation operations accept source names only; `optimized` and `compressed` are reserved source extensions. It is recommended to use the current Unix timestamp as the source stem (for example: `1786094047.docx`).
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Optional entity tag precondition. When provided, the update succeeds only if it matches the current resource ETag; otherwise the server returns 409 Conflict or 412 PreconditionFailed.
+      example: '"686897696a7c876b7e"'
+    IfModifiedSince:
+      name: If-Modified-Since
+      in: header
+      required: false
+      schema:
+        type: string
+      description: When provided, it controls if the file timestamp is less than or equal to the timestamp specified in the header, then it returns 304 NotModified.
+    EmailPath:
+      name: email
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Email'
+      description: User email address encoded as a path segment.
+    SecretKey:
+      name: secretKey
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Runtime value of `cm.sla.secret-key`.
+    CodeQuery:
+      name: code
+      description: Code which was received in a mail after registration.
+      in: query
+      required: true
+      schema:
+        type: string
+    TextQuery:
+      name: text
+      in: query
+      required: true
+      description: |
+        Full-text search query. An empty string is accepted and returns resources based on filters and sort order.
+
+        The text is parsed as Elasticsearch `query_string` syntax and is not escaped. The backend first joins its space-separated words with ` AND `. If that finds nothing, it sends the text unchanged, where words combine with OR. Lucene syntax in the text never produces an error status, but it changes the result. The following results were measured on staging on 2026-10-09:
+        - Brackets or braces, an unbalanced parenthesis or quote, a slash, or `!` or `^` after a word: the endpoint answers 200 with no hits.
+        - A `-` or `!` directly before a word excludes that word. An upper-case `NOT` excludes the word after it.
+        - `word:`: the text is read as a field query.
+        - `?` or `*`: the word becomes a wildcard. A question's final `market?` needs one character more than `market` has, so the AND query finds nothing.
+        - A token with no letter or digit, such as a lone dash or `&`, or a word that no label or description contains: the AND query finds nothing, so the broad OR query runs instead.
+
+        A caller that sends natural-language text should replace `+ - = && || ! ( ) { } [ ] ^ " ~ * ? : \ / < >` with spaces. It should also drop tokens that have no letter or digit and lowercase `AND`, `OR` and `NOT`. Every searched field drops punctuation and lowercases, so none of this loses recall. bm-eval does this in `TwillClient.fulltext_search`.
+      schema:
+        $ref: '#/components/schemas/ShortText'
+    LimitQuery:
+      name: limit
+      in: query
+      required: true
+      description: Maximum number of items to return.
+      schema:
+        type: integer
+        minimum: 1
+    ScopeQueryRepeated:
+      name: scope
+      in: query
+      required: false
+      description: Scope filter. Repeat the parameter to search multiple scopes.
+      schema:
+        type: array
+        items:
+          $ref: '#/components/schemas/Scope'
+    TagQueryRepeated:
+      name: tag
+      in: query
+      required: false
+      description: Simple tag filter. Repeat the parameter for multiple tags.
+      schema:
+        type: array
+        items:
+          $ref: '#/components/schemas/NonEmptyShortText'
+    TimestampQueryRepeated:
+      name: timestamp
+      in: query
+      required: false
+      description: Last-modified timestamp filter in the form `> 1769098800` or `< 1769098800`. Repeat the parameter for multiple bounds. The timestamp value is in seconds since the Unix epoch.
+      schema:
+        type: array
+        items:
+          $ref: '#/components/schemas/NonEmptyShortText'
+          pattern: '^[<>] \d+$'
+    StatusQueryRepeated:
+      name: status
+      in: query
+      required: false
+      description: Status filter in the form `group:value`, `group:`, `!group:value`, or `!group:`. Repeat the parameter for multiple status conditions.
+      schema:
+        type: array
+        items:
+          $ref: '#/components/schemas/NonEmptyShortText'
+          pattern: '^!?\w+:\w*$'
+  requestBodies:
+    AnyJsonObject:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: true
+    NameForm:
+      required: true
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            type: object
+            required: [name]
+            properties:
+              name:
+                $ref: '#/components/schemas/NonEmptyShortText'
+    RegisterForm:
+      required: true
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            type: object
+            required: [email, password]
+            properties:
+              email:
+                $ref: '#/components/schemas/Email'
+              password:
+                $ref: '#/components/schemas/Password'
+              nick:
+                description: Optional name which is displayed to other users.
+                $ref: '#/components/schemas/Nick'
+              locale:
+                description: Optional locale setting.
+                $ref: '#/components/schemas/Locale'
+    ResetPasswordForm:
+      required: true
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            type: object
+            required: [email]
+            properties:
+              email:
+                $ref: '#/components/schemas/Email'
+    CreateGraphForm:
+      required: true
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            type: object
+            required: [name, isPrivate, comment]
+            properties:
+              name:
+                $ref: '#/components/schemas/NonEmptyShortText'
+                description: Name (label) of the graph.
+              workspace:
+                $ref: '#/components/schemas/NonEmptyShortText'
+                description: ID of the workspace to which the graph should be assigned. If the field is not provided, the graph will not be assigned to any workspace and will be available only under the user workspace.
+              isPrivate:
+                type: boolean
+                description: Deprecated switch that could expose the graph publicly. It is currently not used and should always be set to `true`.
+              comment:
+                $ref: '#/components/schemas/LongText'
+                description: Longer description of the graph.
+              tags:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NonEmptyShortText'
+                description: Tags for the graph.
+    UpdateGraphForm:
+      required: true
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            type: object
+            properties:
+              name:
+                $ref: '#/components/schemas/NonEmptyShortText'
+                description: New graph name.
+              linkSharing:
+                type: boolean
+                description: Enables or disables graph link sharing. All users with the link can read the graph.
+              viewers:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GraphViewer'
+                description: Updates the list of all users who will be able to access the graph. This list explicitly defines the users who will be able to view or edit the graph content.
+              comment:
+                $ref: '#/components/schemas/LongText'
+                description: New graph description.
+              tags:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NonEmptyShortText'
+                description: New list of tags assigned to the graph.
+    CreateGraphFromSourceForm:
+      required: true
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            $ref: '#/components/schemas/CreateGraphFromSourceForm'
+    OptimizeFileToPdfForm:
+      required: true
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            type: object
+            required: [maxDocSize, maxPages]
+            properties:
+              maxDocSize:
+                description: Maximum size in bytes of the optimized PDF file.
+                type: integer
+                format: int64
+                minimum: 1
+              maxPages:
+                description: Maximum number of pages in one optimized PDF file.
+                type: integer
+                minimum: 1
+              overlappingPages:
+                description: Number of pages repeated between adjacent split PDF files. Defaults to zero.
+                type: integer
+                minimum: 0
+                default: 0
+    CompressFileForm:
+      required: true
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            type: object
+            required: [maxOutputTokens, maxOutputTokensPerChunk]
+            properties:
+              maxOutputTokens:
+                description: Requested maximum token count for the final Markdown result. It must not exceed the configured server maximum. For a single optimized PDF this limit is used by its direct compression; for multiple PDFs it is used by the final merge.
+                type: integer
+                minimum: 1
+              maxOutputTokensPerChunk:
+                description: Requested maximum output token count for each numbered optimized PDF compression and non-final merge. The backend caps the effective value at one half of its configured maximum token limit. This field is required but is not used to compress a single optimized PDF directly into the final result.
+                type: integer
+                minimum: 1
+              options:
+                description: Optional JSON string forwarded unchanged to every newly executed compression and merge invocation. Retries may reuse deterministic temporary results created with different options or token limits; delete compressed state before intentionally changing any compression parameters.
+                type: string
+    MergeResourcesForm:
+      required: true
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            type: object
+            required: [source, target]
+            properties:
+              source:
+                type: array
+                items:
+                  type: string
+              target:
+                type: string
+              newLabel:
+                type: string
+    GraphChatInputStream:
+      required: true
+      description: JSON array stream where each JSON object in the array is processed in the data stream. When saving a graph chat session, the header is sent first, followed optionally by context and attachments. Finally, the conversation itself is added to the stream, alternating question and answer objects.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/GraphChatInput'
+    GraphChatQuestionAnswerStream:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/GraphChatQuestionAnswer'
+    FulltextRelatedForm:
+      required: true
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            $ref: '#/components/schemas/FulltextRelatedForm'
+    RelatedResourcesForm:
+      required: true
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            $ref: '#/components/schemas/RelatedResourcesForm'
+  responses:
+    AccessToken:
+      description:  Internal Access token for authentication. It should have the `cm-` prefix.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AccessToken'
+    NoData:
+      description: Successful empty response.
+      content:
+        text/plain:
+          schema:
+            type: string
+    AnyJsonObject:
+      description: Any JSON object.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: true
+    SimilarResources:
+      description: Resources semantically similar to the submitted text.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/SimilarResource'
+    DescribedResources:
+      description: Aggregated resource descriptions.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/DescribedResource'
+    FulltextResources:
+      description: Full-text resource search results.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/FulltextResource'
+    RelatedResources:
+      description: Resources related to the submitted resource context.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/RelatedResource'
+    DirectPaths:
+      description: Direct paths between resources.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/DirectPath'
+    Workspaces:
+      description: Workspaces accessible to the logged-in user.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/Workspace'
+    WorkspaceWithRole:
+      description: Workspace detail with the logged-in user's workspace role.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/WorkspaceWithRole'
+    WorkspaceGraphs:
+      description: Workspace graphs with graph role and folder assignments.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/GraphWithFolders'
+    Users:
+      description: User list.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/User'
+    Team:
+      description: Team detail.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Team'
+    TeamsWithFolders:
+      description: Teams with folder assignments.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/TeamWithFolders'
+    TeamMembers:
+      description: Team members with team-editor flags.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/TeamMember'
+    Folder:
+      description: Folder detail.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Folder'
+    FoldersWithPermissions:
+      description: Folders with effective permission levels.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/FolderWithPermissions'
+    FolderWithPermissions:
+      description: Folder with effective permission levels.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FolderWithPermissions'
+    FolderGraphs:
+      description: Graphs assigned to the folder with the logged-in user's graph role.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/GraphWithRole'
+    FolderTeams:
+      description: Teams assigned to the folder with permission levels.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/TeamWithPermissions'
+    FileInfo:
+      description: File info metadata.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FileInfo'
+    FileInfoArray:
+      description: File metadata array.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/FileInfo'
+    OptionalFileInfo:
+      description: Metadata for a deleted file, or null when no published file existed.
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/FileInfo'
+              - type: 'null'
+    TaskStatus:
+      description: Task status or result.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TaskStatus'
+    GraphChatSession:
+      description: Chat session.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GraphChatSession'
+    Error:
+      description: Error response produced by the server rejection/error handler.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    AnyJsonObject:
+      type: object
+      description: Any JSON object.
+      additionalProperties: true
+    ShortText:
+      type: string
+      maxLength: 160
+    NonEmptyShortText:
+      type: string
+      minLength: 1
+      maxLength: 160
+    LongText:
+      type: string
+      maxLength: 10000
+    Nick:
+      type: string
+      minLength: 0
+      maxLength: 30
+    Locale:
+      type: string
+      enum: [ cs, en ]
+      description: Interface language setting (en, cs).
+    Email:
+      type: string
+      minLength: 1
+      maxLength: 160
+      format: email
+    TokenLifetime:
+      type: integer
+      minimum: 1
+      maximum: 43200
+      description: Session lifetime in minutes.
+    Password:
+      type: string
+      minLength: 1
+      maxLength: 256
+    AccessToken:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+    Scope:
+      $ref: '#/components/schemas/NonEmptyShortText'
+      description: |
+        Scope specifies where data should be taken from when executing an operation that searches data in the knowledge graph. This field is usually required. Allowed values are:
+        
+        * `user`: searches in the so-called User scope, meaning all data that the logged-in user can access (across all workspaces).
+        * `workspace:{workspaceId}`: searches only in a specific workspace and only data that the user can access.
+        * `folder:{workspaceId}:{folderId}`: searches only in a specific folder of the given workspace and only data that the user can access.
+      minLength: 1
+      examples:
+        - user
+        - workspace:wrk_123
+        - folder:wrk_123:fld_456
+    LoginWithInvitationCodeForm:
+      type: object
+      required: [email, code, newPassword]
+      description: Form used to create the first password for an invited user and log them in immediately.
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        code:
+          type: string
+          minLength: 1
+          maxLength: 1500
+          description: Invitation code received in the workspace invitation email.
+        newPassword:
+          description: New password for the invited user account.
+          $ref: '#/components/schemas/Password'
+        lifetime:
+          $ref: '#/components/schemas/TokenLifetime'
+    LoginWithPasswordForm:
+      type: object
+      required: [email, password]
+      description: Login with email and password.
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        password:
+          $ref: '#/components/schemas/Password'
+        lifetime:
+          $ref: '#/components/schemas/TokenLifetime'
+    LoginWithTokenForm:
+      type: object
+      description: Login with an established Google Access Token for this app.
+      required: [token]
+      properties:
+        token:
+          type: string
+          minLength: 1
+        lifetime:
+          $ref: '#/components/schemas/TokenLifetime'
+    LoginWithGoogleForm:
+      type: object
+      description: Login with Google ID.
+      required: [googleId]
+      properties:
+        googleId:
+          type: string
+          minLength: 1
+        lifetime:
+          $ref: '#/components/schemas/TokenLifetime'
+    Timestamp:
+      type: integer
+      format: int64
+      description: >
+        Timestamp in milliseconds - the number of milliseconds from the epoch of 1970-01-01T00:00:00Z.
+    Id:
+      description: >
+        An identifier, serialized by the backend as EITHER a single variant object OR a flat
+        array of variant objects expressing the same id in different forms (or null where no
+        id is assigned). Canonical short id = the `name` variant; a `uri` variant's last path
+        segment equals it.
+      oneOf:
+        - $ref: '#/components/schemas/IdVariant'
+        - type: array
+          description: Flat array of variant forms of the same id; no nested arrays.
+          items:
+            $ref: '#/components/schemas/IdVariant'
+        - type: 'null'
+    IdVariant:
+      description: One serialized form of an identifier.
+      oneOf:
+        - type: object
+          description: Main ID in the form of a short string. It is usually included for all items that have an ID, such as User, Graph, Workspace, Folder, Team, and so on.
+          required: [name]
+          properties:
+            name:
+              type: string
+        - type: object
+          description: This ID represents a special (secondary) graph ID. The user can generate a long, hard-to-guess identifier for sharing.
+          required: [sharedName]
+          properties:
+            sharedName:
+              type: string
+        - type: object
+          description: This ID is usually listed as a secondary user ID (beside `name`).
+          required: [email]
+          properties:
+            email:
+              type: string
+              format: email
+        - type: object
+          description: ID in UUID form. It is used rarely, for example for `GraphChatSession` or `GraphChatSessionAttachment`.
+          required: [uuid]
+          properties:
+            uuid:
+              type: string
+              format: uuid
+        - type: object
+          description: In addition to the `name` ID, a URI identifier can also be provided, for example for a graph. The URI identifier is mainly used as a graph node identifier or for a resource.
+          required: [uri]
+          properties:
+            uri:
+              type: string
+        - type: object
+          description: In addition to the `name` ID, a numeric ID can also be provided.
+          required: [number]
+          properties:
+            number:
+              type: integer
+              format: int64
+        - type: object
+          description: Composite numeric ID stored as two long numbers.
+          required: [number1, number2]
+          properties:
+            number1:
+              type: integer
+              format: int64
+            number2:
+              type: integer
+              format: int64
+        - type: object
+          description: Hashed identifier.
+          required: [hash]
+          properties:
+            hash:
+              type: string
+        - type: object
+          description: IP address identifier.
+          required: [ip]
+          properties:
+            ip:
+              type: string
+    User:
+      type: object
+      required: [id, email, nick]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        email:
+          type: string
+          format: email
+        nick:
+          type: string
+        locale:
+          type:
+            - string
+            - 'null'
+          description: >-
+            Preferred UI locale.
+    Graph:
+      type: object
+      required: [id, user, workspace, name, isPrivate, linkSharing, lastEdit, created, comment, tags]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+          description: Graph ID. It typically has ID with `name` and `uri` form.
+        user:
+          $ref: '#/components/schemas/Id'
+          description: Graph owner ID (typically `name`).
+        workspace:
+          oneOf:
+            - $ref: '#/components/schemas/Id'
+            - type: 'null'
+          description: Workspace ID if the graph belongs to a workspace. Otherwise null (the graph exists only within the user workspace)
+        name:
+          type: string
+          description: Name of the graph.
+        isPrivate:
+          type: boolean
+          description: Legacy privacy flag. Current workspace access is controlled by workspace, folder, team, owner, and graph viewer/editor permissions.
+        linkSharing:
+          type: boolean
+          description: If link sharing is enabled for this graph, all users who have a link to this graph can read it.
+        lastEdit:
+          $ref: '#/components/schemas/Timestamp'
+          description: Last graph edit timestamp in milliseconds since the epoch.
+        created:
+          $ref: '#/components/schemas/Timestamp'
+          description: Graph creation timestamp in milliseconds since the epoch.
+        comment:
+          type: string
+          description: Longer description of this graph.
+        tags:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+          description: Tags assigned to this graph.
+    GraphRole:
+      type: string
+      description: User role for the graph. ContentEditor means that the user can edit the content of the graph. MetadataEditor means that the user can edit the content and metadata of the graph and can delete the graph. Viewer means that the user can only read the graph.
+      enum: [viewer, contentEditor, metadataEditor]
+    GraphViewerRole:
+      type: string
+      description: Type of the graph viewer. Editor means that the user can edit the content of the graph. Viewer means that the user can only read the graph.
+      enum: [viewer, editor]
+    GraphViewer:
+      type: object
+      required: [email, role]
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        role:
+          $ref: '#/components/schemas/GraphViewerRole'
+    GraphWithRole:
+      allOf:
+        - $ref: '#/components/schemas/Graph'
+        - type: object
+          required: [role]
+          properties:
+            role:
+              $ref: '#/components/schemas/GraphRole'
+    Workspace:
+      type: object
+      description: Shared workspace used as an isolated environment for organization knowledge.
+      required: [id, owner, name]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        owner:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+          description: Workspace display name.
+    WorkspaceRole:
+      type: string
+      description: Role of a user in a workspace.
+      enum: [owner, admin, editor, member, viewer]
+    WorkspaceWithRole:
+      type: object
+      description: Workspace with the logged-in user's current role.
+      required: [workspace, role]
+      properties:
+        workspace:
+          $ref: '#/components/schemas/Workspace'
+        role:
+          $ref: '#/components/schemas/WorkspaceRole'
+    Folder:
+      type: object
+      required: [id, name, workspace]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+          description: Folder ID (typically `name`).
+        name:
+          type: string
+          description: Folder name.
+        workspace:
+          $ref: '#/components/schemas/Id'
+          description: Workspace ID (typically `name`).
+        parent:
+          $ref: '#/components/schemas/Id'
+          description: Optional parent folder ID (typically `name`).
+    PermissionLevel:
+      type: string
+      enum: [canRead, canAdd, canRemove]
+      description: Folder permission level. `canRead` allows reading graphs in the folder, `canAdd` also allows adding own graphs and editing folder graphs, and `canRemove` allows removing graphs from the folder.
+    GraphWithFolders:
+      type: object
+      description: Workspace graph item with graph role and folder assignments.
+      required: [graph, folders]
+      properties:
+        graph:
+          $ref: '#/components/schemas/GraphWithRole'
+        folders:
+          type: array
+          description: Folder IDs in which the graph is assigned.
+          items:
+            $ref: '#/components/schemas/Id'
+    Team:
+      type: object
+      description: Workspace team. The primary team is the immutable `Everyone` team.
+      required: [id, workspace, name, isPrimary]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+          description: Team ID, typically in `name` and `uri` form.
+        workspace:
+          $ref: '#/components/schemas/Id'
+          description: Workspace ID.
+        name:
+          type: string
+          description: Team display name.
+        isPrimary:
+          type: boolean
+          description: True for the primary `Everyone` team that is created automatically for each workspace.
+    TeamMember:
+      type: object
+      description: Team member with role information.
+      required: [user, isEditor]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        isEditor:
+          type: boolean
+          description: True when the member has the team editor role in this team.
+    TeamWithFolders:
+      type: object
+      description: Team with folder assignments.
+      required: [team, folders]
+      properties:
+        team:
+          $ref: '#/components/schemas/Team'
+        folders:
+          type: array
+          description: Folder IDs assigned to this team.
+          items:
+            $ref: '#/components/schemas/Id'
+    FolderWithPermissions:
+      type: array
+      description: Two-item tuple `[folder, permissionLevels]` returned by the backend for folder access checks.
+      minItems: 2
+      maxItems: 2
+      prefixItems:
+        - $ref: '#/components/schemas/Folder'
+        - type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/PermissionLevel'
+    TeamWithPermissions:
+      type: array
+      description: Two-item tuple `[team, permissionLevels]` returned for teams assigned to a folder.
+      minItems: 2
+      maxItems: 2
+      prefixItems:
+        - $ref: '#/components/schemas/Team'
+        - type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/PermissionLevel'
+    TripleText:
+      type: object
+      description: RDF text literal serialized by the backend.
+      required: [value]
+      properties:
+        value:
+          type: string
+          description: Text value.
+        lang:
+          oneOf:
+            - type: string
+            - type: 'null'
+          description: Optional language tag.
+    Tag:
+      description: Resource tag. Simple tags are returned as strings; semantic tags are returned as objects.
+      oneOf:
+        - type: string
+          description: Simple user-defined tag name.
+        - type: object
+          required: [name, uri]
+          properties:
+            name:
+              type: string
+            uri:
+              type: string
+        - type: object
+          required: [type, name]
+          properties:
+            type:
+              type: string
+              enum: [semantic]
+            name:
+              type: string
+    NoteSubject:
+      type: object
+      required: [uri]
+      properties:
+        uri:
+          type: string
+          description: URI of the resource referenced by the note subject.
+        label:
+          oneOf:
+            - type: string
+            - type: 'null'
+          description: Optional human-readable label for the subject URI; omitted when unavailable.
+    Note:
+      description: Resource note. Text notes are used for graph/resource descriptions; image notes reference an image URL.
+      type: object
+      required: [type, value]
+      properties:
+        type:
+          type: string
+          enum: [text]
+        value:
+          type: object
+          required: [body, metadata]
+          properties:
+            subject:
+              oneOf:
+                - $ref: '#/components/schemas/NoteSubject'
+                - type: 'null'
+              description: Optional subject resource referenced by the note; omitted when unavailable.
+            body:
+              type: string
+              description: Note text.
+            lang:
+              oneOf:
+                - type: string
+                - type: 'null'
+              description: Optional language tag.
+            timestamp:
+              oneOf:
+                - $ref: '#/components/schemas/Timestamp'
+                - type: 'null'
+              description: Note timestamp used for ordering notes; omitted when unavailable.
+            metadata:
+              type: array
+              uniqueItems: true
+              items:
+                type: string
+              description: Note metadata values.
+    ScopedNote:
+      type: object
+      description: Aggregated note with frequency score and scopes in which the note appears.
+      required: [note, score, scopes]
+      properties:
+        note:
+          $ref: '#/components/schemas/Note'
+        score:
+          type: integer
+          description: Number of occurrences that were merged into this note.
+        scopes:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Scope'
+    ScopedTag:
+      type: object
+      description: Aggregated tag with frequency score and scopes in which the tag appears.
+      required: [tag, score, scopes]
+      properties:
+        tag:
+          $ref: '#/components/schemas/Tag'
+        score:
+          type: integer
+          description: Number of occurrences that were merged into this tag.
+        scopes:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Scope'
+    Status:
+      type: object
+      description: Current resource status for a status group.
+      required: [value, group, timestamp]
+      properties:
+        value:
+          type: string
+          description: Status value.
+        group:
+          type: string
+          description: Status group, for example `state`.
+        timestamp:
+          oneOf:
+            - $ref: '#/components/schemas/Timestamp'
+            - type: 'null'
+          description: Status timestamp used to select the latest status in the group.
+    DescribedResource:
+      type: object
+      description: Aggregated description of a resource in the knowledge graph.
+      required: [id, labels, notes, tags, statuses]
+      properties:
+        id:
+          type: string
+          description: Resource URI.
+        labels:
+          type: array
+          items:
+            $ref: '#/components/schemas/TripleText'
+          description: Known labels for the resource.
+        notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScopedNote'
+          description: Notes aggregated from accessible graphs.
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScopedTag'
+          description: Tags aggregated from accessible graphs.
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/Status'
+          description: Latest status per status group.
+        createdAt:
+          oneOf:
+            - $ref: '#/components/schemas/Timestamp'
+            - type: 'null'
+          description: Earliest creation timestamp found for the resource; omitted when unavailable.
+        lastModified:
+          oneOf:
+            - $ref: '#/components/schemas/Timestamp'
+            - type: 'null'
+          description: Latest modification timestamp found for the resource; omitted when unavailable.
+    FulltextResource:
+      type: object
+      description: Full-text search result for a resource.
+      required: [resource, labels, scopes]
+      properties:
+        resource:
+          type: string
+          description: Matching resource URI.
+        labels:
+          type: array
+          items:
+            $ref: '#/components/schemas/TripleText'
+          description: Resource labels that should be shown to users.
+        scopes:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Scope'
+          description: Scopes in which the resource was matched.
+    SimilarResource:
+      type: object
+      description: Resource returned by vector/similarity search from text.
+      required: [resourceUri, snippet, similarity, rrfScore]
+      properties:
+        resourceUri:
+          type: string
+          description: URI of the similar resource.
+        snippet:
+          type: string
+          description: Text snippet that contributed to the match.
+        similarity:
+          type: number
+          format: double
+          description: Similarity score reported by the vector search.
+        rrfScore:
+          type: number
+          format: double
+          description: Reciprocal rank fusion score used for final ranking.
+    RelatedResourceAdditionalData:
+      description: Optional additional data attached to a related resource result.
+      type: object
+      properties:
+        graph:
+          type: object
+          required: [owner, workspace]
+          properties:
+            owner:
+              $ref: '#/components/schemas/Id'
+            workspace:
+              oneOf:
+                - $ref: '#/components/schemas/Id'
+                - type: 'null'
+        stags:
+          type: array
+          items:
+            type: string
+        relationType:
+          type: string
+          description: Relation category, for example direct, two-hop, or weak depending on backend data.
+    RelatedResource:
+      type: object
+      description: Resource related to one or more submitted resources.
+      required: [resource, relatedResource, labels, scopes, data]
+      properties:
+        resource:
+          type: string
+          description: Related resource URI.
+        relatedResource:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+          description: Submitted resource URIs that led to this related result.
+        labels:
+          type: array
+          items:
+            $ref: '#/components/schemas/TripleText'
+          description: Labels for the related resource.
+        scopes:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Scope'
+          description: Scopes where the relationship was found.
+        data:
+          oneOf:
+            - $ref: '#/components/schemas/RelatedResourceAdditionalData'
+            - type: 'null'
+          description: Optional additional context about graph ownership, semantic types, or relationship type.
+    DirectPath:
+      type: object
+      description: Direct edge between two resource URIs.
+      required: [source, target, edgeUri, edgeLabel]
+      properties:
+        source:
+          type: string
+          description: Source resource URI.
+        target:
+          type: string
+          description: Target resource URI.
+        edgeUri:
+          type: string
+          description: URI of the relationship/edge.
+        edgeLabel:
+          type: string
+          description: Human-readable edge label.
+    StringTriple:
+      type: object
+      description: Triple serialized as strings. Used by `directPaths` exclusions.
+      required: [s, p, o]
+      properties:
+        s:
+          type: string
+          description: Subject URI.
+        p:
+          type: string
+          description: Predicate URI.
+        o:
+          type: string
+          description: Object URI.
+    LlmModel:
+      type: string
+      enum: [HAIKU, SONNET, OPUS, MOCK]
+      description: LLM model selector. The backend matches enum names case-insensitively. MOCK model means that the backend will return a mock response for all requests (no call to AWS Bedrock).
+    MlOptions:
+      type: object
+      description: Optional ML pipeline settings used when creating a graph from source content. All properties are optional.
+      properties:
+        llm_model:
+          $ref: '#/components/schemas/LlmModel'
+          description: Default LLM model used by extraction steps. If omitted, the backend's own default model is used.
+        llm_max_output_tokens:
+          type: integer
+          minimum: 1
+          description: Maximum number of output tokens requested from the LLM.
+        kg_extraction_thinking:
+          type: boolean
+          description: Enables thinking mode for knowledge graph extraction.
+        relation_extraction:
+          type: boolean
+          description: Enables relation extraction.
+        relation_extraction_thinking:
+          type: boolean
+          description: Enables thinking mode for relation extraction.
+        relation_extraction_with_context:
+          type: boolean
+          description: Enables relation extraction using surrounding context.
+        relation_extraction_with_context_thinking:
+          type: boolean
+          description: Enables thinking mode for contextual relation extraction.
+        status_extraction:
+          type: boolean
+          description: Enables status extraction.
+        status_extraction_reasoning:
+          type: boolean
+          description: Enables reasoning for status extraction.
+        status_extraction_thinking:
+          type: boolean
+          description: Enables thinking mode for status extraction.
+        summary_extraction:
+          type: boolean
+          description: Enables summary extraction.
+        summary_extraction_thinking:
+          type: boolean
+          description: Enables thinking mode for summary extraction.
+        doc_summary_extraction:
+          type: boolean
+          description: Enables document summary extraction.
+        doc_summary_extraction_length:
+          type: integer
+          minimum: 1
+          description: Requested document summary length.
+        doc_summary_extraction_thinking:
+          type: boolean
+          description: Enables thinking mode for document summary extraction.
+        mapping_strictly:
+          type: boolean
+          description: When true, applies strict score-based filtering (using the default similarity thresholds) to same-as mapping candidates instead of the normally permissive filtering.
+        mapping_topk:
+          type: integer
+          minimum: 1
+          description: Maximum number of candidate resources considered during mapping.
+        mapping_llm:
+          type: boolean
+          description: Enables LLM-assisted mapping.
+        llm_mapping_model:
+          $ref: '#/components/schemas/LlmModel'
+          description: LLM model used for mapping. If omitted, the backend falls back to `llm_model`.
+        mapping_llm_reasoning:
+          type: boolean
+          description: Enables reasoning for LLM-assisted mapping.
+        mapping_llm_thinking:
+          type: boolean
+          description: Enables thinking mode for LLM-assisted mapping.
+        mapping_score_filter_lb:
+          type: number
+          format: double
+          description: Lower-bound mapping score threshold.
+        mapping_score_filter_mb:
+          type: number
+          format: double
+          description: Middle-bound mapping score threshold.
+        mapping_score_filter_ub:
+          type: number
+          format: double
+          description: Upper-bound mapping score threshold.
+        mapping_score_filter_llm:
+          type: number
+          format: double
+          description: Mapping score threshold used for LLM-assisted decisions.
+        language:
+          type: string
+          description: Expected language in output.
+        prompts_folder:
+          type: string
+          description: Path to a folder of override prompt templates, resolved relative to the service working directory and joined directly with each template filename (e.g. `prompts/board`). For any template not present there, the backend falls back to the default `prompts` folder. Internal/development use.
+        additional_prompt_vars:
+          type: object
+          additionalProperties:
+            type: string
+          description: Additional string variables made available to prompts.
+    CreateGraphFromSourceForm:
+      type: object
+      properties:
+        scope:
+          description: Array of scopes that define where data will be taken from when mapping extracted entities to already existing resources.
+          type: array
+          items:
+            $ref: '#/components/schemas/Scope'
+        mapping:
+          type: boolean
+          default: true
+          description: If the parameter is not filled in or is set to true, extracted entities will be mapped to existing resources in the knowledge graph according to the selected scopes.
+        options:
+          $ref: '#/components/schemas/MlOptions'
+    FulltextRelatedForm:
+      type: object
+      description: Form used by semantic search from text. Repeated fields are submitted by repeating the same form key.
+      required: [text, limit]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          description: Free-form text or excerpt used as the semantic search query.
+        limit:
+          type: integer
+          minimum: 1
+          description: Maximum number of similar resources to return.
+        scope:
+          type: array
+          description: Scopes searched by the operation. If omitted, backend defaults apply.
+          items:
+            $ref: '#/components/schemas/Scope'
+        tag:
+          type: array
+          description: Simple tags that must be assigned to the returned resources. The backend uses at most the first 50 values.
+          items:
+            $ref: '#/components/schemas/NonEmptyShortText'
+        stag:
+          type: array
+          description: Semantic tags/types that must be assigned to the returned resources.
+          items:
+            $ref: '#/components/schemas/NonEmptyShortText'
+        timestamp:
+          type: array
+          description: Last-modified timestamp filters. The backend accepts values in the form `> 1769098800` or `< 1769098800` and uses at most the first two values. The timestamp value is in seconds since the Unix epoch.
+          items:
+            $ref: '#/components/schemas/NonEmptyShortText'
+            pattern: '^[<>] \d+$'
+        status:
+          type: array
+          description: Status filters in the form `group:value`, `group:` to require any value in a group, `!group:value` to exclude a value, or `!group:` to require that the group is absent. The backend uses at most the first 50 values.
+          items:
+            $ref: '#/components/schemas/NonEmptyShortText'
+            pattern: '^!?\w+:\w*$'
+    RelatedResourcesForm:
+      type: object
+      description: Form used to search for resources related to a supplied resource context. Repeated fields are submitted by repeating the same form key.
+      required: [limit]
+      properties:
+        limit:
+          type: integer
+          minimum: 1
+          description: Maximum number of related resources to return.
+        resource:
+          type: array
+          description: Primary resource URIs. These are the main resources for which related resources are requested.
+          items:
+            type: string
+        gr:
+          type: array
+          description: Graph resource URIs used as strong context/boosting resources.
+          items:
+            type: string
+        or:
+          type: array
+          description: Other context resource URIs used as weaker boosting resources.
+          items:
+            type: string
+        boostResource:
+          type: array
+          description: Boost values aligned by index with `resource`. Missing values default to `1.0`.
+          items:
+            type: number
+            format: double
+        boostGr:
+          type: array
+          description: Boost values aligned by index with `gr`. Missing values default to `1.0`.
+          items:
+            type: number
+            format: double
+        boostOr:
+          type: array
+          description: Boost values aligned by index with `or`. Missing values default to `0.5`.
+          items:
+            type: number
+            format: double
+        tag:
+          type: array
+          description: Simple tags that returned resources must have.
+          items:
+            type: string
+        ntag:
+          type: array
+          description: Simple tags that returned resources must not have.
+          items:
+            type: string
+        stag:
+          type: array
+          description: Semantic tags/types that the returned resources must contain (at least one of them).
+          items:
+            type: string
+        scope:
+          type: array
+          description: Scopes in which related resources are searched.
+          items:
+            $ref: '#/components/schemas/Scope'
+        options:
+          type: array
+          description: Backend related-resource options. Current supported values are backend-specific; obsolete options such as `-s`, `-c`, `-o`, and `-r maps|mixed` are filtered for compatibility.
+          items:
+            type: string
+        sort:
+          type: array
+          description: Sort directives. Use `score`, `created`, or `modified`; prefix with `+` for ascending or `-` for descending. No prefix is treated as descending. Repeat the field to sort by multiple attributes in order. If the sort field is empty or not included, the default sort is by score, descending.
+          items:
+            type: string
+            pattern: '^[+-]?(score|created|modified)$'
+    GraphChatSummary:
+      type: object
+      description: Graph chat session summary including chat title, selected content style and used types in the context.
+      required: [title, contentStyle, context]
+      properties:
+        title:
+          type: string
+          description: Title of the chat session.
+        contentStyle:
+          type: string
+          description: Description of the used content styles in the chat session.
+        context:
+          type: object
+          description: Number of all used types as context within the chat session, where key is a type and value is a number of used nodes with this type in the context.
+          additionalProperties:
+            type: integer
+            format: int32
+    GraphChatQuestionAnswer:
+      oneOf:
+        - type: object
+          required: [question]
+          properties:
+            question:
+              type: object
+              required: [text, displayedText]
+              properties:
+                text:
+                  type: string
+                  description: Text of the question that the user asks the AI assistant.
+                displayedText:
+                  type: string
+                  description: Text of the question shown to the user in the UI. It can differ from the actual question submitted to the AI assistant.
+        - type: object
+          required: [answer]
+          properties:
+            answer:
+              type: string
+              description: AI assistant answer to the given question.
+    GraphChatQuestionAnswerOutput:
+      oneOf:
+        - type: object
+          required: [ question ]
+          properties:
+            question:
+              type: object
+              required: [ text, displayedText, createdAt ]
+              properties:
+                text:
+                  type: string
+                displayedText:
+                  type: string
+                createdAt:
+                  $ref: '#/components/schemas/Timestamp'
+        - type: object
+          required: [ answer ]
+          properties:
+            answer:
+              type: object
+              required: [ text, createdAt ]
+              properties:
+                text:
+                  type: string
+                createdAt:
+                  $ref: '#/components/schemas/Timestamp'
+    GraphChatAttachment:
+      type: object
+      required: [realName, name]
+      properties:
+        realName:
+          type: string
+          description: Actual name of the attachment stored with the graph, including a unique identifier.
+        name:
+          type: string
+          description: Original attachment name used when uploading the file to the graph.
+    GraphChatInput:
+      oneOf:
+        - type: object
+          description: Header of the graph chat session. It must be the first JSON object within the JSON stream in the input array.
+          required: [header]
+          properties:
+            header:
+              $ref: '#/components/schemas/GraphChatSummary'
+        - type: object
+          required: [context]
+          properties:
+            context:
+              type: string
+              description: Resource URI used in the graph chat session context.
+        - type: object
+          required: [attachment]
+          properties:
+            attachment:
+              $ref: '#/components/schemas/GraphChatAttachment'
+        - $ref: '#/components/schemas/GraphChatQuestionAnswer'
+          description: The graph chat session also stores the conversation sequence in the order it occurred. Typically, question and answer alternate.
+    GraphChatOutput:
+      oneOf:
+        - type: object
+          description: Object with a single context URI of a resource.
+          required: [ context ]
+          properties:
+            context:
+              type: string
+              description: Resource URI, which is part of the context of the graph chat session.
+        - type: object
+          required: [ attachment ]
+          properties:
+            attachment:
+              $ref: '#/components/schemas/GraphChatAttachment'
+        - $ref: '#/components/schemas/GraphChatQuestionAnswerOutput'
+          description: Conversation sequence in the order it occurred. Typically, question and answer alternate.
+    GraphChatSession:
+      type: object
+      required: [id, graph, editedAt, createdAt, summary]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+          description: ID in UUID form.
+        graph:
+          $ref: '#/components/schemas/Id'
+          description: ID in name form and optionally also URI form.
+        editedAt:
+          $ref: '#/components/schemas/Timestamp'
+        createdAt:
+          $ref: '#/components/schemas/Timestamp'
+        summary:
+          $ref: '#/components/schemas/GraphChatSummary'
+    Kg:
+      type: object
+      description: Extracted graph from a document.
+      required: [entities, relations]
+      properties:
+        entities:
+          type: array
+          description: All graph nodes.
+          items:
+            $ref: '#/components/schemas/KgEntity'
+        relations:
+          type: array
+          description: All graph relationships.
+          items:
+            $ref: '#/components/schemas/KgRelation'
+    KgId:
+      description: Knowledge graph resource ID. Newly created resources have numeric IDs and mapped (re-used) resources have URI IDs as strings.
+      oneOf:
+        - type: integer
+          format: int32
+        - type: string
+    KgEntity:
+      type: object
+      description: Graph node
+      required: [id, name, stags, tags, desc, metadata]
+      properties:
+        id:
+          $ref: '#/components/schemas/KgId'
+        name:
+          type: array
+          items:
+            type: string
+        stags:
+          type: array
+          description: |
+            Types of the graph node. It has typically only one type. For example: topic, task, fact, entity etc.
+          items:
+            type: string
+        tags:
+          type: array
+          description: |
+            Tags of the graph node. For example: location, municipality, city, etc.
+          items:
+            type: string
+        desc:
+          type: array
+          description: Descriptions of the node.
+          items:
+            type: string
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+          description: Entity metadata serialized as an object keyed by metadata key.
+    KgRelation:
+      type: object
+      required: [sourceId, targetId, name]
+      properties:
+        sourceId:
+          $ref: '#/components/schemas/KgId'
+        targetId:
+          $ref: '#/components/schemas/KgId'
+        name:
+          type: string
+          description: Label of the relationship.
+    TaskLog:
+      type: object
+      properties:
+        timestamp:
+          $ref: '#/components/schemas/Timestamp'
+        name:
+          type: string
+        msg:
+          type: string
+    TaskStatus:
+      type: object
+      required: [startedAt, progress, logs, partialResults]
+      properties:
+        startedAt:
+          $ref: '#/components/schemas/Timestamp'
+        progress:
+          type: number
+          format: double
+          description: Task progress in the range 0-1.
+        logs:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskLog'
+        partialResults:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnyJsonObject'
+        result:
+          oneOf:
+            - type: object
+              required: [timestamp, result]
+              properties:
+                timestamp:
+                  $ref: '#/components/schemas/Timestamp'
+                result:
+                  allOf:
+                    - $ref: '#/components/schemas/Kg'
+                    - type: object
+                      properties:
+                        summary:
+                          type: string
+                          description: Short text summary of the input document.
+            - type: 'null'
+    FileInfo:
+      type: object
+      required: [path, size, lastModified, etag]
+      properties:
+        path:
+          type: string
+          description: Relative path to the file.
+        size:
+          type: integer
+          format: int64
+          description: Size of the file in bytes.
+        lastModified:
+          $ref: '#/components/schemas/Timestamp'
+          description: Last modified timestamp.
+        contentType:
+          oneOf:
+            - type: string
+            - type: 'null'
+        etag:
+          type: string
+          description: Etag (content hash) of the file for fast comparison.
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: Error message string identifier.
+        message:
+          type: string
+          description: Details of the error.

@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+package org.rknown.backend.core.protobuf.models.sla;
+
+enum Recurrence {
+  Monthly = 0;
+  Quarterly = 1;
+  Biannually = 2;
+  Yearly = 3;
+}

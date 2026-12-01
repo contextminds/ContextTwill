@@ -1,0 +1,33 @@
+{
+  "entities": [
+    {
+      "name": "entities",
+      "includeTags": false,
+      "includeDesc": true,
+      "includeStags": true,
+      "includeMetadata": ["status", "priority", "customerStage", "relationToUs", "targetVersion", "dueDate", "validFrom", "validTo", "strategicCategory"],
+      "filter": [{
+        "by": "stag",
+        "noneOf": ["claim", "fact"]
+      }]
+    }
+  ],
+  "hardCodedVariables": [
+    {
+      "name": "entities",
+      "description": "Extracted entities from the document. Entities are mapped, enhanced and described."
+    },
+    {
+      "name": "relations",
+      "description": "Relations between entities."
+    },
+    {
+      "name": "reasoning",
+      "description": "Whether to use reasoning to explain the status change."
+    },
+    {
+      "name": "language",
+      "description": "Language of the reasoning answer."
+    }
+  ]
+}
