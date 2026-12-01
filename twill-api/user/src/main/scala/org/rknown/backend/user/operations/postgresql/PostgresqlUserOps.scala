@@ -4,13 +4,15 @@ import org.rknown.backend.core.models.Graph.GraphWithRole
 import org.rknown.backend.core.models.Hash.Provider.Uni
 import org.rknown.backend.core.models._
 import org.rknown.backend.core.util.FutureOps.NoData
-import org.rknown.backend.sql.dao.MetadataRows.{GraphRow, GraphTagRow, TeamRow, WorkspaceRow}
+import org.rknown.backend.core.util.PasswordHash
+import org.rknown.backend.sql.dao.MetadataRows.{GraphRow, GraphTagRow, TeamRow, UserRow, WorkspaceRow}
 import org.rknown.backend.sql.dao.{MetadataInsertions, MetadataTables}
 import org.rknown.backend.sql.postgresql.{PgDatabase, PgProfile}
 import org.rknown.backend.user.operations.UserOps
 
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.control.NonFatal
 
 final class PostgresqlUserOps(user: User, database: PgDatabase)(implicit ec: ExecutionContext) extends UserOps {
 
@@ -24,7 +26,7 @@ final class PostgresqlUserOps(user: User, database: PgDatabase)(implicit ec: Exe
     database.run(
       MetadataTables.users.filter(_.id === persistedUserId)
         .map(row => (row.password, row.firstLoginCode))
-        .update((Some(newPassword), None))
+        .update((Some(PasswordHash.hash(newPassword)), None))
         .map(_ => NoData)
         .transactionally
     )
@@ -181,30 +183,46 @@ object PostgresqlUserOps {
 
     private val userByEmailCompiled = Compiled((email: Rep[String]) =>
       MetadataTables.users.filter(_.email === email))
-    private val userByEmailAndPasswordCompiled = Compiled((email: Rep[String], password: Rep[String]) =>
-      MetadataTables.users.filter(row => row.email === email && row.password === password.?))
     private val userByIdCompiled = Compiled((userId: Rep[Long]) =>
       MetadataTables.users.filter(_.id === userId))
-    private val userByIdAndPasswordCompiled = Compiled((userId: Rep[Long], password: Rep[String]) =>
-      MetadataTables.users.filter(row => row.id === userId && row.password === password.?))
     private val userByFirstLoginCodeCompiled = Compiled((email: Rep[String], code: Rep[String]) =>
       MetadataTables.users.filter(row => row.email === email && row.firstLoginCode === code.?))
 
     override def getUser(id: Id, password: Option[String]): Future[Option[User]] = {
       val action = id.extract[Id.Email] match {
-        case Some(value) => password match {
-          case Some(secret) => userByEmailAndPasswordCompiled(value.email.email, secret).result.headOption
-          case None => userByEmailCompiled(value.email.email).result.headOption
-        }
+        case Some(value) => userByEmailCompiled(value.email.email).result.headOption
         case None => idNumber(id) match {
-          case Some(value) => password match {
-            case Some(secret) => userByIdAndPasswordCompiled(value, secret).result.headOption
-            case None => userByIdCompiled(value).result.headOption
-          }
+          case Some(value) => userByIdCompiled(value).result.headOption
           case None => MetadataTables.users.filter(_ => LiteralColumn(false)).result.headOption
         }
       }
-      database.run(action.map(_.map(toUser)))
+      database.run(action).flatMap { row =>
+        password match {
+          case Some(secret) => checkPassword(row, secret)
+          case None => Future.successful(row)
+        }
+      }.map(_.map(toUser))
+    }
+
+    /**
+      * Returns the row only when `password` matches its stored hash. After a successful check,
+      * a legacy MD5 or weaker hash is replaced with a current one. A failed replacement does not
+      * fail the login; it is retried at the next login.
+      */
+    private def checkPassword(row: Option[UserRow], password: String): Future[Option[UserRow]] = {
+      val matched = for {
+        found <- row
+        stored <- found.password if PasswordHash.verify(password, stored)
+      } yield found -> stored
+      matched match {
+        case Some((found, stored)) if PasswordHash.needsRehash(stored) && found.id.nonEmpty =>
+          database.run(
+            MetadataTables.users.filter(r => r.id === found.id.get && r.password === stored)
+              .map(_.password)
+              .update(Some(PasswordHash.hash(password)))
+          ).recover { case NonFatal(_) => 0 }.map(_ => Some(found))
+        case other => Future.successful(other.map(_._1))
+      }
     }
 
     override def getUserByFirstLoginCode(email: Email, code: String): Future[Option[User]] =
@@ -218,6 +236,6 @@ object PostgresqlUserOps {
                           password: Option[String],
                           locale: Locale,
                           firstLoginCode: Option[String]): Future[User] =
-      database.run(insertUser(email, nick, password, locale, firstLoginCode).map(toUser).transactionally)
+      database.run(insertUser(email, nick, password.map(PasswordHash.hash), locale, firstLoginCode).map(toUser).transactionally)
   }
 }

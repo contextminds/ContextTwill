@@ -48,7 +48,7 @@ class DefaultUserOps(user: User)(implicit system: ActorSystem[_],
   private def getUser(email: Email, password: Option[String] = None): Future[Option[User]] = (services.userNode ? msg.User.GetOne(Id.Email(email), password)).mapMsg[Option[User]]
 
   def update(nick: Option[String], password: Option[String], locale: Option[Locale]): Future[NoData] = {
-    val x = (services.userNode ? msg.User.Update(user, nick, password.map(md5), locale)).mapMsg[NoData]
+    val x = (services.userNode ? msg.User.Update(user, nick, password, locale)).mapMsg[NoData]
     for (user <- FutureOption(x.flatMap(_ => getUser(user.email)))) {
       UserSessions.updateUser(user)
     }
@@ -217,7 +217,7 @@ object DefaultUserOps {
 
     def login(email: Email, password: String, lifetime: Option[FiniteDuration]): Future[Option[AccessToken]] = {
       for {
-        user <- FutureOption(getUser(email, if (uniPassword.contains(password)) None else Some(md5(password))))
+        user <- FutureOption(getUser(email, if (uniPassword.contains(password)) None else Some(password)))
         accessToken <- FutureOption.some(UserSessions.newSession(user, lifetime))
       } yield {
         accessToken
@@ -254,7 +254,7 @@ object DefaultUserOps {
 
     def create(email: Email, nick: String, password: String, locale: Locale, noTrial: Boolean): Future[Option[AccessToken]] = {
       getUser(email).flatCollect {
-        case None => createUser(email, locale, nick, Some(md5(password)), noTrial).flatMap(_ => login(email, password, None))
+        case None => createUser(email, locale, nick, Some(password), noTrial).flatMap(_ => login(email, password, None))
       }.recoverWith {
         case _: NoSuchElementException => Future.failed(ValidationException("ActivationFailed", "The user has been already registered."))
       }

@@ -10,6 +10,7 @@ import scala.concurrent.Future
   * Created by Vaclav Zeman on 13. 2. 2020.
   */
 trait UserOps {
+  /** @param newPassword plain-text password; it is stored only as a [[org.rknown.backend.core.util.PasswordHash]]. */
   def changePassword(newPassword: String): Future[NoData]
 
   def deleteFirstLoginCode(): Future[NoData]
@@ -59,10 +60,15 @@ trait UserOps {
 object UserOps {
 
   trait Factory {
+    /**
+      * @param password plain-text password to check, or None to look the user up without a check.
+      *                 With a password, the user is returned only when it matches the stored hash.
+      */
     def getUser(id: Id, password: Option[String]): Future[Option[User]]
 
     def getUserByFirstLoginCode(email: Email, code: String): Future[Option[User]]
 
+    /** @param password plain-text password; it is stored only as a [[org.rknown.backend.core.util.PasswordHash]]. */
     def register(email: Email, nick: String, password: Option[String], locale: Locale, firstLoginCode: Option[String]): Future[User]
   }
 
