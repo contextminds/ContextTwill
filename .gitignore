@@ -15,3 +15,5 @@ twill-apache/scripts/package.xml
 __pycache__/
 .venv/
 .pytest_cache/
+
+/test-reports/

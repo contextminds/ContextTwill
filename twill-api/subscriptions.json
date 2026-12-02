@@ -77,8 +77,13 @@
         {
           "limit": 30,
           "subscriptions": [
-            "free",
             "anon"
+          ]
+        },
+        {
+          "limit": 1000,
+          "subscriptions": [
+            "free"
           ]
         }
       ]
@@ -90,8 +95,13 @@
         {
           "limit": 80,
           "subscriptions": [
-            "free",
             "anon"
+          ]
+        },
+        {
+          "limit": 1000,
+          "subscriptions": [
+            "free"
           ]
         }
       ]

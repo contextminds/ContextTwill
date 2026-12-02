@@ -1,6 +1,6 @@
 # ContextTwill
 
-ContextTwill (Twill for short) turns organizational documents, such as meeting minutes and reports, into a connected knowledge base. Its AI assistant uses that knowledge to answer questions, prepare meetings, support decisions, and track tasks, risks, and follow-ups.
+ContextTwill (Twill or ctxTwill for short) creates and manages a shared context for humans and AI agents. It is a GraphRAG knowledge base for companies, teams, or just you.
 
 ## Getting started
 
