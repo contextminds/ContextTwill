@@ -146,7 +146,9 @@ class UserSessions private(user: User, private val accessTokens: Map[AccessToken
           replyTo ! None
           getBehaviorAfterTokenRemoved(withoutAccessToken(accessToken))
       }
-    case UpdateUser(user) => new UserSessions(user, accessTokens, exclusiveAccessTokens, closingState).userSession
+    case UpdateUser(user, replyTo) =>
+      replyTo.foreach(_ ! StatusReply.success(Done))
+      new UserSessions(user, accessTokens, exclusiveAccessTokens, closingState).userSession
   }
 
 }
@@ -221,7 +223,7 @@ object UserSessions {
 
   private case class GetUser(accessToken: AccessToken, replyTo: ActorRef[Option[User]]) extends Command
 
-  private case class UpdateUser(user: User) extends Command
+  private case class UpdateUser(user: User, replyTo: Option[ActorRef[StatusReply[Done]]] = None) extends Command
 
   case class TokenLife(start: Instant, lifetime: FiniteDuration) {
     def expiration: Instant = start.plusMillis(lifetime.toMillis)
@@ -306,9 +308,12 @@ object UserSessions {
     }
   }
 
-  def updateUser(user: User)(implicit hub: Hub, system: ActorSystem[_], ec: ExecutionContext, timeout: Timeout): Unit = {
-    (hub ? ActorHub.Command.get[SessionData, Command](sessionKey(user))).foreach(_.foreach(_ ! UpdateUser(user)))
-  }
+  /** Completes once the user's live session (if any) holds the new user, so a following read sees it. */
+  def updateUser(user: User)(implicit hub: Hub, system: ActorSystem[_], ec: ExecutionContext, timeout: Timeout): Future[Done] =
+    (hub ? ActorHub.Command.get[SessionData, Command](sessionKey(user))).flatMap {
+      case Some(userSession) => userSession.askWithStatus(replyTo => UpdateUser(user, Some(replyTo)))
+      case None => Future.successful(Done)
+    }
 
   def closeSession(user: User, accessToken: AccessToken)(implicit hub: Hub, system: ActorSystem[_], ec: ExecutionContext,
                                                          timeout: Timeout, services: Services): Future[Done] =

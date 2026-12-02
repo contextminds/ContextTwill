@@ -1,5 +1,6 @@
 package org.rknown.backend.api.operations.remote
 
+import org.apache.pekko.Done
 import org.apache.pekko.actor.typed.ActorSystem
 import org.apache.pekko.stream.scaladsl.Source
 import org.apache.pekko.util.{ByteString, Timeout}
@@ -47,13 +48,18 @@ class DefaultUserOps(user: User)(implicit system: ActorSystem[_],
 
   private def getUser(email: Email, password: Option[String] = None): Future[Option[User]] = (services.userNode ? msg.User.GetOne(Id.Email(email), password)).mapMsg[Option[User]]
 
-  def update(nick: Option[String], password: Option[String], locale: Option[Locale]): Future[NoData] = {
-    val x = (services.userNode ? msg.User.Update(user, nick, password, locale)).mapMsg[NoData]
-    for (user <- FutureOption(x.flatMap(_ => getUser(user.email)))) {
-      UserSessions.updateUser(user)
+  def update(nick: Option[String], password: Option[String], locale: Option[Locale]): Future[NoData] =
+    (services.userNode ? msg.User.Update(user, nick, password, locale)).mapMsg[NoData].flatMap { result =>
+      // GET /user is served from the session's copy of the user, so refresh it before replying.
+      // The update is already committed: a failed refresh is logged and does not fail the request.
+      getUser(user.email)
+        .flatMap {
+          case Some(refreshed) => UserSessions.updateUser(refreshed)
+          case None => Future.successful(Done)
+        }
+        .logFailedAndRecover()(_ => Done)
+        .map(_ => result)
     }
-    x
-  }
 
   def issueAccessToken(lifetime: Option[FiniteDuration], exclusive: Boolean): Future[AccessToken] =
     UserSessions.newSessionWithFreshToken(user, lifetime, exclusive)
