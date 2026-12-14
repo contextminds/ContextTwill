@@ -1236,7 +1236,7 @@ paths:
   /workspace/{workspaceId}/settings:
     get:
       summary: Get workspace settings
-      description: Downloads the arbitrary JSON settings document stored for the workspace. The backend returns it as a file-like JSON response and may include entity metadata headers used by conditional updates. The backend is schema-agnostic, but in Twill this document is by convention the workspace's `customization.json` (glossary "Customization File") conforming to `customization/customization.schema.json`. A newly created workspace has an empty settings document until the first PUT (see POST `/workspace`).
+      description: Downloads the arbitrary JSON settings document stored for the workspace. The backend returns it as a file-like JSON response and may include entity metadata headers used by conditional updates. The backend is schema-agnostic, but in Twill this document is by convention the workspace's `customization.json` (glossary "Customization File") conforming to `twill-apache/lifecycle/customization.schema.json`. A newly created workspace has an empty settings document until the first PUT (see POST `/workspace`).
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
       tags: [workspace]

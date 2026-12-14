@@ -1,7 +1,7 @@
 /**
  * Shared vocabulary for the domain & UI configuration engine (feature 004): the raw wire
  * shape `parse()` produces (data-model.md §1, mirroring
- * `../bm-docs/customization/customization.schema.json`), the resolved model `$lib/config`
+ * `twill-apache/lifecycle/customization.schema.json`), the resolved model `$lib/config`
  * exposes to consumers (data-model.md §2), the closed validation-finding rule set
  * (data-model.md §3 / contracts/validation-rules.md), the two typed failure classes
  * (research.md D-006), and the two pure-accessor descriptor shapes
@@ -83,7 +83,7 @@ export type InherentPropertyId = (typeof INHERENT_PROPERTY_IDS)[number];
 // ---------------------------------------------------------------------------------------
 // Raw document types — the typed shape `parse()` returns on success (data-model.md §1).
 // Field names mirror the wire JSON exactly; the schema
-// (`../bm-docs/customization/customization.schema.json`) governs, these interfaces
+// (`twill-apache/lifecycle/customization.schema.json`) governs, these interfaces
 // summarize it for the hand-written pipeline. Fields the schema marks optional are
 // optional here too. Conditionally-required fields (an enum property's `values`, a
 // lifecycle value's `phase`, a `kanbanColumns` view's `columnGrouping`/`cardLayout`) stay

@@ -2,7 +2,7 @@
 /**
  * Per-workspace customization document (customization.json).
  *
- * The document conforms to bm-docs/customization/customization.schema.json and
+ * The document conforms to twill-apache/lifecycle/customization.schema.json and
  * is stored whole in the CM backend, fetched via GET workspace/{id}/settings.
  * This class fetches (with a short per-workspace cache), minimally validates,
  * and exposes the domain vocabulary through role/kind-based accessors.

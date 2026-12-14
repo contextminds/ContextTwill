@@ -1,0 +1,427 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://twill/customization.schema.json",
+  "title": "Twill customization.json",
+  "description": "Workspace-specific configuration shared by the Twill frontend and backend. Stored per workspace and exchanged whole as the workspace settings document via GET/PUT /api/workspace/{workspaceId}/settings (twill-test/contracts/openapi.yaml). Workspace templates are served by GET /scripts/customizations.php from <customizations>/<typeId>/customization.json; Twill can update kbLanguage.default, synchronize workspaceName after a workspace rename, or apply a template while preserving workspaceName, companyName, interfaceLanguage, and kbLanguage. Targeted updates round-trip the rest of the document unchanged. NOTE: JSON Schema enforces structure only. A separate validator (validate.py beside this schema) MUST additionally enforce cross-reference integrity: (a) every itemTypeId / propertyId / valueId referenced from views, presentation and itemTypes[].properties (including presentation.itemDetail entries' defaultRelatedItemTypes members, each an itemTypeId) resolves to a declared entry in model.*; (b) each view's cardLayout / table columns / orderBy property is assigned (via itemTypes[].properties) to every item type the view shows; (c) at most one nodeProperty per role for the unique roles lifecycle and summary (importance and dateTime may repeat); (d) a property with appliesToKinds is only assigned to item types of an allowed kind; (e) ids/value tokens match the live backend stag/status vocabulary (warn-only); (f) the inherent Node property ids (createdAt, lastModified) are exempt from (a) and (b) where the schema admits them (views[].orderBy.propertyId, views[].cardLayout.datePropertyId, presentation.itemDetail propertyOrder) — every node carries them — and must not be declared in model.nodeProperties; (g) inside presentation.itemDetail the key 'default' is reserved for the catch-all entry — it is never an itemTypeId, and 'default' must not be used as an itemType id. presentation.itemDetail defaultRelatedItemTypes members are itemTypeId references per (a) but are exempt from (b)'s assignment requirement: they name neighbour item types offered by the related-items filter, not properties required to be assigned to the entry's own item type.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "modelVersion", "workspaceName", "companyName", "interfaceLanguage", "kbLanguage", "model", "views", "presentation", "aiTasks"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": {
+      "type": "string",
+      "description": "Config STRUCTURE version (semver). MAJOR-gated: each reader refuses to boot on an unsupported MAJOR.",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "modelVersion": {
+      "type": "string",
+      "description": "Domain CONTENT revision. Informational; stamped onto extraction requests."
+    },
+    "instanceId": { "type": "string", "description": "RESERVED FOR FUTURE USE (deferred 2026-07-10; optional). No component reads, validates, or depends on this field — readers accept and ignore it. Originally intended as a workspace/config identifier verified against the target instance (cross-tenant guard); kept declared so existing documents remain valid under additionalProperties:false." },
+    "workspaceName": { "type": "string", "description": "Backend-internal workspace name. NOT the displayed workspace name, which is separate workspace metadata (read via GET /api/workspace/{workspaceId}, changed via POST /api/workspace/{workspaceId}); the user-facing frontend never displays or edits this key.", "minLength": 1 },
+    "companyName": { "type": "string", "description": "Human-readable name of the organization or person the knowledge base belongs to.", "minLength": 1 },
+    "kbKind": { "type": "string", "enum": ["organizational", "personal"], "description": "Whose knowledge base this workspace holds. Optional; absent means organizational. Selects the wording of the assistant's tool descriptions and name fallbacks. Readers treat any other value as organizational and do not reject the document." },
+    "interfaceLanguage": { "$ref": "#/$defs/interfaceLanguageSettings" },
+    "kbLanguage": { "$ref": "#/$defs/kbLanguageSettings" },
+    "model": { "$ref": "#/$defs/model" },
+    "views": { "type": "array", "items": { "$ref": "#/$defs/view" } },
+    "presentation": { "$ref": "#/$defs/presentation" },
+    "aiTasks": { "type": "array", "items": { "$ref": "#/$defs/aiTask" } },
+    "migrations": { "$ref": "#/$defs/migrations" },
+    "features": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional. Product-capability feature switches, keyed by capability. Absent section, absent key, or true means the capability is offered; false withholds it. These switches are product policy, not access control: the backend still authorizes the underlying data independently. A switch a reader does not recognize is ignored, not rejected.",
+      "properties": {
+        "documentGraphView": {
+          "type": "boolean",
+          "description": "Whether the document library offers the 'Browse extracted data' action and the document graph view renders a graph. Absent or true: the action is offered. False: the action is withheld and the graph page shows its explicit turned-off state. Product policy only - GET /api/graphs/{graphId}/data remains authorized by the backend regardless."
+        }
+      }
+    }
+  },
+
+  "$defs": {
+    "i18n": {
+      "description": "A user-visible string: either a plain string (interpreted as interfaceLanguage.default) or an object keyed by interface locale.",
+      "oneOf": [
+        { "type": "string" },
+        { "type": "object", "minProperties": 1, "additionalProperties": { "type": "string" } }
+      ]
+    },
+    "interfaceLanguageSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "User-interface language settings. Language values are 2-letter locale codes such as en or cs. The build-time validator MUST ensure default is a member of available.",
+      "required": ["available", "default"],
+      "properties": {
+        "available": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z]{2}$" }
+        },
+        "default": { "type": "string", "pattern": "^[a-z]{2}$" }
+      }
+    },
+    "kbLanguageSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Knowledge-base content language settings (the Content Language). available lists the choices workspace administration offers; default is the current workspace-level selection, editable by the workspace owner/admin via PUT /api/workspace/{workspaceId}/settings. Language values are full English language names such as Czech or English. The build-time validator MUST ensure default is a member of available.",
+      "required": ["available", "default"],
+      "properties": {
+        "available": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/fullLanguageName" }
+        },
+        "default": { "$ref": "#/$defs/fullLanguageName" }
+      }
+    },
+    "fullLanguageName": {
+      "type": "string",
+      "description": "Full English language name; do not use 2-letter codes here.",
+      "minLength": 2,
+      "pattern": "^(?![a-z]{2}$)[A-Z][A-Za-z]+(?:[ -][A-Z]?[A-Za-z]+)*$"
+    },
+    "id": { "type": "string", "description": "Backend contract value - do NOT translate. Lowercase first char; ASCII letters/digits/underscore only (blocks spaces, uppercase-first and non-ASCII so a translated id fails validation). Allows camelCase group names and snake_case tokens.", "pattern": "^[a-z][a-zA-Z0-9_]*$" },
+    "inherentPropertyId": { "type": "string", "enum": ["createdAt", "lastModified"], "description": "An inherent Node timestamp maintained by the backend for every node (nodes.created_at / nodes.last_modified in datamodels/sql_data_model.json). Not declared in model.nodeProperties; these ids are reserved and must not be used as nodeProperty ids." },
+    "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["itemTypes", "nodeProperties"],
+      "properties": {
+        "typeId": { "type": "string", "description": "Identifier of this model. Do NOT translate. Used in external services, e.g., to choose the right extraction pipeline"},
+        "itemTypes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/itemType" } },
+        "nodeProperties": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/nodeProperty" } },
+        "nodeNotes": {
+          "type": "array",
+          "description": "Free-text node notes (alias Note). Each is identified by a URI and carries a visibility flag.",
+          "items": { "$ref": "#/$defs/nodeNote" }
+        },
+        "relationshipTypes": {
+          "type": "array",
+          "description": "INERT in v1 - declarable but currently unused (no typed-relationship query yet).",
+          "items": { "$ref": "#/$defs/relationshipType" }
+        }
+      }
+    },
+
+    "itemType": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "displayName", "description", "color", "icon", "properties"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id", "not": { "enum": ["article", "document"] }, "description": "== backend `stag`. Never localized. `article` and `document` are RESERVED-RETIRED and rejected: the authored-document item type has the single canonical id `authoredText` (one type whether or not the full text is held; display it as \"Document\" via displayName)." },
+        "kind": { "type": "string", "enum": ["transactional", "structuralKnowledge"] },
+        "description": { "type": "string", "description": "What this item type means. Used to define the type in extraction prompts and as documentation. Not user-facing UI chrome." },
+        "displayName": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["singular", "plural"],
+          "properties": { "singular": { "$ref": "#/$defs/i18n" }, "plural": { "$ref": "#/$defs/i18n" } }
+        },
+        "color": { "$ref": "#/$defs/color" },
+        "icon": { "type": "string" },
+        "properties": {
+          "type": "array",
+          "description": "Ordered nodeProperty ids assigned to this item type (default item-detail order).",
+          "items": { "$ref": "#/$defs/id" }
+        }
+      }
+    },
+
+    "nodeProperty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "description", "datatype"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id", "description": "== backend status group. Never localized." },
+        "label": { "$ref": "#/$defs/i18n" },
+        "description": { "type": "string", "description": "What this property means. Used to define the property in extraction prompts and as documentation." },
+        "datatype": { "type": "string", "enum": ["enum", "array", "timestamp", "number", "boolean", "string"] },
+        "role": { "type": "string", "enum": ["lifecycle", "importance", "summary", "dateTime"], "description": "Marks a special property. lifecycle and importance correspond to the LifecycleProperty/ImportanceProperty metamodel subtypes; summary to the reused core-domain summary property; dateTime marks a date/time-valued property (e.g. timeOfOrigin, refersToTime, dueDate). lifecycle and summary are unique per domain; importance and dateTime may repeat." },
+        "appliesToKinds": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["transactional", "structuralKnowledge"] }
+        },
+        "values": { "type": "array", "items": { "$ref": "#/$defs/nodePropertyValue" } }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "datatype": { "enum": ["enum", "array"] } }, "required": ["datatype"] },
+          "then": { "required": ["values"], "properties": { "values": { "minItems": 1 } } }
+        },
+        {
+          "if": { "properties": { "role": { "const": "lifecycle" } }, "required": ["role"] },
+          "then": { "properties": { "values": { "items": { "required": ["phase"] } } } }
+        }
+      ]
+    },
+
+    "nodePropertyValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id", "description": "== backend status value. Never localized." },
+        "label": { "$ref": "#/$defs/i18n" },
+        "description": { "type": "string", "description": "Optional. Meaning of this value, useful in extraction prompts." },
+        "color": { "$ref": "#/$defs/color" },
+        "phase": { "type": "string", "enum": ["open", "closed"], "description": "Open vs closed phase of a status value. Required only on the role:lifecycle property; drives the Show history filter." }
+      }
+    },
+
+    "relationshipType": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "sourceType", "targetType"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "$ref": "#/$defs/i18n" },
+        "description": { "type": "string" },
+        "sourceType": { "$ref": "#/$defs/id" },
+        "targetType": { "$ref": "#/$defs/id" }
+      }
+    },
+
+    "nodeNote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uri", "description", "visible"],
+      "properties": {
+        "uri": { "type": "string", "description": "URI identifier of the node note. The backend contract value; never localized." },
+        "label": { "$ref": "#/$defs/i18n", "description": "User-facing label; required when visible is true." },
+        "description": { "type": "string", "description": "What this node note holds. Used in extraction prompts and as documentation." },
+        "visible": { "type": "boolean", "description": "true = shown to the user; false = system-only property (e.g. extraction notes)." }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "visible": { "const": true } }, "required": ["visible"] },
+          "then": { "required": ["label"] }
+        }
+      ]
+    },
+
+    "view": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "type", "itemTypes", "orderBy"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "$ref": "#/$defs/i18n" },
+        "description": { "$ref": "#/$defs/i18n" },
+        "type": { "type": "string", "enum": ["kanbanColumns", "table"] },
+        "itemTypes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/id" } },
+        "orderBy": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Sort applied within each kanban column / across the table. The default choice for new views is { \"propertyId\": \"createdAt\", \"direction\": \"desc\" }.",
+          "required": ["propertyId", "direction"],
+          "properties": {
+            "propertyId": {
+              "description": "Either a declared nodeProperty id or an inherent Node timestamp (createdAt, lastModified).",
+              "anyOf": [
+                { "$ref": "#/$defs/id" },
+                { "$ref": "#/$defs/inherentPropertyId" }
+              ]
+            },
+            "direction": { "type": "string", "enum": ["asc", "desc"] }
+          }
+        },
+        "filters": { "type": "array", "items": { "$ref": "#/$defs/filter" } },
+        "columnGrouping": { "$ref": "#/$defs/columnGrouping" },
+        "cardLayout": { "$ref": "#/$defs/cardLayout" },
+        "columns": { "type": "array", "items": { "$ref": "#/$defs/id" }, "description": "table only: ordered propertyId columns." }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "table" } }, "required": ["type"] },
+          "then": {
+            "required": ["columns"],
+            "properties": { "columns": { "minItems": 1 } },
+            "not": { "anyOf": [ { "required": ["columnGrouping"] }, { "required": ["cardLayout"] } ] }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "kanbanColumns" } }, "required": ["type"] },
+          "then": { "not": { "required": ["columns"] } }
+        }
+      ]
+    },
+
+    "filter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["propertyId", "control"],
+      "properties": {
+        "propertyId": { "$ref": "#/$defs/id" },
+        "control": { "type": "string", "enum": ["toggle", "multiSelect", "dateRange", "select"] },
+        "label": { "$ref": "#/$defs/i18n" },
+        "default": true
+      }
+    },
+
+    "columnGrouping": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "kanbanColumns only. One or more grouping options; `default` names the option applied on open. If `userControl` is true the user may switch between options at runtime (requires >=2 options).",
+      "required": ["default", "options"],
+      "properties": {
+        "userControl": { "type": "boolean" },
+        "default": { "type": "string", "description": "Must equal one of options[].id (enforced by the build validator)." },
+        "options": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/groupingOption" } }
+      }
+    },
+
+    "groupingOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "mode"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "$ref": "#/$defs/i18n", "description": "Optional control label when the grouping is user-switchable." },
+        "mode": { "type": "string", "enum": ["byItemType", "byRelatedItemType", "byNodeProperty"] },
+        "minGroupSize": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Minimum item count (after the view's active filters) for a group to be displayed as its own column. Items of smaller groups are merged into a single catch-all fallback column, which appears only when at least one group falls below the threshold. 0 (the value when omitted) disables the merge — every group is shown."
+        },
+        "relatedItemTypeId": { "$ref": "#/$defs/id" },
+        "propertyId": { "$ref": "#/$defs/id" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mode": { "const": "byNodeProperty" } }, "required": ["mode"] },
+          "then": { "required": ["propertyId"] }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "byRelatedItemType" } }, "required": ["mode"] },
+          "then": { "required": ["relatedItemTypeId"] }
+        }
+      ]
+    },
+
+    "cardLayout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chipPropertyId", "datePropertyId"],
+      "properties": {
+        "chipPropertyId": { "$ref": "#/$defs/id" },
+        "datePropertyId": {
+          "description": "The date shown on the card: either a declared nodeProperty id or an inherent Node timestamp (createdAt, lastModified). The default choice for new views is createdAt.",
+          "anyOf": [
+            { "$ref": "#/$defs/id" },
+            { "$ref": "#/$defs/inherentPropertyId" }
+          ]
+        }
+      }
+    },
+
+    "itemDetailConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["propertyOrder"],
+      "properties": {
+        "propertyOrder": {
+          "type": "array",
+          "description": "Full ordered list of the properties shown in the item detail. Each entry is a declared nodeProperty id or an inherent Node timestamp (createdAt, lastModified); the inherent timestamps are shown only when listed here. Ids not assigned to the rendered item type are skipped.",
+          "items": {
+            "anyOf": [
+              { "$ref": "#/$defs/id" },
+              { "$ref": "#/$defs/inherentPropertyId" }
+            ]
+          }
+        },
+        "primaryStatusPropertyId": { "$ref": "#/$defs/id" },
+        "defaultRelatedItemTypes": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "Item types pre-selected in the item detail's related-items type filter. Each entry is a declared itemType id naming a NEIGHBOUR type to show — unlike propertyOrder, entries are NOT required to be assigned to the item type holding this entry, and the skip-unassigned rule does not apply. Resolution matches propertyOrder: a keyed entry fully replaces the 'default' entry, never merged. Omitted (or empty) means the filter starts showing all item types.",
+          "items": { "$ref": "#/$defs/id" }
+        }
+      }
+    },
+
+    "presentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fallback"],
+      "properties": {
+        "itemDetail": {
+          "type": "object",
+          "description": "Keyed by itemTypeId, plus the reserved key 'default'. A keyed entry replaces the default (itemTypes[].properties) property order for that item type; the 'default' entry applies to every item type that has no keyed entry (no merging between the two). Ids in propertyOrder not assigned to the rendered item type are skipped, so the 'default' entry may list the union of commonly shown properties.",
+          "properties": {
+            "default": {
+              "$ref": "#/$defs/itemDetailConfig",
+              "description": "Catch-all entry for every item type without a keyed entry. 'default' is a reserved key here, never an itemTypeId."
+            }
+          },
+          "additionalProperties": { "$ref": "#/$defs/itemDetailConfig" }
+        },
+        "fallback": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["color", "icon"],
+          "properties": {
+            "color": { "$ref": "#/$defs/color" },
+            "icon": { "type": "string" },
+            "datatypeRenderers": { "type": "object", "additionalProperties": { "type": "string" } }
+          }
+        }
+      }
+    },
+
+    "aiTask": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "prompt"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "$ref": "#/$defs/i18n" },
+        "prompt": { "$ref": "#/$defs/i18n" },
+        "agentDescription": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional. The description of this task shown to AI agents in the workspace skill catalog; its key job is saying WHEN TO USE the task, not restating what the prompt says. Deliberately a plain string and NOT $defs/i18n: agent-facing text is English by default across the project and carries no per-language variants, unlike the user-facing label and prompt. When omitted, the catalog description falls back to the label plus the opening of prompt. See docs/customization-authoring.md."
+        },
+        "availableTo": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "Optional. The surfaces this task is offered on: agent = in the workspace skill catalog, activatable by name; user = a one-click suggestion on a new or empty chat. Absent means [\"agent\", \"user\"]; an empty array is valid and parks the task (configured, offered nowhere). Task ROUTING, not access control (same framing as toolsToUse): a task hidden from users is still readable in the served customization.json, and the backend must independently authorize every tool call. See docs/customization-authoring.md.",
+          "items": { "enum": ["agent", "user"] }
+        },
+        "toolsToUse": {
+          "type": "array",
+          "description": "Client-supplied request DEFAULT, not an access control. The backend must independently authorize each tool.",
+          "items": { "type": "string" }
+        }
+      }
+    },
+
+    "migrations": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional. Non-destructive renames: maps current ids to previously-used backend tokens.",
+      "properties": {
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "id", "previousIds"],
+            "properties": {
+              "kind": { "type": "string", "enum": ["itemType", "nodeProperty", "statusValue"] },
+              "id": { "$ref": "#/$defs/id" },
+              "previousIds": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    }
+  }
+}
