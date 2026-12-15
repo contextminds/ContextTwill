@@ -48,7 +48,8 @@ def main(argv=None):
         context = Context(url=os.environ.get("TWILL_URL", "http://twill-apache"),
             backend=os.environ.get("BACKEND_URL", "http://twill-api:8801/api"), secret=secret,
             root=root, report=report, contracts=contracts,
-            model_family=os.environ.get("BEDROCK_MODEL_FAMILY", "claude"))
+            model_family=os.environ.get("BEDROCK_MODEL_FAMILY", "claude"),
+            master_key=os.environ.get("PROTECTED_OPERATIONS_MASTER_KEY", ""))
     except Exception as error:
         print(redactor.clean(f"Configuration error: {type(error).__name__}: {error}"), file=sys.stderr)
         return 2

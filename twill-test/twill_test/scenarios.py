@@ -28,7 +28,8 @@ def accounts(c):
 
 
 def workspace(c):
-    response = c.api.call("createWorkspace", data={"name": "Twill acceptance " + c.report.data["runId"]}, validate=False)
+    response = c.api.call("createWorkspace", data={"name": "Twill acceptance " + c.report.data["runId"],
+                                                  **c.master_key_form}, validate=False)
     c.workspace = c.own("workspace", short_id(response.json()["id"]))
     c.contracts.validate("createWorkspace", response)
     c.api.call("putWorkspaceSettings", path=c.workspace_path(), json_body=customization())

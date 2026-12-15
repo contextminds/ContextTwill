@@ -56,7 +56,8 @@ def customization():
 class Context:
     background_operations = {"ingestDocument", "createGraphFromText", "optimizeFileToPdf", "compressFile", "streamClaudeWithTools"}
 
-    def __init__(self, *, url, backend, secret, root, report, contracts, model_family="claude", api_factory=Api, sleep=time.sleep):
+    def __init__(self, *, url, backend, secret, root, report, contracts, model_family="claude", master_key="",
+                 api_factory=Api, sleep=time.sleep):
         # Compose supplies only the selected family, never the operator's env file.
         self.model_family = model_family.strip().lower() or "claude"
         models = {"claude": "HAIKU", "openai": "GPT_LUNA", "litellm": "litellm_basic"}
@@ -71,6 +72,9 @@ class Context:
         self.secret, self.root, self.report, self.contracts = secret, Path(root), report, contracts
         self.report.redactor.add(secret)
         self.report.redactor.add(quote(secret, safe=""))
+        # The backend ignores the key while protection is off, so send it whenever it is set.
+        self.master_key_form = {"masterKey": master_key} if master_key else {}
+        self.report.redactor.add(master_key)
         self.report.data["models"] = {"family": self.model_family, "requestedModel": self.llm_model}
         self.users, self.objects, self.tasks, self.values = {}, {}, {}, {}
         self.report.data["ledger"] = {"users": {}, "objects": {}, "tasks": {}}
@@ -117,12 +121,15 @@ class Context:
         self.report.save()
         self.report.redactor.add(password)
         registration = self.api.call("register", actor=None, data={"email": email, "password": password,
-                                                    "nick": "Acceptance " + actor, "locale": "en"},
-                                     expected=(200, 400, 409), validate=False)
+                                                    "nick": "Acceptance " + actor, "locale": "en",
+                                                    **self.master_key_form},
+                                     expected=(200, 400, 403, 409), validate=False)
         creation = "registered" if registration.status_code == 200 else "rejected"
         self.users[actor]["creation"] = creation
         self.report.data["ledger"]["users"][actor]["creation"] = creation
         self.report.save()
+        if registration.status_code == 403:
+            raise AssertionError("Sign-up was denied; check TWILL_PROTECTED_OPERATIONS_MASTER_KEY in local.env")
         if creation == "rejected":
             raise AssertionError("Registration was rejected; the candidate account was not adopted")
         self.users[actor]["registered"] = True

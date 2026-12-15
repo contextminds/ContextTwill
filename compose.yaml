@@ -252,6 +252,7 @@ services:
       BACKEND_URL: http://twill-api:8801/api
       BEDROCK_MODEL_FAMILY: ${TWILL_BEDROCK_MODEL_FAMILY:-claude}
       BACKEND_SLA_SECRET_KEY: ${TWILL_BACKEND_SLA_SECRET_KEY:?Set TWILL_BACKEND_SLA_SECRET_KEY in local.env}
+      PROTECTED_OPERATIONS_MASTER_KEY: ${TWILL_PROTECTED_OPERATIONS_MASTER_KEY:-}
     volumes:
       - type: bind
         source: ${TWILL_DATA_DIR:-./data}/test-reports

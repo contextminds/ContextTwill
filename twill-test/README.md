@@ -130,9 +130,15 @@ rebuild is needed for that URL correction. Then repeat the full acceptance run.
 
 Compose maps `TWILL_URL=http://twill-apache`,
 `BACKEND_URL=http://twill-api:8801/api`, and runtime-only
-`BACKEND_SLA_SECRET_KEY`. Outside Compose, these native names can configure an
-existing deployment. Endpoints must contain no embedded credentials. The image
-contains no secrets. Generated passwords and tokens are never written to reports.
+`BACKEND_SLA_SECRET_KEY` and `PROTECTED_OPERATIONS_MASTER_KEY`. Outside Compose,
+these native names can configure an existing deployment. Endpoints must contain
+no embedded credentials. The image contains no secrets. The master key and
+generated passwords and tokens are never written to reports.
+
+The runner sends the master key when it registers accounts and creates its
+workspace, so both protections can stay on. The key may be empty while they are
+off. With a missing or wrong key, `setup.accounts` fails, or `setup.workspace` if
+only workspace creation is protected, and the tests that depend on it are blocked.
 
 Compose also maps the existing `TWILL_BEDROCK_MODEL_FAMILY` from `local.env` to
 `BEDROCK_MODEL_FAMILY` in this container. The runner does not read or mount the

@@ -42,13 +42,13 @@ Out of scope:
 - attacks that require existing control of the host, the Docker daemon or `local.env`
 - problems caused by an operator weakening the default configuration
 - denial of service by sending large volumes of traffic
-- open account creation in the default configuration, the lack of LLM usage limits, unverified email addresses while email is disabled, and the `delete-test-user` endpoint, which are known limitations described below
+- open account creation while sign-up protection is off, the lack of LLM usage limits, unverified email addresses while email is disabled, and the `delete-test-user` endpoint, which are known limitations described below
 
 ## Running ContextTwill safely
 
 **ContextTwill is currently meant to run only on trusted networks.** Run it behind a VPN or allow access only from selected IP addresses. Do not expose it to the public internet.
 
-The reason is that, by default, anyone who can reach ContextTwill can create an account. Every account can use the LLM features, such as document ingestion and the assistant, without any usage limit. These calls use the AWS Bedrock or LiteLLM credentials in `local.env`, so they are billed to you. Turn on sign-up protection so that creating an account requires a master key or an invitation, as described in the [README](README.md#close-sign-up-after-creating-accounts-recommended). This reduces the risk, but it does not make ContextTwill safe to expose to the public internet.
+The reason is that every account can use the LLM features, such as document ingestion and the assistant, without any usage limit. These calls use the AWS Bedrock or LiteLLM credentials in `local.env`, so they are billed to you. Keep sign-up protection on, as it is in `local.env.example`, so that creating an account requires the master key or an invitation. See [Protected operations](README.md#protected-operations) in the README. This reduces the risk, but it does not make ContextTwill safe to expose to the public internet.
 
 Also:
 

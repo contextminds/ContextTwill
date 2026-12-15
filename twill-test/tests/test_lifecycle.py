@@ -9,10 +9,12 @@ from types import SimpleNamespace
 import pytest
 import requests
 
+from twill_test import __main__ as entry
 from twill_test.client import Api
 from twill_test.context import Context
 from twill_test.engine import Outcome, Redactor, Report
 from twill_test.processing import await_task, drain
+from twill_test.scenarios import workspace
 
 
 def response(value=None, status=200, headers=None):
@@ -872,3 +874,68 @@ def test_lost_mutation_response_is_not_replayed_or_reported_as_complete_cleanup(
     c.finalize()
     assert c.report.outcomes["cleanup"].status == "FAIL"
     assert c.report.data["unconfirmedMutations"] == ["createWorkspace"]
+
+
+def protected_context(tmp_path, master_key, api_factory=FakeApi):
+    contracts = SimpleNamespace(validate=lambda *args: None,
+                                operations={"register": ("openapi", "POST", "/register", {})})
+    return Context(url="http://gateway", backend="http://backend/api", secret="secret", root=tmp_path,
+        report=Report(tmp_path, "protected", [], [], Redactor()), contracts=contracts,
+        master_key=master_key, api_factory=api_factory)
+
+
+@pytest.mark.parametrize("master_key, sent", [("shared-master-key", {"masterKey": "shared-master-key"}), ("", {})])
+def test_registration_sends_the_master_key_only_when_configured(tmp_path, master_key, sent):
+    c = protected_context(tmp_path, master_key)
+    forms = {}
+
+    def answer(operation, **kwargs):
+        forms[operation] = kwargs.get("data")
+        if operation == "login":
+            return response({"token": "runtime-token"})
+        return response({"id": [{"name": "new-user"}], "email": c.users["owner"]["email"]})
+
+    c.api.call = answer
+    c.create_user("owner")
+    assert {k: v for k, v in forms["register"].items() if k == "masterKey"} == sent
+
+
+@pytest.mark.parametrize("master_key, sent", [("shared-master-key", {"masterKey": "shared-master-key"}), ("", {})])
+def test_workspace_creation_sends_the_master_key_only_when_configured(tmp_path, master_key, sent):
+    c = protected_context(tmp_path, master_key)
+    c.api.answers.append(("createWorkspace", response({"id": [{"name": "new-workspace"}]})))
+    workspace(c)
+    operation, kwargs = c.api.calls[0]
+    assert operation == "createWorkspace"
+    assert {k: v for k, v in kwargs["data"].items() if k == "masterKey"} == sent
+
+
+def test_master_key_never_reaches_the_reports(tmp_path):
+    c = protected_context(tmp_path, "shared-master-key")
+    c.report.log("http-error", response={"message": "Rejected value shared-master-key"})
+    events = (c.report.directory / "events.jsonl").read_text()
+    assert "Rejected value" in events and "shared-master-key" not in events
+
+
+def test_denied_registration_names_the_setting_and_is_not_an_unconfirmed_account(tmp_path, monkeypatch):
+    c = protected_context(tmp_path, "wrong-key", api_factory=Api)
+    monkeypatch.setattr(c.api.session, "request", lambda *args, **kwargs: response({"code": "Forbidden"}, 403))
+    with pytest.raises(AssertionError, match="TWILL_PROTECTED_OPERATIONS_MASTER_KEY"):
+        c.create_user("owner")
+    c.finalize()
+    assert c.report.data["ledger"]["users"]["owner"]["creation"] == "rejected"
+    assert c.report.outcomes["cleanup"].status == "PASS"
+
+
+def test_runner_reads_the_master_key_from_its_environment(tmp_path, monkeypatch):
+    received = {}
+
+    def stop_before_http(**kwargs):
+        received.update(kwargs)
+        raise RuntimeError("stop before any HTTP call")
+
+    monkeypatch.setattr(entry, "Context", stop_before_http)
+    monkeypatch.setenv("BACKEND_SLA_SECRET_KEY", "example-test-secret")
+    monkeypatch.setenv("PROTECTED_OPERATIONS_MASTER_KEY", "shared-master-key")
+    assert entry.main(["--reports", str(tmp_path), "--test", "setup.accounts"]) == 2
+    assert received["master_key"] == "shared-master-key"

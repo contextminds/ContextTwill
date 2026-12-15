@@ -4,8 +4,7 @@ ContextTwill (Twill or ctxTwill for short) creates and manages a shared context 
 
 ## Getting started
 
-> [!WARNING]
-> Run Twill only on a trusted network: behind a VPN, or with access allowed only from selected IP addresses. Anyone who can reach Twill can create an account and use its LLM features without a usage limit, billed to your LLM provider account. See [Running ContextTwill safely](SECURITY.md#running-contexttwill-safely), and [close sign-up](#close-sign-up-after-creating-accounts-recommended).
+Before you make Twill reachable from other machines, read [Running ContextTwill safely](SECURITY.md#running-contexttwill-safely).
 
 ### Requirements
 
@@ -38,6 +37,7 @@ Uncomment and fill the following required settings. Keep credentials in `local.e
 | `TWILL_POSTGRES_PASSWORD` | A strong database password |
 | `TWILL_BACKEND_SLA_SECRET_KEY` | An independent secret for the backend's SLA service |
 | `TWILL_S3_ACCESS_KEY_ID`, `TWILL_S3_SECRET_ACCESS_KEY` | A non-empty credential pair of your choice for the local S3 emulator; use real AWS credentials only when switching to AWS S3 |
+| `TWILL_PROTECTED_OPERATIONS_MASTER_KEY` | A long random key that people need to sign up, for example from `openssl rand -hex 32`. The backend does not start without it while [sign-up protection](#protected-operations) is on, as it is in `local.env.example` |
 
 Fill in the settings for your selected [LLM family](#llm-configuration) before starting.
 
@@ -61,38 +61,11 @@ docker compose --env-file local.env up -d
 
 Once services are ready, open [http://localhost](http://localhost) on the Docker host when using the default hostname and port. Apache publishes its port on `127.0.0.1`. Use Docker Engine 28 or later for loopback-only HTTP OAuth. PostgreSQL comes from a public image. The backend starts doc2pdf containers only when needed; no permanent converter or test service starts with the application. Use one local installation per Docker Engine with the supplied conversion-owner defaults.
 
-### Close sign-up after creating accounts (recommended)
+### Create accounts
 
-By default, anyone who can open Twill can create an account. Turn on sign-up protection so that creating one requires a master key that you choose. This adds to the trusted-network advice above and does not replace it.
-
-You can turn it on before the first start and sign up yourself at `/register` with the master key, or create the first accounts while Twill is still private and turn it on afterwards.
-
-**1. Set the protection.** Generate a long random key, for example with `openssl rand -hex 32`, and add these settings to `local.env`:
-
-```dotenv
-TWILL_PROTECTED_OPERATIONS_SIGN_UP=true
-TWILL_PROTECTED_OPERATIONS_MASTER_KEY=your-long-random-key
-```
-
-**2. Apply it.**
-
-```bash
-docker compose --env-file local.env up -d twill-api twill-apache
-```
-
-**3. Check that sign-up is refused.** Add the port to the URL if you changed `TWILL_APACHE_HTTP_PORT`:
-
-```bash
-curl -s -o /dev/null -w '%{http_code}\n' -d 'email=signup-check@example.com' -d "password=$(openssl rand -hex 16)" http://localhost/api/register
-```
-
-The command should print `403`. Any other result means that sign-up is not protected or Twill is not ready; if sign-up was open, the command created an account with a random password. Signing in is not affected.
+Sign-up is protected by the master key from `local.env`, so the sign-in page shows no sign-up link. Create the first account at [http://localhost/register](http://localhost/register) using the key.
 
 To add someone later, invite them from a workspace's team member list, or give them the master key and let them sign up at `/register`. See [Protected operations](#protected-operations) for how invitations work with and without email, and for protecting workspace creation as well.
-
-If you blocked `/api/register` in Apache with `block-signup.conf`, as this README described earlier, you can remove that file and its volume in `compose.override.yaml` once sign-up protection is on.
-
-The [acceptance tests](#testing) sign up their own accounts and create workspaces, so turn both protections off while they run.
 
 ## Testing
 
@@ -107,7 +80,7 @@ Append `--test ID` to select a specific test (repeat it for several tests), or `
 
 Tests make real, paid LLM calls. Small test inputs and limited output-token budgets help keep token usage and costs low.
 
-Tests create isolated accounts/workspaces and clean up their owned data after observed completion. Reports remain in `data/test-reports/<run-id>/` (or under your chosen `TWILL_DATA_DIR`). The existing PHP worker's optimization timeout fallback is 120 seconds.
+Tests use the master key from `local.env`, so you can leave [sign-up and workspace protection](#protected-operations) on. They create isolated accounts/workspaces and clean up their owned data after observed completion. Reports remain in `data/test-reports/<run-id>/` (or under your chosen `TWILL_DATA_DIR`). The existing PHP worker's optimization timeout fallback is 120 seconds.
 
 ## Storage
 
@@ -125,7 +98,19 @@ Twill uses PostgreSQL, OpenSearch, S3-compatible object storage, and its own gra
 
 On Linux, if OpenSearch reports a permission error, grant its container user write access to the host `opensearch/` directory under your data root.
 
-Data survives container recreation. Changing `TWILL_DATA_DIR` does not move existing data. Back up the data root and stop services before copying database or index files.
+Data survives container recreation. Changing `TWILL_DATA_DIR` does not move existing data.
+
+### Backups
+
+Set up scheduled backups. A PostgreSQL dump plus a snapshot of the data root covers all of Twill's data:
+
+```bash
+docker compose --env-file local.env exec -T twill-postgresql pg_dumpall -U cm > twill-postgres.sql
+```
+
+- **Snapshot:** use an atomic filesystem or disk snapshot, such as your hosting provider's volume snapshots. Without one, stop the services before copying the data root, because files copied while Twill is running can be inconsistent.
+- **Configuration:** also back up `local.env` and, if you have one, `compose.override.yaml`. They are outside the data root.
+- **Storage:** backups contain account data and credentials. Keep them private, with a copy on another machine.
 
 ## LLM configuration
 
@@ -238,7 +223,7 @@ Protected operations restrict selected actions in Twill to people who know a sha
 - `TWILL_PROTECTED_OPERATIONS_SIGN_UP` protects self-service account registration, including the first sign-in with Google. The sign-in page then hides its sign-up link. People with the key open `/register` directly, for example [http://localhost/register](http://localhost/register).
 - `TWILL_PROTECTED_OPERATIONS_WORKSPACE_CREATION` protects workspace creation by signed-in users. The UI then hides its create-workspace button. People with the key open `/workspaces/new` directly.
 
-Both protections are off by default. To enable either one, set its option to `true` in `local.env` and set `TWILL_PROTECTED_OPERATIONS_MASTER_KEY`. Use a long random key, for example from `openssl rand -hex 32`, because Twill does not limit the number of attempts. The backend does not start if a protection is on and the key is blank. Apply the settings with `docker compose --env-file local.env up -d twill-api twill-apache`.
+`local.env.example` turns on sign-up protection and leaves workspace creation open. A protection that is not set in `local.env` is off, so an installation configured before these options existed stays open until you add them. To enable either one, set its option to `true` in `local.env` and set `TWILL_PROTECTED_OPERATIONS_MASTER_KEY`. Use a long random key, for example from `openssl rand -hex 32`, because Twill does not limit the number of attempts. The backend does not start if a protection is on and the key is blank. Apply the settings with `docker compose --env-file local.env up -d twill-api twill-apache`.
 
 With sign-up protected, you can still invite people by email address from a workspace's team member list. Twill creates an account for a new invitee. The invitee opens the link containing their invitation code, sets their first password, and signs in without a master key.
 
