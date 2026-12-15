@@ -168,7 +168,7 @@ docker compose --env-file local.env --profile test build twill-test > ~/twill-te
 docker compose --env-file local.env --profile test run --rm --no-deps twill-test --test chat.assistant --test ingestion.pdf-default
 ```
 
-`chat.assistant` covers the assistant using Twill's tools. `ingestion.pdf-default` covers reading a document. Both must say `PASS`. A third line called `coverage` says `FAIL`, because only two tests were selected. Ignore that line only.
+`chat.assistant` covers the assistant using Twill's tools. `ingestion.pdf-default` covers reading a document. Both must say `PASS`. If a line called `coverage` says `FAIL`, ignore that line only: it's about the tests that weren't selected.
 
 If one fails, read the reason in its output and in the logs of `twill-ml` and `twill-apache`. If it isn't a mistake you can fix, don't stop: finish the installation, then tell the user what won't work (the chat inside Twill, or reading documents) and offer another model or provider.
 

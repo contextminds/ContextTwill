@@ -60,11 +60,11 @@ All of these only read. Run those that apply.
 
 **Reachability,** for a server with a provider firewall, from the user's computer
 
-- `nc -vz -w 5 <hostname> 443`, and the same for 80. "Refused" is right at this point: the firewall lets you through and nothing is listening yet. A timeout means the firewall still blocks it.
+- `curl -s -o /dev/null -m 5 http://<hostname>:443/; echo $?`, and the same for 80. `7` (refused) is right at this point: the firewall lets you through and nothing is listening yet. `28` (timeout) means a firewall still blocks it.
 
 **LLM key**
 
-- As in [providers.md](../../twill-connect-llm/references/providers.md#check-the-key), including the tiny paid request. If the account has no credits, this is the moment to say so.
+- As in [providers.md](../../twill-connect-llm/references/providers.md#check-the-key), including the tiny paid request. If the account has no credits, this is the moment to say so. Write the two models to `llm_basic_model` and `llm_pro_model`.
 
 ## Who may reach a server
 
@@ -74,6 +74,6 @@ Twill must not be open to the whole internet ([SECURITY.md](../../../../SECURITY
 - for Claude (desktop or web): `160.79.104.0/21` and `153.61.208.0/20` ([Anthropic's list](https://platform.claude.com/docs/en/api/ip-addresses));
 - for ChatGPT: every `ipv4Prefix` in <https://openai.com/chatgpt-connectors.json>. It changes, so it needs refreshing.
 
-Write it to `allow_ips`, and `provider` or `server` to `firewall`. If there is no provider firewall, you set up the same filter on the server itself in phase 2, and the user has nothing to do. If they want Twill open to everyone, explain SECURITY.md's warning and leave that decision and change to them.
+**Build the whole list now,** from the apps in `apps`, and write it to `allow_ips`. The app addresses are easy to forget, and then Claude or ChatGPT can't connect at the very end. Write `provider` or `server` to `firewall`. If there is no provider firewall, you set up the same filter on the server itself in phase 2, and the user has nothing to do. If they want Twill open to everyone, explain SECURITY.md's warning and leave that decision and change to them.
 
 Home internet addresses change. Tell them in the closing summary how to update the list.

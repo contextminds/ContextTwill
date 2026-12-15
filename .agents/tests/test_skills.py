@@ -192,3 +192,16 @@ def test_skill_zip_fits_the_upload_limits(tmp_path):
     original = (ROOT / "skills/twill-assistant-tools/SKILL.md").read_text()
     assert len(yaml.safe_load(front)["description"]) <= 200
     assert body == original.split("---\n", 2)[2]
+
+
+def test_log_comes_last_in_the_answers_template():
+    # Agents append to the end of the file, so whatever section is last receives the log.
+    text = (DEPLOY / "templates/answers.md").read_text()
+    assert text.rstrip().splitlines()[-1].startswith("- ") and text.index("## Open questions") < text.index("## Log")
+
+
+def test_commands_that_failed_in_the_real_install_are_gone():
+    for path in DEPLOY.rglob("*.md"):
+        text = path.read_text()
+        assert "nc -vz" not in text, f"{path}: macOS's nc ignores -w for a blocked port and hangs"
+        assert "pgrep" not in text, f"{path}: pgrep finds its own command line over SSH"

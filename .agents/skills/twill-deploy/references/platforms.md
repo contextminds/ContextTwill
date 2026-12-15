@@ -2,7 +2,7 @@
 
 Every system needs git, Docker, Docker Compose 2.24 or later, buildx 0.17 or later, and on Linux a kernel setting for the search engine. As root, leave out `sudo`.
 
-**At the end, on every system:**
+If Docker is already installed and new enough, keep it. **At the end, on every system:**
 
 ```bash
 docker compose version && docker buildx version && docker run --rm hello-world | head -2
@@ -10,10 +10,11 @@ docker compose version && docker buildx version && docker run --rm hello-world |
 
 ## Linux: the kernel setting
 
-It must survive a restart, so write it to a file:
+Twill needs at least 262144. Many systems have more, so change it only if `sysctl -n vm.max_map_count` is lower. It must survive a restart, so write it to a file:
 
 ```bash
-echo 'vm.max_map_count=262144' | sudo tee /etc/sysctl.d/99-twill.conf && sudo sysctl --system | grep max_map_count
+[ "$(sysctl -n vm.max_map_count)" -ge 262144 ] ||
+  { echo 'vm.max_map_count=262144' | sudo tee /etc/sysctl.d/99-twill.conf && sudo sysctl -p /etc/sysctl.d/99-twill.conf; }
 ```
 
 ## Linux: using Docker without `sudo`

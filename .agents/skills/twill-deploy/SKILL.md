@@ -37,7 +37,7 @@ Follow the answers and the defaults here. If one part is blocked, finish everyth
 
 Twill runs on the **target**: a server, or the user's own computer. If you aren't on the target yourself, run target commands over SSH: `ssh <ssh> '<command>'`. Notes for both:
 
-- **Long commands:** the build and the first start take longer than most tools let a command run. Start them in the background with a log file and look at the log: `nohup <command> > ~/twill-build.log 2>&1 &`.
+- **Long commands:** the build and the first start take longer than most tools let a command run. Start them in the background, as shown in steps 4 and 7. The log's last line then says `finished with exit code 0`, or another number if it failed. If that line is missing and the log no longer grows, the command was cut off: start it again.
 - **macOS uses zsh:** don't store a command with its options in a variable. Write it out.
 - **Everything** after "Get the code" runs in Twill's folder (`checkout_dir`).
 
@@ -103,7 +103,7 @@ git apply --check -R "$p" 2>/dev/null && echo "already removed" || git apply "$p
 If the patch doesn't apply, remove the route by hand as the README describes. Then build in the background:
 
 ```bash
-nohup docker compose --env-file local.env --profile doc2pdf-build build > ~/twill-build.log 2>&1 &
+nohup sh -c 'docker compose --env-file local.env --profile doc2pdf-build build; echo "finished with exit code $?"' > ~/twill-build.log 2>&1 &
 ```
 
 ## 5. Connect the LLM while it builds
@@ -116,7 +116,7 @@ Follow [https.md](references/https.md). If the user has no certificate yet, skip
 
 ## 7. Start
 
-Wait until the build has finished: `pgrep -f 'docker compose.*build'` finds nothing, and the end of `~/twill-build.log` shows no error.
+Wait until `tail -1 ~/twill-build.log` says `finished with exit code 0`. The build takes about 15 minutes on 4 processors.
 
 On Linux, give the search engine's folder to its user first, or the first start fails. This needs no `sudo`:
 
@@ -125,10 +125,10 @@ docker run --rm -v "$PWD/data/opensearch:/d" alpine chown -R 1000:1000 /d
 ```
 
 ```bash
-nohup docker compose --env-file local.env up -d --wait --wait-timeout 1200 > ~/twill-start.log 2>&1 &
+nohup sh -c 'docker compose --env-file local.env up -d --wait --wait-timeout 1200; echo "finished with exit code $?"' > ~/twill-start.log 2>&1 &
 ```
 
-The first start takes about 5 minutes, because Twill downloads a language model. If it fails, use [troubleshooting.md](references/troubleshooting.md).
+The first start takes 2 to 5 minutes, because Twill downloads a language model. If it fails, use [troubleshooting.md](references/troubleshooting.md).
 
 ## 8. Check
 
@@ -144,8 +144,8 @@ The first start takes about 5 minutes, because Twill downloads a language model.
 
    - **The first says `false`, or the second prints a code from 200 to 299:** sign-up is open. **Stop Twill at once** with `docker compose --env-file local.env stop twill-apache`, and tell the user right away. If the second command ran, say that it created an account for `signup-check@example.com`. Then check that `local.env` has `TWILL_PROTECTED_OPERATIONS_SIGN_UP=true` and a master key, run `up -d twill-api twill-apache`, and repeat this check at once.
    - **`000` or 500 and above:** Twill isn't ready, so this proves nothing. Look at the logs and repeat the check. Don't go on without a `403`.
-3. **Server, from the user's computer:** `https://<hostname>` returns 200, `http://<hostname>` redirects to it, and `https://<hostname>/.well-known/oauth-protected-resource` names `https://<hostname>` without a port. Port 4000 must not be reachable: `nc -vz -w 5 <hostname> 4000` fails.
-4. **Address filter,** with `firewall: server`: the last command in [https.md](references/https.md#without-a-provider-firewall) shows that strangers are blocked.
+3. **Server, from the user's computer:** `https://<hostname>` returns 200, `http://<hostname>` redirects to it, and `https://<hostname>/.well-known/oauth-protected-resource` names `https://<hostname>` without a port. Port 4000 must not be reachable: `curl -s -m 5 http://<hostname>:4000/; echo $?` prints only `7` or `28`.
+4. **Address filter,** with `firewall: server`: the last command in [https.md](references/https.md#without-a-provider-firewall) shows that strangers are blocked. Compare the list itself with "Who may reach a server" in [interview.md](references/interview.md#who-may-reach-a-server) too: if the user chose Claude or ChatGPT, their addresses must be on it.
 5. **LLM:** the "End-to-end check" in [twill-connect-llm](../twill-connect-llm/SKILL.md).
 
 ## 9. Hand over

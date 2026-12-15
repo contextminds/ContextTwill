@@ -28,6 +28,8 @@ bedrock_family:
 permissions:
 workspace_id:
 
+## Open questions
+
 ## Log
 
-## Open questions
+- phase 1 started

@@ -8,7 +8,7 @@ Prices are in US dollars per million tokens (input / output), from LiteLLM v1.11
 
 ## OpenAI (suggested)
 
-- **Status:** not tested with Twill yet
+- **Status:** tested with Twill on 2026-12-15
 - **Key:** <https://platform.openai.com/api-keys>. The account needs credits: <https://platform.openai.com/settings/organization/billing/>. A ChatGPT subscription doesn't include them.
 - **Spending limit:** <https://platform.openai.com/settings/organization/limits>
 - **Models:** `basic`: `openai/gpt-6-luna` ($0.10 / $0.50). `pro`: `openai/gpt-6-sol` ($2 / $10).

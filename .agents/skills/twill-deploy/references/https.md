@@ -29,7 +29,7 @@ Twill's own web server (Apache) handles HTTPS with the user's certificate. Run e
    /^<\/VirtualHost>/ {on=0}' twill-apache/settings/httpd.conf >> data/apache/tls.conf
    ```
 
-3. **Publish the ports.** Add [override.server.yaml](../templates/override.server.yaml) to `compose.override.yaml` with `__HOSTNAME__` replaced. If LiteLLM's services are already in that file, put both under one `services:` key. Check with `docker compose --env-file local.env config --quiet`.
+3. **Publish the ports.** Add [override.server.yaml](../templates/override.server.yaml) to `compose.override.yaml` with `__HOSTNAME__` replaced. If LiteLLM's services are already in that file, put both under one `services:` key. Once the LiteLLM files from step 5 exist too, check with `docker compose --env-file local.env config --quiet`. Without them it fails with `env file … not found`.
 
 4. **Test the configuration.** This needs Twill's images, so wait for the build:
 
