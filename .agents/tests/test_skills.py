@@ -278,3 +278,15 @@ def test_interview_does_not_invite_keys_into_the_chat():
     question = re.search(r"^> 4\..*?(?=^> 5\.)", text, re.M | re.S).group(0)
     assert "Don't send me the key here" in question
     assert "never open" in (DEPLOY / "SKILL.md").read_text().lower()
+
+
+def test_an_update_reports_that_sign_up_was_open(tmp_path):
+    # Strangers may have created accounts, so the user has to hear about it. A second run must not change the key.
+    (tmp_path / "local.env").write_text("TWILL_API_SECRET=test\n")
+    block = skill_block("twill-deploy/references/updating.md", "**Check sign-up protection.**")
+    runs = []
+    for _ in range(2):
+        out = subprocess.run(["sh", "-c", block], cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
+        runs.append((out, (tmp_path / "local.env").read_text()))
+    assert [out for out, _ in runs] == ["added: sign-up was open", ""]
+    assert runs[0][1] == runs[1][1] and runs[0][1].count("_MASTER_KEY=") == 1

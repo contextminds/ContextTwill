@@ -105,7 +105,7 @@ The last command must print `0`. **Never generate these values a second time for
   ```
 
   If the certificate isn't there yet, leave all three lines commented out: Twill is then `http://localhost` on the server itself.
-- **Own computer with another port:** the same command with `TWILL_APACHE_HTTP_PORT=<http_port>`.
+- **Own computer with another port:** change only the port line, the same way: `sed -i.bak 's|^#*TWILL_APACHE_HTTP_PORT=.*|TWILL_APACHE_HTTP_PORT=<http_port>|' local.env && rm local.env.bak`. Every address then contains the port, like `http://localhost:8080`.
 
 Write `origin` into `answers.md`: `https://<hostname>`, or without a certificate and on the user's own computer `http://localhost`, with `:<port>` if it isn't 80.
 
