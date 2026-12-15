@@ -1,0 +1,370 @@
+@prefix cm: <http://rknown.com/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix dc: <http://purl.org/dc/terms/>.
+@prefix note: <http://rknown.com/RKnownNote/>.
+@prefix owl:  <http://www.w3.org/2002/07/owl#>.
+
+cm:RKnownNodeWithNoteShape
+    a sh:NodeShape ;
+    rdfs:label "Resource with notes shape" ;
+    rdfs:comment "Common shape for graph resources that can carry resource notes. In Twill, graph nodes (cm:RKnownObject), relations (cm:RKnownRelation) and the graph resource (cm:Graph) can have notes." ;
+
+    sh:property [
+        rdfs:label "Resource note predicate shape" ;
+        rdfs:comment "Allows a resource to reference a note through dc:description." ;
+        sh:path dc:description ;
+        sh:node cm:NoteShape ;
+    ] ;
+
+    # Rule for dynamic DataProperty predicate - named note with a URI identifier.
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        rdfs:label "Custom text property note constraint" ;
+        rdfs:comment "A resource note can be either anonymous (dc:description predicate) or named with its own predicate with a URI starting with http://rknown.com/data/DataProperty/ where the note predicate expresses the note type (see cm:DataPropertyShape)." ;
+        sh:message "Predicate with prefix http://rknown.com/data/DataProperty/ must have type owl:DataProperty, and its object must have cm:NoteShape." ;
+        sh:select """
+            SELECT $this ?predicate ?object
+            WHERE {
+                $this ?predicate ?object .
+
+                FILTER(STRSTARTS(
+                    STR(?predicate),
+                    "http://rknown.com/data/DataProperty/"
+                ))
+
+                FILTER (
+                    NOT EXISTS {
+                        ?predicate rdf:type owl:DataProperty .
+                    }
+                    ||
+                    NOT EXISTS {
+                        ?object a cm:RKnownNote .
+                    }
+                )
+            }
+        """ ;
+    ] .
+
+cm:RKnownNodeShape
+    a sh:NodeShape ;
+    rdfs:label "Node shape for graph node and graph relation" ;
+    rdfs:comment "Base shape for graph nodes stored in a graph. This shape is shared for graph node (cm:RKnownObject) and for a relation node that represents a relationship between objects (cm:RKnownRelation)." ;
+    sh:node cm:RKnownNodeWithNoteShape ;
+    sh:property [
+        rdfs:label "Technical node kind" ;
+        rdfs:comment "Required technical kind of the graph node. The value distinguishes a graph node from a relationship node." ;
+        sh:path cm:type ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( cm:RKnownObject cm:RKnownRelation ) ;
+    ] ;
+
+    sh:property [
+        rdfs:label "Node tags and semantic classifications" ;
+        rdfs:comment "Classes assigned to the node. In Twill these include tags and semantic classifications used to categorize the item." ;
+        sh:path rdf:type ;
+        sh:node cm:TagShape ;
+    ] ;
+
+    sh:property [
+        rdfs:label "Node display name" ;
+        rdfs:comment "Human-readable node name shown to users for the graph node or relation." ;
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+    ] ;
+
+    sh:property [
+        rdfs:label "Primary node type" ;
+        rdfs:comment "Primary tag of the node. Each tag has its own color, so mainType is mainly used to express the color of the entire node. The main type should be a regular tag, not a semantic tag." ;
+        sh:path cm:mainType ;
+        sh:maxCount 1 ;
+        sh:node cm:TagShape ;
+    ] ;
+
+    sh:property [
+        rdfs:label "Node Y coordinate" ;
+        rdfs:comment "Specifies the position of the node on the Y axis in the canvas." ;
+        sh:path cm:ycoord ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+    ] ;
+
+    sh:property [
+        rdfs:label "Node X coordinate" ;
+        rdfs:comment "Specifies the position of the node on the X axis in the canvas." ;
+        sh:path cm:xcoord ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+    ] ;
+
+    sh:property [
+        rdfs:label "System-hidden node flag" ;
+        rdfs:comment "Marks a graph node that is normally hidden from the end user while remaining available to the system." ;
+        sh:path cm:hiddenBySystem ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:boolean ;
+    ] ;
+
+    sh:property [
+        rdfs:label "Resource link" ;
+        rdfs:comment "A predicate that can be used to express a direct path from a node or relation to another node or relation." ;
+        sh:path cm:RKnownLink ;
+        sh:node cm:RKnownNodeShape ;
+    ] .
+
+cm:RKnownObjectShape
+    a sh:NodeShape ;
+    rdfs:label "Graph node shape" ;
+    rdfs:comment "Shape for a graph object node. The graph node is a typical node in a graph which can have tags, notes and relations to other nodes." ;
+    sh:node cm:RKnownNodeShape ;
+    sh:target [
+        a sh:SPARQLTarget ;
+        rdfs:label "Graph object node target" ;
+        rdfs:comment "Targets resources whose technical cm:type is cm:RKnownObject." ;
+        sh:select """
+            SELECT ?this
+            WHERE {
+                ?this <http://rknown.com/type> <http://rknown.com/RKnownObject> .
+            }
+        """ ;
+    ] ;
+
+    sh:property [
+        rdfs:label "Object creation timestamp" ;
+        rdfs:comment "Creation timestamp for the graph node." ;
+        sh:path dc:created ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:long ;
+    ] ;
+
+    sh:property [
+        rdfs:label "Object modification timestamp" ;
+        rdfs:comment "Last modification timestamp for the graph node." ;
+        sh:path dc:modified ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:long ;
+    ] ;
+
+    sh:property [
+        rdfs:label "Unnamed related object" ;
+        rdfs:comment "A direct unnamed relationship from this object node to another object node. The relationship between nodes A and B is usually expressed using an intermediate relationship node with cm:RKnownLink, for example A cm:RKnownLink R; R cm:RKnownLink B. The cm:relatedTo predicate is used to simplify the notation of relationships. If the relationship is not named, we can write the relationship directly without the intermediate point." ;
+        sh:path cm:relatedTo ;
+        sh:node cm:RKnownObjectShape ;
+    ] ;
+
+    # Rule for dynamic ObjectProperty predicate - direct relation to another RKnownObject.
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        rdfs:label "Custom object relationship constraint" ;
+        rdfs:comment "Validates configurable relationship predicates whose URI starts with http://rknown.com/data/ObjectProperty/. These predicates express direct named relationships between object nodes." ;
+        sh:message "Predicate with prefix http://rknown.com/data/ObjectProperty/ must have type owl:ObjectProperty a its object must have cm:RKnownObjectShape." ;
+        sh:select """
+            SELECT $this ?predicate ?object
+            WHERE {
+                $this ?predicate ?object .
+
+                FILTER(STRSTARTS(
+                    STR(?predicate),
+                    "http://rknown.com/data/ObjectProperty/"
+                ))
+
+                FILTER (
+                    NOT EXISTS {
+                        ?predicate rdf:type owl:ObjectProperty .
+                    }
+                    ||
+                    NOT EXISTS {
+                        ?object <http://rknown.com/type> <http://rknown.com/RKnownObject> .
+                    }
+                )
+            }
+        """ ;
+    ] .
+
+cm:RKnownRelationShape
+    a sh:NodeShape ;
+    rdfs:label "Relation node shape" ;
+    rdfs:comment "Shape for a relationship represented as a graph node. In Twill a relationship is a directed edge between nodes; this shape stores the relation node and links it to its general relationship predicate." ;
+    sh:node cm:RKnownNodeShape ;
+    sh:target [
+        a sh:SPARQLTarget ;
+        rdfs:label "RKnown relation target" ;
+        rdfs:comment "Targets resources whose technical cm:type is cm:RKnownRelation." ;
+        sh:select """
+            SELECT ?this
+            WHERE {
+                ?this <http://rknown.com/type> <http://rknown.com/RKnownRelation> .
+            }
+        """ ;
+    ] ;
+
+    sh:property [
+        rdfs:label "Relationship predicate" ;
+        rdfs:comment "Object property that identifies the general relationship type used by this concrete relation node." ;
+        sh:path cm:predicate ;
+        sh:maxCount 1 ;
+        sh:class owl:ObjectProperty ;
+    ] .
+
+cm:ObjectPropertyShape
+    a sh:NodeShape ;
+    rdfs:label "Object property definition shape" ;
+    rdfs:comment "Shape for named relationship predicate definitions. Object properties are used as direct relation predicates between object nodes and as the predicate referenced by relation nodes." ;
+    sh:targetClass owl:ObjectProperty ;
+
+    sh:property [
+        rdfs:label "Object property display label" ;
+        rdfs:comment "Human-readable label for a relationship predicate, used to name the relationship in graph data and user-facing explanations." ;
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+    ] .
+
+cm:DataPropertyShape
+    a sh:NodeShape ;
+    rdfs:label "Data property definition shape" ;
+    rdfs:comment "Shape for named note predicate definitions." ;
+    sh:targetClass owl:DataProperty ;
+
+    sh:property [
+        rdfs:label "Data property display label" ;
+        rdfs:comment "Human-readable label for a note predicate." ;
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+    ] .
+
+cm:NoteShape
+    a sh:NodeShape ;
+    rdfs:label "Note shape" ;
+    rdfs:comment "Shape for a note attached to a graph resource. A note resource can be used to express a text note about a node, to store metadata about a node, and to store status about a node." ;
+    sh:targetClass cm:RKnownNote ;
+
+    sh:property [
+        rdfs:label "Note content" ;
+        rdfs:comment "Required textual content of the note." ;
+        sh:path dc:description ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+    ] ;
+
+    sh:property [
+        rdfs:label "Note order" ;
+        rdfs:comment "Optional ordering value for notes attached to the same object node." ;
+        sh:path cm:order ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+    ] ;
+
+    sh:property [
+        rdfs:label "Note timestamp" ;
+        rdfs:comment "Timestamp associated with the note. Status aggregation uses timestamps to determine the latest value for each status group." ;
+        sh:path cm:timestamp ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:long ;
+    ] ;
+
+    sh:property [
+        rdfs:label "Note metadata" ;
+        rdfs:comment "Serialized note metadata. This can carry technical data such as source or extraction metadata associated with the note." ;
+        sh:path cm:metadata ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+    ] ;
+
+    sh:property [
+        rdfs:label "Note class" ;
+        rdfs:comment "Required note classification. A note may be a regular note, a non-indexable note (hidden note), or a status note used for structured properties." ;
+        sh:path rdf:type ;
+        sh:minCount 1 ;
+        sh:in ( cm:RKnownNote note:NonIndexable note:Status ) ;
+    ] .
+
+cm:NoteStatusShape
+    a sh:NodeShape ;
+    rdfs:label "Node status note shape" ;
+    rdfs:comment "Shape for status notes. In Twill these store structured property values: each status note belongs to a status group and its text content carries the value." ;
+    sh:targetClass note:Status ;
+    sh:node cm:NoteShape ;
+
+    sh:property [
+        rdfs:label "Status is a note" ;
+        rdfs:comment "Requires each status note to also be typed as a regular note so it follows the common note constraints." ;
+        sh:path rdf:type ;
+        sh:hasValue cm:RKnownNote ;
+    ] ;
+
+    sh:property [
+        rdfs:label "Status group" ;
+        rdfs:comment "Required structured-property identifier for the status note." ;
+        sh:path cm:group ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+    ] .
+
+cm:TagShape
+    a sh:NodeShape ;
+    rdfs:label "Tag and semantic type shape" ;
+    rdfs:comment "Shape for tags and semantic type resources used to classify graph nodes. Tags can categorize nodes, and semantic types include configured node types used by the domain model." ;
+    sh:property [
+        rdfs:label "Tag class" ;
+        rdfs:comment "Classifies the tag resource as either an RDF class (common tag) or a Twill semantic type." ;
+        sh:path rdf:type ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( rdfs:Class cm:SemanticType ) ;
+    ] ;
+    sh:property [
+        rdfs:label "Tag display label" ;
+        rdfs:comment "Human-readable tag or semantic type name." ;
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+    ] ;
+    sh:property [
+        rdfs:label "Tag color" ;
+        rdfs:comment "Optional display color for a tag, used to make graph navigation and item presentation easier." ;
+        sh:path cm:color ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+    ] .
+
+cm:AttachmentShape
+    a sh:NodeShape ;
+    rdfs:label "Graph attachment shape" ;
+    rdfs:comment "Shape for graph attachments. Attachments are files bound to a graph, typically source documents such as PDFs or DOCX files used to extract graph content." ;
+    sh:targetClass cm:RKnownAttachment ;
+
+    sh:property [
+        rdfs:label "Attachment display label" ;
+        rdfs:comment "Human-readable attachment name, usually the file name shown or downloaded as a graph attachment/source document." ;
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+    ] .
+
+cm:GraphShape
+    a sh:NodeShape ;
+    rdfs:label "Graph resource shape" ;
+    rdfs:comment "Shape for a Twill graph. A graph is the stored data structure created from a document or text and contains nodes, relationships, attachments, graph notes, chats, and metadata. A graph source can have notes similar to a node in a graph." ;
+    sh:targetClass cm:Graph ;
+    sh:node cm:RKnownNodeWithNoteShape ;
+
+    sh:property [
+        rdfs:label "Graph settings" ;
+        rdfs:comment "Serialized graph-specific settings and metadata for the graph resource." ;
+        sh:path cm:settings ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+    ] .

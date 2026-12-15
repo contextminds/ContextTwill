@@ -7,6 +7,9 @@ The rest is for changing ContextTwill itself.
 ## Where things are
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): project layout, development setup, tests and pull requests
+- [docs/glossary.md](docs/glossary.md): the terms to use in code, specs and documentation
+- [docs/contracts/](docs/contracts/): behaviour that spans several services. Check it before changing anything that another service reads or calls.
+- [docs/datamodels/](docs/datamodels/): the ontology and SHACL shapes of the knowledge graph
 - [docs/customization-authoring.md](docs/customization-authoring.md): how to write a workspace template, with its prompts and skills
 - [twill-test/contracts/](twill-test/contracts/): the HTTP API of the backend (`openapi.yaml`) and of the PHP scripts (`php-endpoints.yaml`)
 - [openspec/](openspec/): what each capability does (`specs/`) and proposed changes (`changes/`)

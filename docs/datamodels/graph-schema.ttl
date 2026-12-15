@@ -1,0 +1,123 @@
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix cm:   <http://rknown.com/>.
+@prefix owl:  <http://www.w3.org/2002/07/owl#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#>.
+@prefix note: <http://rknown.com/RKnownNote/>.
+
+cm:Graph
+    a            rdfs:Class ;
+    rdfs:comment "Type for a graph identifier" .
+
+cm:RKnownObject
+    a            rdfs:Class ;
+    rdfs:comment "Type for a graph node" .
+
+cm:RKnownRelation
+    a            rdfs:Class ;
+    rdfs:comment "Type for a graph relationship between two objects" .
+
+cm:SemanticType
+    a            rdfs:Class ;
+    rdfs:comment "Class of a tag expressing the semantic type of an object." .
+
+cm:RKnownAttachment
+    a            rdfs:Class ;
+    rdfs:comment "Class for identifying an attachment that is usually part of a given graph." .
+
+cm:RKnownNote
+    a            rdfs:Class ;
+    rdfs:comment "Class for identifying a note associated with a given resource." .
+
+note:NonIndexable
+    a               rdfs:Class ;
+    rdfs:subClassOf cm:RKnownNote ;
+    rdfs:comment    "Class indicating that the given note will not be indexed." .
+
+note:Status
+    a               rdfs:Class ;
+    rdfs:subClassOf cm:RKnownNote ;
+    rdfs:comment    "Class indicating that the given note is of type Status and must be accessed differently from other notes." .
+
+cm:type
+    a            owl:ObjectProperty ;
+    rdfs:comment "Predicate specifying the technical type of resource" ;
+    rdfs:range   [ a           rdfs:Class ;
+                   owl:unionOf ( cm:RKnownObject cm:RKnownRelation ) ; ] .
+
+cm:mainType
+    a            owl:ObjectProperty ;
+    a            owl:FunctionalProperty ;
+    rdfs:range   rdfs:Class ;
+    rdfs:comment "Predicate for determining the main tag for a given resource." .
+
+cm:ycoord
+    a            owl:DatatypeProperty ;
+    a            owl:FunctionalProperty ;
+    rdfs:range   xsd:integer ;
+    rdfs:comment "Predicate for determining the Y-axis position of a given resource" .
+
+cm:xcoord
+    a            owl:DatatypeProperty ;
+    a            owl:FunctionalProperty ;
+    rdfs:range   xsd:integer ;
+    rdfs:comment "Predicate for determining the X-axis position of a given resource" .
+
+cm:RKnownLink
+    a            owl:ObjectProperty ;
+    rdfs:comment "Predicate expressing a link from a given resource to another resource (object or relation)" .
+
+cm:predicate
+    a          owl:ObjectProperty ;
+    a          owl:FunctionalProperty ;
+    rdfs:range owl:ObjectProperty ;
+    rdfs:comment
+               "Predicate used on a concrete relation with predicate cm:type and object cm:RKnownRelation. This predicate expresses the link between the relation and the general relation type. The general relation type has the same URI across all graphs according to the relation name." .
+
+cm:relatedTo
+    a            owl:ObjectProperty ;
+    rdfs:comment "Predicate expressing an unnamed relation from resource A to resource B" .
+
+cm:color
+    a            owl:DatatypeProperty ;
+    a            owl:FunctionalProperty ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "Predicate used mainly to determine the color of a tag." .
+
+cm:group
+    a          owl:DatatypeProperty ;
+    a          owl:FunctionalProperty ;
+    rdfs:range xsd:string ;
+    rdfs:comment
+               "Predicate used mainly for notes, that is, resources of type cm:RKnownNote. It indicates that the given note belongs to a specific group. For example, if the note is of type note:Status, it typically belongs to a group identifying the status type. Example: a status note belonging to the doorState group distinguishes the states 'opened' and 'closed'." .
+
+cm:timestamp
+    a          owl:DatatypeProperty ;
+    a          owl:FunctionalProperty ;
+    rdfs:range xsd:long ;
+    rdfs:comment
+               "Predicate determining the timestamp of the given resource (typically for resources of type cm:RKnownNote) in seconds since 1970-01-01." .
+
+cm:metadata
+    a owl:DatatypeProperty ;
+    a owl:FunctionalProperty ;
+    rdfs:comment
+      "Predicate for storing metadata for a resource (typically for resources of type cm:RKnownNote). Metadata is usually serialized from JSON into a string." .
+
+cm:hiddenBySystem
+    a          owl:DatatypeProperty ;
+    a          owl:FunctionalProperty ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment
+               "Predicate used mainly for resources of type cm:RKnownObject and cm:RKnownRelation. If the value is set to true, this node is typically not shown to the end user." .
+
+cm:order
+    a            owl:DatatypeProperty ;
+    a            owl:FunctionalProperty ;
+    rdfs:range   xsd:integer ;
+    rdfs:comment "Predicate used for ordering notes of type cm:RKnownNote." .
+
+cm:settings a owl:DatatypeProperty ;
+    a owl:FunctionalProperty ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "Predicate for storing graph settings. It is associated with resources of type cm:Graph." .
