@@ -92,7 +92,7 @@ When a user who belongs to more than one workspace switches from one to another,
 
 ### Requirement: Unobtainable fresh configuration falls back to the last validated copy
 
-- **FR-002a**: When a fresh configuration cannot be obtained for the active workspace (offline or retrieval failure), the product MUST present the workspace using the last successfully validated configuration, indicated as previously loaded content as `app-platform-pwa` describes; only when no previously validated configuration exists does the product not present the workspace and inform the user, distinct from the invalid-configuration error. A configuration that is obtained but invalid MUST still fail fast per FR-013 — a cached copy MUST NOT mask an invalid fresh configuration.
+- **FR-002a**: When a fresh configuration cannot be obtained for the active workspace (offline or retrieval failure), the product MUST present the workspace using the last successfully validated configuration, indicated as previously loaded content as [app-platform-pwa](../app-platform-pwa/spec.md) describes; only when no previously validated configuration exists does the product not present the workspace and inform the user, distinct from the invalid-configuration error. A configuration that is obtained but invalid MUST still fail fast per FR-013 — a cached copy MUST NOT mask an invalid fresh configuration.
 
 #### Scenario: Fresh configuration unobtainable but a validated copy exists
 

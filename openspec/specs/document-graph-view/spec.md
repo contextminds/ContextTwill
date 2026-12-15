@@ -401,7 +401,7 @@ visibility action and, where it applies, its release back to the automatic layou
 The page SHALL name its situation plainly — loading, nothing extracted, no access, not found, or failed — and SHALL never present an empty or partial picture as if it were the document's graph.
 
 - **FR-021**: The page MUST show distinguishable states for loading, for a document whose graph holds no items yet, for a document the member may not read, for a document that does not exist, and for any other failure, the last naming the reason; none of these MAY be shown as an empty picture.
-- **FR-022**: A refusal by the backend to deliver a document's graph MUST be shown as a refusal and MUST NOT be treated as an expired session; an expired session MUST be handled as `auth-account-access` defines.
+- **FR-022**: A refusal by the backend to deliver a document's graph MUST be shown as a refusal and MUST NOT be treated as an expired session; an expired session MUST be handled as [auth-account-access](../auth-account-access/spec.md) defines.
 - **FR-023**: A graph with more than 400 nodes MUST still be drawn in full, with a notice that layout may take longer; the product MUST NOT truncate the graph.
 
 #### Scenario: Nothing extracted yet
