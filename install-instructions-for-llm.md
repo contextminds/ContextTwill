@@ -21,7 +21,7 @@ These instructions are for an AI agent that can run commands, such as Codex or C
 ## Start
 
 1. Look for `~/twill-install/answers.md`. If it exists, an earlier installation was started: tell the user and continue from it.
-2. If you don't have Twill's code yet, get it on the computer you run on:
+2. If you don't have Twill's code yet, get it on the computer you run on. If `~/ContextTwill` already exists, leave it as it is and use another folder for now:
 
    ```bash
    git clone https://github.com/contextminds/ContextTwill.git ~/ContextTwill

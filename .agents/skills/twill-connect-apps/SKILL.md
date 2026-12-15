@@ -17,22 +17,24 @@ Take `origin`, `workspace_id`, `apps`, `chatgpt_plan` and `target` from `~/twill
 
 For example: `https://twill.example.com/scripts/llm-api/tools/mcp.php?workspace=a1B2c3`. Never leave out `?workspace=`. Without it, the app works outside the workspace. In a shell, put the address in quotes.
 
-**Names:** `twill` for the first connection in Codex and Claude Code, and "Twill – Personal" in the other apps. Give every further workspace its own name, like `twill-work`, and leave the existing connection as it is.
+**Names:** `twill` for the first connection in Codex and Claude Code, and "Twill – Personal" in the other apps. Give every further workspace its own name, like `twill-work`, and leave the existing connection as it is. Add each workspace to `answers.md`, like `workspace_id: a1B2c3 (twill), x9Y8z7 (twill-work)`.
 
 ## 2. Do your own part first
 
-For every app the user chose, do what you can without them. The steps per app are in [apps.md](references/apps.md):
+For every app the user chose, do what you can without them. Apps run on the user's computer, so the commands for them run there too, not on the server. The steps per app are in [apps.md](references/apps.md):
 
 - **Codex and Claude Code:** add the connection and copy the assistant skill into their skills folder.
 - **Claude Desktop on their own computer:** add the bridge to its configuration file.
-- **Claude and ChatGPT:** build the skill's ZIP file:
+- **Claude and ChatGPT:** check that their addresses are on the allow-list ("Who may reach a server" in [interview.md](../twill-deploy/references/interview.md#who-may-reach-a-server)), especially if the app was added later. Then build the skill's ZIP file. Claude allows only 200 characters for a skill's description, so the copy gets a shorter one:
 
   ```bash
-  cd <your copy of ContextTwill>/skills && rm -f ~/twill-install/twill-assistant-tools.zip &&
+  work=$(mktemp -d) && cp -R <your copy of ContextTwill>/skills/twill-assistant-tools "$work/" && cd "$work" &&
+    sed -i.bak 's/^description: .*/description: Use in every conversation that uses the Twill knowledge-base tools, and for questions about the user'"'"'s own projects, tasks, goals, plans and deadlines. Load it before the first tool call./' twill-assistant-tools/SKILL.md &&
+    rm -f twill-assistant-tools/SKILL.md.bak ~/twill-install/twill-assistant-tools.zip &&
     zip -r -X ~/twill-install/twill-assistant-tools.zip twill-assistant-tools -x '*.DS_Store'
   ```
 
-The assistant skill tells the app how to work with Twill. It's written for the Personal template. For a workspace with another template, connect the app but skip the skill.
+The assistant skill tells the app how to work with Twill. It's written for the Personal template. For a workspace with another template, connect the app but skip the skill. If the app already has it for another workspace, say that its advice fits the Personal one only.
 
 ## 3. One message with everything to click
 
@@ -59,7 +61,7 @@ Nothing is backed up by default. Recommend a **daily** schedule, as the README's
 - `local.env` and `compose.override.yaml`, which are outside that folder;
 - a copy on another machine, kept private, because it contains account data and keys.
 
-On a server, the hosting provider's disk snapshots are the easiest way. Without snapshots, Twill has to stop for a few minutes while the files are copied. Offer to set it up, and **change nothing without a yes**.
+On a server, the hosting provider's disk snapshots are the easiest way. Without snapshots, Twill has to stop for a few minutes while the files are copied. Offer to set it up, and **change nothing without a yes**. Until they're set up, list them under "Open questions" in `answers.md`.
 
 ## 6. Closing summary
 

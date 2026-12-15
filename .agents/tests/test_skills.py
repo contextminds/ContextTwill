@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import zipfile
 
 import pytest
 import yaml
@@ -78,7 +79,7 @@ def test_check_request_asks_about_the_pdf():
 ANSWER_FIELDS = [
     "phase", "target", "ssh", "hostname", "certificate", "certificate_key", "allow_ips", "firewall",
     "http_port", "origin", "checkout_dir", "existing_checkout", "apps", "chatgpt_plan", "llm_connection",
-    "llm_provider", "llm_basic_model", "llm_pro_model", "llm_monthly_limit_usd", "bedrock_region",
+    "llm_provider", "llm_gateway_url", "llm_basic_model", "llm_pro_model", "llm_monthly_limit_usd", "bedrock_region",
     "bedrock_family", "permissions", "workspace_id",
 ]
 
@@ -123,7 +124,7 @@ def rendered(tmp_path, template, **values):
 def generated_tls_conf(tmp_path, hostname):
     """Runs the command that https.md gives the agent."""
     guide = (DEPLOY / "references/https.md").read_text()
-    awk = re.search(r"^awk .*?twill-apache/settings/httpd\.conf", guide, re.M | re.S).group(0)
+    awk = re.search(r"^ *awk .*?twill-apache/settings/httpd\.conf", guide, re.M | re.S).group(0)
     vhost = subprocess.run(["sh", "-c", awk], cwd=ROOT, capture_output=True, text=True, check=True,
                            env={"PATH": "/usr/bin:/bin", "TWILL_HOST": hostname}).stdout
     return rendered(tmp_path, "tls.conf.head", HOSTNAME=hostname).read_text() + vhost
@@ -177,3 +178,17 @@ def test_address_filter_leaves_outgoing_traffic_alone():
     unit = (DEPLOY / "templates/twill-firewall.service").read_text()
     rules = [line for line in unit.splitlines() if "DOCKER-USER" in line]
     assert len(rules) == 2 and all("--ctstate DNAT" in rule for rule in rules)
+
+
+def test_skill_zip_fits_the_upload_limits(tmp_path):
+    """Runs the ZIP command that twill-connect-apps gives the agent."""
+    text = (ROOT / ".agents/skills/twill-connect-apps/SKILL.md").read_text()
+    command = re.search(r"```bash\n( *work=.*?)```", text, re.S).group(1).replace("<your copy of ContextTwill>", str(ROOT))
+    (tmp_path / "twill-install").mkdir()
+    subprocess.run(["sh", "-ec", command], check=True, capture_output=True, env={"PATH": "/usr/bin:/bin", "HOME": str(tmp_path)})
+    with zipfile.ZipFile(tmp_path / "twill-install/twill-assistant-tools.zip") as archive:
+        assert [n for n in archive.namelist() if not n.endswith("/")] == ["twill-assistant-tools/SKILL.md"]
+        _, front, body = archive.read("twill-assistant-tools/SKILL.md").decode().split("---\n", 2)
+    original = (ROOT / "skills/twill-assistant-tools/SKILL.md").read_text()
+    assert len(yaml.safe_load(front)["description"]) <= 200
+    assert body == original.split("---\n", 2)[2]

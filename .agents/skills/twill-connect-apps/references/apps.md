@@ -20,7 +20,7 @@ codex mcp add twill --url '<address>'
 mkdir -p ~/.agents/skills && cp -R skills/twill-assistant-tools ~/.agents/skills/
 ```
 
-If a skill with that name is already there, compare before replacing it. Then start the sign-in, which opens the browser: `codex mcp login twill`. Codex loads new connections and skills in a new session.
+If a skill with that name is already there, compare before replacing it. Then start the sign-in yourself. It opens the browser and waits for the user: `codex mcp login twill`. Codex loads new connections and skills in a new session.
 
 [Codex: MCP](https://learn.chatgpt.com/docs/extend/mcp), [Codex: skills](https://learn.chatgpt.com/docs/build-skills)
 
@@ -55,8 +55,6 @@ The free plan allows one custom connector. On Team and Enterprise, an owner adds
 
 1. In **Settings > Capabilities**, turn on **Code execution and file creation**.
 2. Go to **Customize > Skills**, choose **+ > Create skill > Upload a skill**, and select `twill-assistant-tools.zip`.
-
-Claude's help page allows 200 characters for a skill's description, and this one is longer. If the upload is refused for that reason, build the ZIP again from a copy with this description: `Use in every conversation that uses the Twill knowledge-base tools, and for questions about the user's own projects, tasks, goals, plans and deadlines. Load it before the first tool call.`
 
 [Custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp), [skills](https://support.claude.com/en/articles/12512180-use-skills-in-claude)
 

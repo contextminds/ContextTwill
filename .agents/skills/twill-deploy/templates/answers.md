@@ -19,6 +19,7 @@ apps:
 chatgpt_plan:
 llm_connection: litellm
 llm_provider: openai
+llm_gateway_url:
 llm_basic_model:
 llm_pro_model:
 llm_monthly_limit_usd: 20

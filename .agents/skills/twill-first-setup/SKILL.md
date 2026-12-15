@@ -31,11 +31,11 @@ Send this as one message, with the real addresses filled in:
 > 1. **Save the master key.** It's in `~/twill-install/master-key.txt`. Put it in your password manager. Anyone who has it can create an account in your Twill.
 > 2. **Sign up** at `<origin>/register` with your email address, a password and the master key. Twill sends no email, so the account works right away.
 > 3. **Create a workspace** and choose the **Personal** template. A workspace holds one separate body of knowledge.
-> 4. **Copy the address** of the open workspace from your browser and paste it here.
+> 4. **Copy the address** of the open workspace from your browser and paste it here. Tell me too that you've saved the master key, so I can delete the file, and which template you chose if it wasn't Personal.
 
 Other templates work with AI apps too. Only the Personal one comes with an assistant skill written for it.
 
-If the user runs Twill on a server without HTTPS yet, they first open a tunnel and use `http://localhost:8080` as the address: `ssh -L 8080:127.0.0.1:80 <ssh>`. Signing up works this way. Connecting apps has to wait for HTTPS.
+If the user runs Twill on a server without HTTPS yet, they first open a tunnel and use `http://localhost:8080` as the address: `ssh -L 8080:127.0.0.1:80 <ssh>`. Signing up works this way. Connecting apps has to wait for HTTPS ("Adding HTTPS" in [https.md](../twill-deploy/references/https.md)).
 
 ## 3. Take the workspace ID
 

@@ -7,7 +7,7 @@ description: Use when someone asks to install, deploy, set up or self-host Conte
 
 You are installing Twill for someone who may not be technical. Do the work for them, explain in plain words, and ask only what you can't find out yourself.
 
-**Start here:** look for `~/twill-install/answers.md` on the computer you run on. If it exists, read it and continue from its `phase` and log. Don't ask again what it answers.
+**Start here:** look for `~/twill-install/answers.md` on the computer you run on. If it exists, read it and continue from its `phase` and log. Don't ask again what it answers. Before repeating a step that was cut off, look at what it left behind: a background build may still be running or may have finished.
 
 ## Three phases
 
@@ -19,7 +19,7 @@ You are installing Twill for someone who may not be technical. Do the work for t
 
 - **Never ask for a password or key in the chat, and never show one.** The user types theirs into a file you prepare. Those you generate go straight into files with mode 600.
 - **Say what you're doing as you go,** in a short sentence, without waiting for a reply.
-- **Keep the log.** Add each decision and finished step to `answers.md`, so a new session can continue. Never write a secret there.
+- **Keep the log.** Add each decision to `answers.md`, and each finished step with its heading, like `done: 4. Remove the test endpoint and build`. A new session continues after the last one. Never write a secret there.
 - **Never delete or overwrite something the user already had.** Move it aside.
 - **Don't improvise around a failure.** Look it up in [troubleshooting.md](references/troubleshooting.md). If it isn't there, find the cause before changing anything.
 
@@ -62,7 +62,12 @@ Follow [platforms.md](references/platforms.md) for the target's system. On a ser
 git clone https://github.com/contextminds/ContextTwill.git ~/ContextTwill
 ```
 
-On the user's own computer, use the copy you already have. If the target has an older installation, do what the user chose in phase 1.
+On the user's own computer, use the copy you already have. Write the folder to `checkout_dir`.
+
+If the target has an older installation, do what the user chose in phase 1:
+
+- **Update:** follow "Updating Twill later" in [twill-connect-apps](../twill-connect-apps/SKILL.md#updating-twill-later).
+- **Replace:** stop the old one first (`docker compose --env-file local.env down` in its folder), then rename its folder. Never delete it. Two installations can't run side by side on one machine.
 
 ## 3. Write `local.env`
 
@@ -81,20 +86,21 @@ grep -c __GENERATE__ local.env
 
 The last command must print `0`. **Never generate these values a second time for an existing installation.** The database keeps its first password, so a new one locks Twill out.
 
-- **Server:** set `TWILL_APACHE_HTTP_HOSTNAME=<hostname>` and `TWILL_APACHE_HTTP_PROTOCOL=https`. Leave the port at 80. If the certificate isn't there yet, leave all three lines commented out.
+- **Server:** set `TWILL_APACHE_HTTP_HOSTNAME=<hostname>` and `TWILL_APACHE_HTTP_PROTOCOL=https`. Leave the port at 80. If the certificate isn't there yet, leave all three lines commented out: Twill is then `http://localhost` on the server itself.
 - **Own computer with another port:** set `TWILL_APACHE_HTTP_PORT`.
 
-Write `origin` into `answers.md`: `https://<hostname>`, `http://localhost`, or `http://localhost:<port>`.
+Write `origin` into `answers.md`: `https://<hostname>`, or without a certificate and on the user's own computer `http://localhost`, with `:<port>` if it isn't 80.
 
 ## 4. Remove the test endpoint and build
 
 Twill's backend has an old endpoint that needs no login. Remove it first ([README](../../../README.md#remove-the-test-user-endpoint-recommended)):
 
 ```bash
-git apply .agents/skills/twill-deploy/templates/remove-delete-test-user.patch
+p=.agents/skills/twill-deploy/templates/remove-delete-test-user.patch
+git apply --check -R "$p" 2>/dev/null && echo "already removed" || git apply "$p"
 ```
 
-If the patch no longer applies, remove the route by hand as the README describes. Then build in the background:
+If the patch doesn't apply, remove the route by hand as the README describes. Then build in the background:
 
 ```bash
 nohup docker compose --env-file local.env --profile doc2pdf-build build > ~/twill-build.log 2>&1 &
@@ -110,10 +116,12 @@ Follow [https.md](references/https.md). If the user has no certificate yet, skip
 
 ## 7. Start
 
-On Linux, prepare the search engine's folder first, or the first start fails:
+Wait until the build has finished: `pgrep -f 'docker compose.*build'` finds nothing, and the end of `~/twill-build.log` shows no error.
+
+On Linux, give the search engine's folder to its user first, or the first start fails. This needs no `sudo`:
 
 ```bash
-sudo mkdir -p data/opensearch && sudo chown -R 1000:1000 data/opensearch
+docker run --rm -v "$PWD/data/opensearch:/d" alpine chown -R 1000:1000 /d
 ```
 
 ```bash
@@ -132,9 +140,13 @@ The first start takes about 5 minutes, because Twill downloads a language model.
    curl -s -o /dev/null -w '%{http_code}\n' -d 'email=signup-check@example.com' -d "password=$(openssl rand -hex 16)" <origin>/api/register
    ```
 
-   The first must contain `"signUp":true`. Only then run the second, which must print `403`. If it prints anything else, sign-up may be open: **stop Twill at once** with `docker compose --env-file local.env stop twill-apache`. Tell the user right away, and say that the check itself may have created an account for `signup-check@example.com`.
+   The first must contain `"signUp":true`. Only then run the second, which must print `403`.
+
+   - **The first says `false`, or the second prints a code from 200 to 299:** sign-up is open. **Stop Twill at once** with `docker compose --env-file local.env stop twill-apache`, and tell the user right away. If the second command ran, say that it created an account for `signup-check@example.com`. Then check that `local.env` has `TWILL_PROTECTED_OPERATIONS_SIGN_UP=true` and a master key, run `up -d twill-api twill-apache`, and repeat this check at once.
+   - **`000` or 500 and above:** Twill isn't ready, so this proves nothing. Look at the logs and repeat the check. Don't go on without a `403`.
 3. **Server, from the user's computer:** `https://<hostname>` returns 200, `http://<hostname>` redirects to it, and `https://<hostname>/.well-known/oauth-protected-resource` names `https://<hostname>` without a port. Port 4000 must not be reachable: `nc -vz -w 5 <hostname> 4000` fails.
-4. **LLM:** the "End-to-end check" in [twill-connect-llm](../twill-connect-llm/SKILL.md).
+4. **Address filter,** with `firewall: server`: the last command in [https.md](references/https.md#without-a-provider-firewall) shows that strangers are blocked.
+5. **LLM:** the "End-to-end check" in [twill-connect-llm](../twill-connect-llm/SKILL.md).
 
 ## 9. Hand over
 

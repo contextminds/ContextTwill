@@ -40,25 +40,50 @@ Prices are in US dollars per million tokens (input / output), from LiteLLM v1.11
 
 ## Check the key
 
-Do this in phase 1, from the computer that has `llm-credentials.env`. Each command prints only the HTTP code, never the key. The second request of each pair costs a tiny fraction of a cent.
+Do this in phase 1, from the computer that has `llm-credentials.env`. Put in the two models the user chose, without the part before `/`. For each model, the first request is free and the second costs a tiny fraction of a cent. Only codes and error names are printed, never the key.
 
 **OpenAI:**
 
 ```bash
-cd ~/twill-install
-sed -n 's/^OPENAI_API_KEY=\(.*\)/header = "Authorization: Bearer \1"/p' llm-credentials.env > .check && chmod 600 .check
-for m in gpt-6-luna gpt-6-sol; do curl -s -o .out -w "$m list %{http_code}\n" -K .check "https://api.openai.com/v1/models/$m"; done
-for m in gpt-6-luna gpt-6-sol; do curl -s -o .out -w "$m paid %{http_code}\n" -K .check -H 'Content-Type: application/json' -d "{\"model\":\"$m\",\"input\":\"Say OK\",\"max_output_tokens\":16}" https://api.openai.com/v1/responses; done
-grep -o '"code": *"[^"]*"' .out; rm -f .check .out
+cd ~/twill-install && umask 077
+sed -n 's/^OPENAI_API_KEY=\(.*\)/header = "Authorization: Bearer \1"/p' llm-credentials.env > .check
+for m in gpt-6-luna gpt-6-sol; do
+  curl -s -o .out -w "$m listed: %{http_code}\n" -K .check "https://api.openai.com/v1/models/$m"
+  curl -s -o .out -w "$m paid: %{http_code}\n" -K .check -H 'Content-Type: application/json' \
+    -d "{\"model\":\"$m\",\"input\":\"Say OK\",\"max_output_tokens\":16}" https://api.openai.com/v1/responses
+  grep -oE '"(code|type)": *"[a-z_]+"' .out | grep -iE 'error|credit|quota|key|limit'
+done; rm -f .check .out
 ```
 
-**Anthropic:** the same, with the headers `x-api-key` and `anthropic-version: 2023-06-01`, and `{"model":"…","max_tokens":16,"messages":[{"role":"user","content":"Say OK"}]}` to `https://api.anthropic.com/v1/messages`.
+**Anthropic:**
 
-**Gemini:** the same, with the header `x-goog-api-key`, and `{"contents":[{"parts":[{"text":"Say OK"}]}]}` to `https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`.
+```bash
+cd ~/twill-install && umask 077
+{ sed -n 's/^ANTHROPIC_API_KEY=\(.*\)/header = "x-api-key: \1"/p' llm-credentials.env; echo 'header = "anthropic-version: 2023-06-01"'; } > .check
+for m in claude-haiku-5-5 claude-sonnet-5-5; do
+  curl -s -o .out -w "$m listed: %{http_code}\n" -K .check "https://api.anthropic.com/v1/models/$m"
+  curl -s -o .out -w "$m paid: %{http_code}\n" -K .check -H 'Content-Type: application/json' \
+    -d "{\"model\":\"$m\",\"max_tokens\":16,\"messages\":[{\"role\":\"user\",\"content\":\"Say OK\"}]}" https://api.anthropic.com/v1/messages
+  grep -oE '"message": *"[^"]*"' .out
+done; rm -f .check .out
+```
+
+**Gemini:**
+
+```bash
+cd ~/twill-install && umask 077
+sed -n 's/^GEMINI_API_KEY=\(.*\)/header = "x-goog-api-key: \1"/p' llm-credentials.env > .check
+for m in gemini-3.5-flash-lite gemini-4-argon; do
+  curl -s -o .out -w "$m listed: %{http_code}\n" -K .check "https://generativelanguage.googleapis.com/v1beta/models/$m"
+  curl -s -o .out -w "$m paid: %{http_code}\n" -K .check -H 'Content-Type: application/json' \
+    -d '{"contents":[{"parts":[{"text":"Say OK"}]}]}' "https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent"
+  grep -oE '"status": *"[A-Z_]+"' .out
+done; rm -f .check .out
+```
 
 | Code | Tell the user |
 | --- | --- |
-| 200 | The key works |
-| 401 or 403 | The key is wrong, incomplete or restricted. Create a new one |
+| 200 for both requests | The key works |
+| 401 or 403, or at Google 400 for both requests | The key is wrong, incomplete or restricted. Create a new one |
 | 404 | This account can't use that model. Choose another pair |
-| 429 | Usually no credits (`credit_balance_exhausted`, `insufficient_quota`). Add credits on the billing page now, before you start working alone |
+| `listed` is 200, but `paid` is 429 or 400 | Usually no credits or billing: OpenAI says `credit_balance_exhausted` or `insufficient_quota`, the others say it in words. Add credits on the billing page now, before you start working alone |

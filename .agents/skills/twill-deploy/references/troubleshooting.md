@@ -4,7 +4,7 @@ Look at the service that failed first: `docker compose --env-file local.env ps -
 
 | What you see | Cause | Fix |
 | --- | --- | --- |
-| `dependency failed to start: container …-twill-opensearch-1 is unhealthy`, and `AccessDeniedException` in its log | On Linux, OpenSearch can't write its folder | `sudo chown -R 1000:1000 data/opensearch`, then `up -d` again |
+| `dependency failed to start: container …-twill-opensearch-1 is unhealthy`, and `AccessDeniedException` in its log | On Linux, OpenSearch can't write its folder | `docker run --rm -v "$PWD/data/opensearch:/d" alpine chown -R 1000:1000 /d`, then `up -d` again |
 | OpenSearch log: `max virtual memory areas vm.max_map_count [65530] is too low` | The kernel setting is missing | "The kernel setting" in [platforms.md](platforms.md) |
 | `compose build requires buildx 0.17.0 or later` | Old buildx | [platforms.md](platforms.md) |
 | `'compose' is not a docker command` | Compose isn't installed | [platforms.md](platforms.md) |
