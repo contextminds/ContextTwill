@@ -1,5 +1,5 @@
 ---
-name: twill-personal-assistant
+name: twill-assistant-tools
 description: Use at the start of ANY conversation that uses the Twill knowledge-base tools (knowledge_base_get_items, knowledge_base_open_topics_overview, knowledge_base_get_item_details, knowledge_base_get_document_text, knowledge_base_write, get_current_datetime), and whenever the user asks about their own projects, tasks, goals, plans, priorities, deadlines, routines, events, people or resources, asks for a daily/weekly plan, a prioritization, a review or a feasibility check, or wants to add something to their knowledge base. Load it before the first tool call and follow it for the whole conversation.
 ---
 
@@ -48,7 +48,7 @@ Entry points:
 
 Limits of the overview:
 - It lists open items only. Completed tasks, reached or cancelled goals and finished projects are not in it — find them with `knowledge_base_get_items` (search by the project, goal or topic name) or from the latest notes, plans and reviews among the documents.
-- It returns at most 100 items per call (`limit`), shared across the requested sections newest first; it cannot return more than that in one call. Its `counts` field says per type how many open items exist, were returned and were omitted; when `truncated` is true, narrow `includeSections` to one type to see up to 100 of it or search a specific topic with `knowledge_base_get_items`, and tell the user how many items of each type you did not see. A plan built on a truncated list must say so.
+- It returns 100 items per call by default and up to 500 with `limit`, shared across the requested sections newest first. A result of more than 100 items is lean (`itemView: "lean"`): each item carries only uri, type, label, status and dates. Ask for more than 100 only when the task needs the complete list of open items, and call `knowledge_base_get_item_details` on the items that matter for their summaries, change history and sources. Its `counts` field says per type how many open items exist, were returned and were omitted; when `truncated` is true, narrow `includeSections` to one type to see up to 500 of it or search a specific topic with `knowledge_base_get_items`, and tell the user how many items of each type you did not see. A plan built on a truncated list must say so.
 
 Escalation ladder — escalate when the prior step is insufficient or the listed related items indicate they might contain relevant information:
 1. `knowledge_base_get_items` or `knowledge_base_open_topics_overview`
