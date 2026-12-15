@@ -1,0 +1,24 @@
+name: Documentation and skills
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Validate OpenSpec specs and changes
+        run: npx --yes @fission-ai/openspec@1.11.0 validate --all --strict
+      - name: Check links and skills
+        run: uvx --with pyyaml pytest .agents/tests -q

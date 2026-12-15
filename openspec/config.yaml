@@ -1,0 +1,20 @@
+schema: spec-driven
+
+context: |
+  ContextTwill is a public repository. Everything in openspec/ is public as soon as it is pushed.
+  Never write customer names, private hosts, credentials, personal data or details of an unfixed
+  security problem into a change. Report security problems as SECURITY.md describes.
+
+  Read before designing:
+  - AGENTS.md: where things are, and when a change is needed
+  - docs/glossary.md: the terms to use
+  - docs/contracts/: behaviour that spans several services
+  - twill-test/contracts/: the HTTP API of the backend (openapi.yaml) and of the PHP scripts
+    (php-endpoints.yaml). Update them together with any endpoint you add or change.
+
+  Specs describe what Twill does now. Planned work belongs in a change until it is implemented.
+
+  Design software that works. When something differs from what was expected or recorded, such as a
+  configuration value, a model or a version, record the difference and report it, and continue.
+  Refuse only what can't be done: a missing credential, an unreachable system, an unsupported
+  provider, malformed data. This doesn't relax access control or input validation.

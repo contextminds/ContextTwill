@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def skill_dirs():
     """Every deployment skill, plus the assistant skill for end users' apps."""
-    return sorted(p for p in (ROOT / ".agents/skills").glob("*/")) + [ROOT / "skills/twill-assistant-tools"]
+    return sorted(p for p in (ROOT / ".agents/skills").glob("twill-*/")) + [ROOT / "skills/twill-assistant-tools"]
 
 
 def frontmatter(path):

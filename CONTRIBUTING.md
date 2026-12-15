@@ -68,6 +68,23 @@ docker run --rm --network none twill-test:1 --self-test
 
 If your change adds or changes an HTTP endpoint, update the contracts in `twill-test/contracts/` and the affected scenarios in the same pull request.
 
+## Specifications and larger changes
+
+`openspec/specs/` describes what Twill does, one folder per capability. Larger changes start as a proposal next to those specs, written with [OpenSpec](https://github.com/Fission-AI/OpenSpec). [AGENTS.md](AGENTS.md#when-to-propose-a-change) says which changes need one.
+
+1. Install OpenSpec, which needs Node.js, and set it up for your coding agent. Git ignores the files it generates for Claude Code and Codex. If you use another agent, don't commit them.
+
+   ```bash
+   npm install -g @fission-ai/openspec@1.11.0
+   openspec init
+   ```
+
+2. Ask your agent to propose the change, or run `openspec new change <name>` and write the files yourself.
+3. Check it with `openspec validate --all --strict`.
+4. Implement it, then run `openspec archive <name>`, which moves its requirements into `openspec/specs/`. Put the proposal, the code and the updated specs in the same pull request. For something big, open a pull request with only the proposal first.
+
+Proposals are public. Leave out customer names, private hosts, credentials and unfixed security problems.
+
 ## Pull requests
 
 - Branch from `main` and keep each pull request focused on one change.
