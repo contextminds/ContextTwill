@@ -5,8 +5,7 @@
  * parsed line means — no envelope discriminant, no field default, no unknown-key filtering.
  * Per plan.md's Structure Decision, the streaming reader is deliberately split into this module
  * (transport framing) and `envelopes.ts` (semantics, T014) "so the non-JSON tolerance (D-001)
- * is unit-testable independently of envelope shape (D-002)" — exactly the pair the live wire
- * and the bm-docs contract disagree about. A parsed object with an unrecognized key passes
+ * is unit-testable independently of envelope shape (D-002)". A parsed object with an unrecognized key passes
  * through this module completely unchanged; envelope interpretation is the caller's job.
  *
  * D-001 (research.md): the live stream interleaves raw, non-JSON PHP-warning HTML into the

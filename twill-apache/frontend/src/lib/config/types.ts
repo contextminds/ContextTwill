@@ -51,8 +51,8 @@ export type Datatype =
 /**
  * The closed set of special-purpose property roles (`model.nodeProperties[].role`).
  * `lifecycle` and `summary` are unique per domain — at most one declared property each
- * (rule X5); `importance` and `dateTime` may repeat (bm-docs 9e1a3be collapsed the former
- * `timeOfOrigin`/`refersToTime` roles into the repeatable `dateTime` role).
+ * (rule X5); `importance` and `dateTime` may repeat (`dateTime` replaced the former
+ * `timeOfOrigin` and `refersToTime` roles).
  */
 export type Role = 'lifecycle' | 'importance' | 'summary' | 'dateTime';
 
@@ -64,8 +64,7 @@ export type Role = 'lifecycle' | 'importance' | 'summary' | 'dateTime';
 export type Phase = 'open' | 'closed';
 
 /**
- * The reserved ids of the two backend-maintained "inherent" node timestamps (bm-docs
- * handover 2026-07-13 "inherent Node timestamps"): present on every node, never declared in
+ * The reserved ids of the two backend-maintained "inherent" node timestamps: present on every node, never declared in
  * `model.nodeProperties` (declaring either as a nodeProperty id is itself a violation — rule
  * X8 `reserved-id`), never assigned via `itemTypes[].properties`, and carrying no configured
  * label/datatype of their own — consumers render them as dates with frontend-owned localized
@@ -305,8 +304,7 @@ export interface RawGroupingOption {
   /** Required (rule S7) iff `mode === 'byNodeProperty'`; must resolve to a declared property (rule X2). */
   propertyId?: string;
   /**
-   * Optional non-negative INTEGER (rule S7, 2026-07-13 schema addition; bm-docs handover
-   * "columnGrouping.options[].minGroupSize") — the minimum item count (post-filter) for this
+   * Optional non-negative INTEGER (rule S7, 2026-07-13 schema addition) — the minimum item count (post-filter) for this
    * group to render as its own kanban column; below it, its items merge into a single
    * fallback column. Absent means `0` (merge disabled, every group shown — existing configs
    * behave exactly as before). No cross-references; pure data for feature 005's renderer.
@@ -327,8 +325,7 @@ export interface RawCardLayout {
 export interface RawPresentation {
   /**
    * Keyed by item-type id, PLUS the reserved key `"default"` — the catch-all entry applied
-   * when no keyed entry exists for an item type (2026-07-13 schema addition; bm-docs handover
-   * "presentation.itemDetail (new: inherent ids in propertyOrder + reserved default entry)").
+   * when no keyed entry exists for an item type (2026-07-13 schema addition).
    * `"default"` is never itself an item-type reference (rule X2 exemption) and `"default"` is
    * a forbidden item-type id (rule X8). Resolution order per item type (FR-008,
    * data-model.md §2): keyed entry -> `"default"` entry -> the item type's own `properties`

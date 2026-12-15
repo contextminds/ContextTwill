@@ -39,7 +39,7 @@ import Wrench from './Wrench.svelte';
 /**
  * Generic icon-token registry (feature 004 research D-010: "icons are opaque tokens").
  *
- * `../bm-docs/customization/*.json` presentation config (`itemType.icon`,
+ * `twill-apache/lifecycle/*.customization.json` presentation config (`itemType.icon`,
  * `presentation.fallback.icon`, node-property-value icons, …) carries icon identity as
  * free-form kebab-case strings the frontend never assigns meaning to (Constitution I: no
  * domain concept — including a specific icon name — is special-cased in code). This registry
@@ -49,10 +49,8 @@ import Wrench from './Wrench.svelte';
  * The map is built on an `Object.create(null)` base (no inherited `Object.prototype` members —
  * `constructor`, `toString`, `__proto__`, … — to leak through a lookup) and frozen, so it is
  * safe to index directly; `resolveIcon` additionally guards every lookup with
- * `Object.hasOwn` for defense in depth. Coverage is the canonical configs' vocabulary in
- * `e2e/fixtures/config/{board,health-clinic,product-dev}.customization.json` (byte-identical
- * copies of the `../bm-docs/customization/` originals; `registry.test.ts` fails if any fixture
- * declares an unregistered token): known tokens reuse an existing house-style icon where
+ * `Object.hasOwn` for defense in depth. Coverage is the vocabulary of the
+ * templates in `twill-apache/lifecycle/`: known tokens reuse an existing house-style icon where
  * its shape already matches (`alert-triangle` → the existing `Warning` triangle, `shield-check`
  * → the existing `ShieldCheck` shield) and otherwise ship a new Phosphor-style component (see
  * `ATTRIBUTION.md`). `'circle'` doubles as the registry's own built-in fallback-of-last-resort

@@ -80,9 +80,8 @@ import type {
  * - `values` — `statuses[]` folded to `group -> value`; the backend has already reduced repeats
  *   to the latest per group (wire quirk 7), so this is passthrough, not re-derivation.
  * - `valueProvenance` — the same `statuses[]`, folded to `group -> ValueProvenance` for the
- *   subset carrying parseable date-provenance metadata (`../bm-docs/contracts/entity-dates.md`
- *   §5.2). Expected EMPTY today: §5.1 records that the backend does not emit status metadata
- *   yet. Tolerant end to end — an absent, non-array, non-JSON, or unrecognized entry contributes
+ *   subset carrying parseable date-provenance metadata (`docs/contracts/entity-dates.md`
+ *   §5.2). Often EMPTY, because not every status has such metadata. Tolerant end to end — an absent, non-array, non-JSON, or unrecognized entry contributes
  *   nothing and never fails the status or the record.
  * - `notes[].source` — resolved from the first `note.value.metadata[]` entry that is
  *   JSON-parseable to `{srcDocument: {name, url, ...}}` (wire quirk 4, research.md D-001); its
@@ -174,19 +173,15 @@ function foldStatuses(statuses: readonly StatusWire[]): Map<string, string> {
 
 /**
  * Folds `statuses[]` to `group -> ` {@link ValueProvenance} for the subset that carries parseable
- * date-provenance metadata (`../bm-docs/contracts/entity-dates.md` §5.2), using the SAME
+ * date-provenance metadata (`docs/contracts/entity-dates.md` §5.2), using the SAME
  * serialized-JSON-entry mechanism the note-level `srcDocument` scan uses (wire quirk 4,
- * `../bm-docs/contracts/node-note-metadata.md`).
+ * `docs/contracts/node-note-metadata.md`).
  *
- * EMPTY IS THE EXPECTED RESULT TODAY. `entity-dates.md` §5.1: the backend stores note metadata on
- * a status but "does not emit it yet"; `/api/resources` returns `{value, group, timestamp}`.
- * Absence is therefore the normal, current state — never an error, and never a placeholder at
- * render (FR-015-4a). This parser exists so that emission, when the filed backend ticket lands,
- * needs no frontend change.
+ * AN EMPTY RESULT IS NORMAL. Only date-valued properties that the document mapper wrote carry
+ * this metadata. Absence is never an error, and never a placeholder at render (FR-015-4a).
  *
- * TOLERANT AT EVERY LEVEL, exactly as the contract requires ("callers must `JSON.parse` each
- * entry, and must tolerate an entry that fails to parse or carries an unknown key rather than
- * failing the note"). A status contributes NO entry — and never a throw — when its `metadata` is
+ * TOLERANT AT EVERY LEVEL, exactly as the contract requires (parse each entry on its own,
+ * and skip one that fails to parse or carries an unknown key instead of failing the note). A status contributes NO entry — and never a throw — when its `metadata` is
  * absent, `null`, or not an array; when an individual entry is not a string, is not JSON, or is
  * JSON that is not an object; or when the parsed object carries no string `dateSource` (the one
  * key §5.2 marks required — without it the entry is some other kind of metadata, e.g. a bare
@@ -213,8 +208,7 @@ function foldStatusProvenance(
  * Scans one status's `metadata` for the first entry that parses to a {@link ValueProvenance}
  * (`entity-dates.md` §5.2) — see {@link foldStatusProvenance} for the full tolerance rules.
  * Takes `unknown` rather than the declared type, the same posture {@link parseNoteSource} takes,
- * because the field is not emitted at all today and its eventual shape must be verified at
- * runtime rather than trusted. Never throws.
+ * because its shape must be verified at runtime rather than trusted. Never throws.
  */
 function parseStatusProvenance(metadata: unknown): ValueProvenance | null {
   if (!Array.isArray(metadata)) {

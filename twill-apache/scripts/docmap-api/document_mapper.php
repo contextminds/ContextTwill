@@ -9,7 +9,7 @@ class DocumentMapper extends CM_Backend {
     private $nodeMap = null;
 
     /**
-     * Node Property ids fixed by ../../../bm-docs/contracts/entity-dates.md.
+     * Node Property ids fixed by docs/contracts/entity-dates.md.
      * They are NOT read from the workspace customization: the `dateTime` role is
      * repeatable (itemDate, itemEnteredKB, refersToTime, dueDate all use it), so
      * the contract names these two ids directly.
@@ -21,7 +21,7 @@ class DocumentMapper extends CM_Backend {
      * Canonical item-type token (stag) of the authored-document type — the doc
      * node itself and any document merely mentioned in a text share it. A fixed
      * platform constant, not resolved from the workspace customization: a single
-     * name everywhere is the point (see bm-docs glossary.md, entry Document).
+     * name everywhere is the point (see docs/glossary.md, entry Document).
      * Displayed as "Document" via the customization's displayName.
      */
     const AUTHORED_TEXT_STAG = 'authoredText';
@@ -502,7 +502,7 @@ class DocumentMapper extends CM_Backend {
     }
 
     /* ------------------------------------------------------------------ *
-     * Item dates — see ../../../bm-docs/contracts/entity-dates.md
+     * Item dates — see docs/contracts/entity-dates.md
      * ------------------------------------------------------------------ */
 
     /**

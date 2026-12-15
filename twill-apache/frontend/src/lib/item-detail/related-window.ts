@@ -28,8 +28,7 @@
  *   measured-and-proven; read it as "the best available ceiling, chosen for a reason nothing
  *   observed contradicts."
  *
- * Behavior source: `../bm-docs/openspec/changes/related-items-filter-and-lazy-load/design.md`
- * D2, D4, D6, D7, D8, D9, D13; task test file `./related-window.test.ts`.
+ * D2, D4 and the other D- numbers here name design decisions that were not published.
  */
 
 import type { RelatedItem } from './types';

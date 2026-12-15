@@ -208,7 +208,7 @@ try {
 
 // 4) Validate the optional document-date fields BEFORE any backend call, so an
 // invalid value can never create a graph, enqueue a task, or corrupt dc:created
-// (see ../../../bm-docs/contracts/entity-dates.md §6). Failures answer 400 with
+// (see docs/contracts/entity-dates.md §6). Failures answer 400 with
 // a machine-readable ErrorObject naming the offending field.
 $docCreatedDateCheck = validateDocCreatedDate($_REQUEST['docCreatedDate'] ?? null);
 if (!$docCreatedDateCheck['ok']) {

@@ -66,15 +66,11 @@ export interface StatusWire {
   timestamp: number;
   /**
    * Note metadata carried on the status — a status IS a Note internally, so this is the same
-   * `metadata[]` mechanism `NoteWire.value.metadata` uses (`../bm-docs/contracts/node-note-
-   * metadata.md`): an array of JSON objects SERIALIZED INTO STRINGS.
+   * `metadata[]` mechanism `NoteWire.value.metadata` uses (`docs/contracts/node-note-metadata.md`): an array of JSON objects SERIALIZED INTO STRINGS.
    *
-   * OPTIONAL and typed `unknown` on purpose. `../bm-docs/contracts/entity-dates.md` §5.1 records
-   * that the backend STORES this metadata but does **not emit it yet** — its absence is the
-   * normal, current state, not an error, and `/api/resources` today returns statuses as
-   * `{value, group, timestamp}` alone. When emission lands (a filed backend ticket), an
-   * `itemDate` status will carry `{dateSource, srcDocument, inputSource}` provenance (§5.2), and
-   * `parse.ts` already reads it defensively without any change to this shape.
+   * OPTIONAL and typed `unknown` on purpose: its absence is normal, not an error. An `itemDate`
+   * status carries `{dateSource, srcDocument, inputSource}` provenance
+   * (`docs/contracts/entity-dates.md` §5.2), which `parse.ts` reads defensively.
    */
   metadata?: unknown;
 }
@@ -329,9 +325,8 @@ export interface Item {
   values: Map<string, string>;
   /**
    * `group -> ` {@link ValueProvenance}, for the subset of statuses that actually carried
-   * parseable provenance metadata (`../bm-docs/contracts/entity-dates.md` §5.2). USUALLY EMPTY:
-   * §5.1 records that the backend does not emit status metadata yet, so an empty map is the
-   * normal, current state — a consumer reads it with `.get(propertyId)` and renders the extra
+   * parseable provenance metadata (`docs/contracts/entity-dates.md` §5.2). OFTEN EMPTY, which is
+   * normal — a consumer reads it with `.get(propertyId)` and renders the extra
    * origin ONLY on a hit, never a placeholder on a miss (FR-015-4a: "the value is then rendered
    * on its own, with no placeholder, no empty row, and no error").
    *
@@ -382,7 +377,7 @@ export interface SourceDocument {
 
 /**
  * Where a date-valued property's current value came from — the `itemDate` provenance metadata of
- * `../bm-docs/contracts/entity-dates.md` §5.2, parsed off a status's own note metadata
+ * `docs/contracts/entity-dates.md` §5.2, parsed off a status's own note metadata
  * ({@link StatusWire.metadata}) and keyed by property id in {@link Item.valueProvenance}.
  *
  * The four `dateSource` values, in the contract's own precedence order (highest first):
@@ -396,7 +391,7 @@ export interface SourceDocument {
  * `srcDocument` is the same shape the existing note metadata carries, resolved through the same
  * `parseSourceUrl` guard; `null` when the entry carried none or its URL failed that guard.
  *
- * ABSENCE IS THE NORMAL STATE (§5.1: the backend stores this metadata but does not emit it yet).
+ * ABSENCE IS NORMAL.
  * Consumers must render the value alone in that case — no placeholder, no empty row, no error.
  */
 export interface ValueProvenance {

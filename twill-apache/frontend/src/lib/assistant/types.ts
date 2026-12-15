@@ -15,10 +15,9 @@
  *
  * Shaping decisions carried over from data-model.md / research.md — see each export below for
  * the specific citation:
- *  - D-002: `ToolDataWire.context` is a plain STRING at the wire boundary, not
- *    `{resultSummary}` — the two bm-docs documents disagree with live reality AND with each
- *    other, so every `ToolDataWire` field except `name` is optional here; none of them is
- *    trusted alone.
+ *  - D-002: `ToolDataWire.context` is a plain STRING at the wire boundary, not an object
+ *    (`docs/contracts/llm-chat-streaming-protocol.md`). Every `ToolDataWire` field except `name`
+ *    is optional here.
  *  - D-004: `StructuredQuestion`/`InteractionWire` model a GENERAL N-option question (a live
  *    probe returned six, with `allowFreeText` present) — never the prototype's hardcoded
  *    two-button confirm/decline.

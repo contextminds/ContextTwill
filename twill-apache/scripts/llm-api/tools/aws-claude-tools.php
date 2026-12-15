@@ -775,8 +775,8 @@ function logConversationChunks($record) {
 /**
  * Emit a single typed error line: {"error": "<message>"}. This is the only way an
  * error message reaches the client, so the response body stays valid
- * newline-delimited JSON on every path (see the llm-chat-streaming-protocol.md
- * contract in the bm-docs repo).
+ * newline-delimited JSON on every path (see
+ * docs/contracts/llm-chat-streaming-protocol.md).
  */
 function emitStreamError($message) {
     echo json_encode(

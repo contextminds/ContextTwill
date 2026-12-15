@@ -3,10 +3,9 @@
 -- Keep sla.entity_counters symmetric with org.rknown.backend.sql.postgresql.PgKVStore.
 -- Upgrade 12 also applies this schema transactionally before copying legacy public.api_* tables.
 --
--- The conceptual model in bm-docs/datamodels/sql_data_model.* is broader than the physical database:
--- GraphAttachment and OptimizedPdfGraphAttachment are intentionally not created because graph attachments
--- are derived from S3 objects. The GraphContent section (Node, NodeTag, Relation, Note, NoteAggr) is also
--- conceptual; graph content is persisted by a proprietary solution and does not map to PostgreSQL tables.
+-- Two kinds of data intentionally have no tables here. Graph attachments, including optimized PDFs, are
+-- derived from S3 objects. Graph content (nodes, tags, relations and notes) is not stored in PostgreSQL;
+-- docs/datamodels/graph-schema.ttl describes it.
 
 -- Serialize schema initialization across backend processes within the surrounding transaction.
 do $$

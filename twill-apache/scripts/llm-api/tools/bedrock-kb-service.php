@@ -226,7 +226,7 @@ function bedrockKbResultS3Identity(array $result)
 /**
  * One Bedrock retrieval result as it appears ON THE WIRE (design D4).
  *
- * `bm-eval` maps bucket/key to a Document URI on its own side, so no
+ * The client maps bucket/key to a Document URI on its own side, so no
  * knowledge-graph URI is emitted here. A passage whose origin is not S3
  * keeps `locationType` and no key, so a consumer can COUNT it as unresolved
  * instead of silently losing it -- the difference between "the subject never

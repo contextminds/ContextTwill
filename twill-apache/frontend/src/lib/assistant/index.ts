@@ -181,7 +181,7 @@ export {
 
 // Tool-id → member-facing activity label (spec.md FR-005; research.md D-002): what the activity
 // indicator shows while a `toolData` line's phase carries no backend `context` string — see
-// `./tool-ids`/`./tool-labels`'s own headers for the bm-php `tool-defs.template.json` id set they
+// `./tool-ids`/`./tool-labels`'s own headers for the `tool-defs.template.json` id set they
 // mirror, the by-hand coupling that keeps them in sync, and the mechanical fallback for an id
 // added there ahead of a label here. Consumed by `./context.svelte`'s `#applyEvent`; exported
 // for reuse by any later surface that has a raw tool id to render.

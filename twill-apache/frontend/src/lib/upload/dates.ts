@@ -16,7 +16,7 @@ import type { DatePrefill, DateSource, IsoDate } from './types';
 
 /**
  * The prefill tiers in PRIORITY order, highest first (FR-012-3a;
- * `../bm-docs/contracts/entity-dates.md` §6) — the single declaration of that ordering, used by
+ * `docs/contracts/entity-dates.md` §6) — the single declaration of that ordering, used by
  * {@link detectPrefillDate} (which resolves it) and by {@link isPrefillUpgrade} (which compares
  * two results). `'llm'` sits at the top: `infer_doc_date.php` reads the document's own content,
  * which beats every filesystem-level heuristic below it.
@@ -175,7 +175,7 @@ function detectMetadataDate(lastModified: number, now: Date): IsoDate | null {
 
 /**
  * Detects the pre-filled document-creation date for a staged `file` (research.md D-004;
- * FR-012-3a; `../bm-docs/contracts/entity-dates.md` §6), in {@link PREFILL_TIERS} order:
+ * FR-012-3a; `docs/contracts/entity-dates.md` §6), in {@link PREFILL_TIERS} order:
  *
  * 0. `inferredDate`, when supplied and shaped `YYYY-MM-DD` — source `'llm'`, the highest tier.
  * 1. Else a recognized FILENAME date pattern yielding a real calendar date within the accepted
@@ -251,7 +251,7 @@ export function isDayPrecisionDate(value: string): boolean {
 /**
  * Converts a confirmed `IsoDate` (`YYYY-MM-DD`) to UTC-midnight epoch SECONDS — the wire format
  * `ingest_doc.php` expects for `docCreatedDate` (data-model.md §3 "docCreatedDate asymmetry";
- * `../bm-docs/contracts/entity-dates.md` §6; `twill-test/contracts/php-endpoints.yaml`). Never the inverse
+ * `docs/contracts/entity-dates.md` §6; `twill-test/contracts/php-endpoints.yaml`). Never the inverse
  * direction: the `mapping-tasks.php` listing's `docCreatedDate` is a display-only string and is
  * never round-tripped back through this function.
  *

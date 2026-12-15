@@ -61,9 +61,7 @@ export type FolderWithPermissions = [Folder, PermissionLevel[]];
  * `user` is the owner id (an `IdVariant`, NOT a `User` object — data-model.md D-006).
  * `comment` is the wire name for the document description. `created`/`lastEdit` are declared by
  * `twill-test/contracts/openapi.yaml` as `Timestamp` (`type: integer, format: int64`, epoch
- * MILLISECONDS) since bm-docs commit `30ee3ec` — which CORRECTED an earlier, wrong
- * `format: date-time` declaration. Live staging matches the corrected document: 40/40 graphs
- * returned a numeric millisecond `lastEdit` (measured 2026-08-12).
+ * MILLISECONDS), which is what the backend returns.
  *
  * The `string` typing below is therefore now NOMINALLY WRONG and is knowingly left alone: it
  * costs nothing at runtime, because `parseGraphWithFolders` (`./parse.ts`) reads these as

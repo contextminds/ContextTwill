@@ -29,11 +29,9 @@
  * **Two-key settings schema, and the legacy-pair reconciliation** (decisions-log.md "T059",
  * "T050"): this module owns a go-forward, namespaced key —
  * `assistantChatGraphs: Record<workspaceId, graphId>` — checked FIRST on every read. A LEGACY
- * flat pair (`assistantChatWorkspace` + `assistantChatGraph`) was found live on the shared
- * test account (T050's live probe: `assistantChatWorkspace: "ALLQA"` /
- * `assistantChatGraph: "qr8Jw"`, a real graph predating this feature — plausibly a
- * predecessor frontend's ad-hoc convention; the literal key names are undocumented anywhere
- * in bm-docs, canonical or deprecated). Nothing proves the pair is dead, so it is treated as a
+ * flat pair (`assistantChatWorkspace` + `assistantChatGraph`) exists in the
+ * settings of older accounts (plausibly a predecessor frontend's ad-hoc convention; the key
+ * names are not documented anywhere). Nothing proves the pair is dead, so it is treated as a
  * READ-ONLY fallback for continuity with a member's pre-existing chat history:
  * `assistantChatWorkspace === workspaceId` with a usable `assistantChatGraph` counts as
  * "existing" exactly like the namespaced key, but is only consulted when the namespaced key

@@ -11,7 +11,7 @@
    * Cell rendering is driven by `valueDisplay(cfg, propertyId, rawValue)`, with one branch taken
    * ahead of the kind switch: an absent value renders the literal em dash `—` regardless of
    * datatype; a DATE-VALUED property (`isDateValuedProperty`, FR-016-11) renders via
-   * `formatDatePropertyValue` (`../bm-docs/contracts/entity-dates.md` §8) — a `YYYY-MM-DD` string
+   * `formatDatePropertyValue` (`docs/contracts/entity-dates.md` §8) — a `YYYY-MM-DD` string
    * through the locale formatter, `YYYY-MM`/`YYYY-Qn`/`YYYY` verbatim, a numeric value on a
    * declared `timestamp` property as the legacy epoch-ms timestamp it always was, and ANYTHING
    * ELSE verbatim; `kind: 'chip'` composes `ValueChip`; `kind: 'yesNo'` renders the generic

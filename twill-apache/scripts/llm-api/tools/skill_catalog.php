@@ -17,7 +17,7 @@
  * it and it is always available to agents. Absent availableTo means both audiences.
  *
  * Audience is task routing, not authorization: every tool call is still authorized
- * independently. See bm-docs contracts/assistant-skill-catalog.md.
+ * independently. See docs/contracts/assistant-skill-catalog.md.
  *
  * aiTask.toolsToUse is intentionally NOT enforced here: the toolset is fixed
  * per request, so it stays a frontend request-time default (see design spec).

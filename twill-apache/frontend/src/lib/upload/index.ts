@@ -29,7 +29,7 @@ export { upload } from './context/index.svelte';
 export type { ProcessingState } from './types';
 export type { ActiveUpload } from './types';
 export type { StagedFile, StagedRejection } from './types';
-// FR-012-3a / ../bm-docs/contracts/entity-dates.md §6 — the prefill tiers and the
+// FR-012-3a / docs/contracts/entity-dates.md §6 — the prefill tiers and the
 // `docCreatedDateSource` value derived from them.
 export type { DatePrefill, DateSource, DocCreatedDateSource } from './types';
 export type { LocalFailureKind } from './types';

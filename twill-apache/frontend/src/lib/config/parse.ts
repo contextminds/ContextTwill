@@ -482,10 +482,7 @@ function validateView(
 
   if (type === 'kanbanColumns') {
     // Both sections are OPTIONAL: the schema's `kanbanColumns` conditional only forbids
-    // `columns` — it never requires these — and the canonical minimal seed
-    // (`../bm-docs/customization/new-workspace.customization.json`) ships a kanban view with
-    // no `columnGrouping`. Requiring either would reject that seed, i.e. every freshly
-    // created workspace. Absence is a downstream presentation decision, not a config error
+    // `columns` — it never requires these — so a config without them is valid. Absence is a downstream presentation decision, not a config error
     // (feature 005 research.md D-004: no grouping → implicit byItemType; no cardLayout →
     // cards without chip/date). Present-but-malformed is still fully checked below.
     validateColumnGrouping(

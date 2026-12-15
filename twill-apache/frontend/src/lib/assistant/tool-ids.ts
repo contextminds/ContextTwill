@@ -1,7 +1,7 @@
 /**
  * The tool ids a `{"toolData": …}` stream line can carry (011-ai-assistant, FR-005).
  *
- * SOURCE OF TRUTH: the sibling bm-php repo's `scripts/llm-api/tools/tool-defs.template.json`.
+ * SOURCE OF TRUTH: `twill-apache/scripts/llm-api/tools/tool-defs.template.json`.
  * `ToolDefsBuilder` templates each tool's DESCRIPTION and enums per workspace and may DROP a tool
  * (`$requires`: `strategicCategory` / `skills`), but it never renames one and never synthesizes a
  * new id — so this list is the complete set the wire can carry, and skills are an

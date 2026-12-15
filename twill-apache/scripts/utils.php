@@ -28,7 +28,7 @@ function respond($code, $message) {
 
 /**
  * Plausibility bounds for `docCreatedDate` (epoch SECONDS), per
- * ../../bm-docs/contracts/entity-dates.md §6 and php-endpoints.yaml:
+ * docs/contracts/entity-dates.md §6 and php-endpoints.yaml:
  * 1900-01-01T00:00:00Z .. 2200-01-01T00:00:00Z.
  */
 define('DOC_CREATED_DATE_MIN', -2208988800);

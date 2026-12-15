@@ -216,7 +216,6 @@ global $settings;
 // file reaches the server on the next deploy without editing anything there.
 //
 // With no override present — developer machines — the localhost defaults apply.
-// See bm-docs: openspec/changes/automated-deployment-pipeline.
 
 $environments = [
     'localhost'    => $localhost_settings,

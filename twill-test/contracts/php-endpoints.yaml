@@ -4,7 +4,7 @@ info:
   version: 0.1.0
   summary: REST API exposed by the PHP middleware.
   description: |-
-    Contract for PHP middleware routes under `/scripts/`, generated from the PHP entrypoints in `../bm-php/scripts/`.
+    Contract for PHP middleware routes under `/scripts/`, generated from the PHP entrypoints in `twill-apache/scripts/`.
 
     These endpoints cover document ingestion, mapping-task polling, Bedrock/Claude tool streaming, and Model Context Protocol tool access.
 servers:

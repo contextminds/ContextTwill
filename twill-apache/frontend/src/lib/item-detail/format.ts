@@ -113,12 +113,12 @@ function isPreciseDateString(value: string): boolean {
 
 // ---------------------------------------------------------------------------------------
 // Date-valued property rendering
-// (../bm-docs/contracts/entity-dates.md §2 + §8 "Display"; FR-016-11)
+// (docs/contracts/entity-dates.md §2 + §8 "Display"; FR-016-11)
 // ---------------------------------------------------------------------------------------
 
 /**
  * The precision a normalized date string carries, derived from the SHAPE of the value alone —
- * there is no companion precision field (`../bm-docs/contracts/entity-dates.md` §2).
+ * there is no companion precision field (`docs/contracts/entity-dates.md` §2).
  */
 export type DatePrecision = 'day' | 'month' | 'quarter' | 'year';
 
@@ -136,7 +136,7 @@ const NORMALIZED_YEAR_PATTERN = /^\d{4}$/;
 
 /**
  * Classifies a raw wire value as one of the FOUR normalized date shapes
- * (`../bm-docs/contracts/entity-dates.md` §2 — `YYYY-MM-DD`, `YYYY-MM`, `YYYY-Qn`, `YYYY`), or
+ * (`docs/contracts/entity-dates.md` §2 — `YYYY-MM-DD`, `YYYY-MM`, `YYYY-Qn`, `YYYY`), or
  * `null` when it matches none of them.
  *
  * The classification is deliberately STRICT — but "not one of the four shapes" means only "not
@@ -185,7 +185,7 @@ export function normalizedDatePrecision(value: string): DatePrecision | null {
 }
 
 /**
- * Renders a DATE-VALUED property's raw wire value (`../bm-docs/contracts/entity-dates.md` §8
+ * Renders a DATE-VALUED property's raw wire value (`docs/contracts/entity-dates.md` §8
  * "Display"; FR-016-11) — the one rule every date site shares: dashboard cards
  * (`ItemCard.svelte`), table cells (`TableView.svelte`), and item detail
  * (`PropertyValue.svelte`). TOTAL: always returns a string, and NEVER suppresses a value it does

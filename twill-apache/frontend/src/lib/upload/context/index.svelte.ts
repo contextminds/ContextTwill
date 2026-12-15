@@ -77,7 +77,7 @@
  * and sends it as `ingestDocument`'s `docCreatedDate`.
  *
  * FR-012-3a EXTENSION (the asynchronous `llm` prefill tier + date provenance at ingest;
- * `../bm-docs/frontend-specification.md` FR-012-3a, `../bm-docs/contracts/entity-dates.md` §6) —
+ * `docs/contracts/entity-dates.md` §6) —
  * three connected additions, each documented at its own declaration: {@link stage} fires a
  * not-awaited {@link inferStagedDate} per accepted row, which upgrades that row's prefill in
  * place if `infer_doc_date.php` returns a date and the member has not edited the field

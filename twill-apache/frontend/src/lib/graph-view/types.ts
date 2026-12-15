@@ -14,8 +14,7 @@
 export type JsonLdResource = Record<string, unknown>;
 
 /**
- * The ontology terms this feature matches against, as full IRIs (`../bm-docs/datamodels/
- * graph-schema.ttl`; `cm:` is `http://rknown.com/`). The wire form is expanded and carries no
+ * The ontology terms this feature matches against, as full IRIs (`docs/datamodels/graph-schema.ttl`; `cm:` is `http://rknown.com/`). The wire form is expanded and carries no
  * `@context`, so these are compared literally.
  */
 export const IRI = {

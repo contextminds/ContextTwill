@@ -13,11 +13,10 @@
  *
  * Values keep their own type: a status value is never reinterpreted as an epoch.
  * The only dates shown are itemDate (verbatim) and the source documents' dates on
- * sources and changes (srcDocument.timestampSec; the backend emits milliseconds in
- * places although the contract says seconds, so both are accepted). No KB-internal
+ * sources and changes (srcDocument.timestampSec, in seconds; milliseconds are accepted too). No KB-internal
  * timestamp — createdAt, lastModified, itemEnteredKB, status or note timestamps —
  * is ever shown; createdAt is read only to order lists.
- * Spec: bm-docs openspec/changes/kb-tool-result-shaping.
+ * Contract: docs/contracts/assistant-tool-results.md.
  */
 
 define('KB_VIEW_COMPACT_RELATED_MAX', 8);

@@ -56,8 +56,8 @@ export type {
   Item,
   ItemNote,
   SourceDocument,
-  // Date provenance (../bm-docs/contracts/entity-dates.md §5.2) — parsed tolerantly off status
-  // note metadata, and normally ABSENT (§5.1: the backend does not emit it yet).
+  // Date provenance (docs/contracts/entity-dates.md §5.2) — parsed tolerantly off status
+  // note metadata, and often ABSENT.
   ValueProvenance,
   RelatedItem,
   // Panel state machine (data-model.md §4) — constructed and mutated only by `./context.svelte`
@@ -82,7 +82,7 @@ export { parseSourceUrl } from './source';
 // parse consumed by `$lib/config`'s `valueDisplay()` call sites.
 //
 // `formatDatePropertyValue`/`normalizedDatePrecision` implement the display rule of
-// `../bm-docs/contracts/entity-dates.md` §8 over the four normalized shapes of §2 (FR-016-11).
+// `docs/contracts/entity-dates.md` §8 over the four normalized shapes of §2 (FR-016-11).
 // They are NOT item-detail-only: the dashboard's `ItemCard`/`TableView` date sites import them
 // from this barrel too, the same way both features already share
 // `$lib/components/config/ValueChip.svelte` — ONE date idiom for the whole app, never a

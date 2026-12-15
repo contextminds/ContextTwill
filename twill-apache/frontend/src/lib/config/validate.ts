@@ -326,8 +326,7 @@ function checkReference(
 
 // ---------------------------------------------------------------------------------------
 // X8 — reserved-id: no nodeProperty may declare an inherent id; no itemType may be "default"
-// (2026-07-13 schema addition, FR-005b/FR-011; bm-docs handover 2026-07-13 schema clauses
-// (f)/(g)). Placed right after X2 (both concern the inherent-id/reserved-key vocabulary
+// (2026-07-13 schema addition, FR-005b/FR-011). Placed right after X2 (both concern the inherent-id/reserved-key vocabulary
 // introduced together) even though the contract lists it last.
 // ---------------------------------------------------------------------------------------
 

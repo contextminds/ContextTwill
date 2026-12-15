@@ -1813,14 +1813,14 @@ components:
       description: |
         Full-text search query. An empty string is accepted and returns resources based on filters and sort order.
 
-        The text is parsed as Elasticsearch `query_string` syntax and is not escaped. The backend first joins its space-separated words with ` AND `. If that finds nothing, it sends the text unchanged, where words combine with OR. Lucene syntax in the text never produces an error status, but it changes the result. The following results were measured on staging on 2026-10-09:
+        The text is parsed as Elasticsearch `query_string` syntax and is not escaped. The backend first joins its space-separated words with ` AND `. If that finds nothing, it sends the text unchanged, where words combine with OR. Lucene syntax in the text never produces an error status, but it changes the result:
         - Brackets or braces, an unbalanced parenthesis or quote, a slash, or `!` or `^` after a word: the endpoint answers 200 with no hits.
         - A `-` or `!` directly before a word excludes that word. An upper-case `NOT` excludes the word after it.
         - `word:`: the text is read as a field query.
         - `?` or `*`: the word becomes a wildcard. A question's final `market?` needs one character more than `market` has, so the AND query finds nothing.
         - A token with no letter or digit, such as a lone dash or `&`, or a word that no label or description contains: the AND query finds nothing, so the broad OR query runs instead.
 
-        A caller that sends natural-language text should replace `+ - = && || ! ( ) { } [ ] ^ " ~ * ? : \ / < >` with spaces. It should also drop tokens that have no letter or digit and lowercase `AND`, `OR` and `NOT`. Every searched field drops punctuation and lowercases, so none of this loses recall. bm-eval does this in `TwillClient.fulltext_search`.
+        A caller that sends natural-language text should replace `+ - = && || ! ( ) { } [ ] ^ " ~ * ? : \ / < >` with spaces. It should also drop tokens that have no letter or digit and lowercase `AND`, `OR` and `NOT`. Every searched field drops punctuation and lowercases, so none of this loses recall.
       schema:
         $ref: '#/components/schemas/ShortText'
     LimitQuery:

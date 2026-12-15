@@ -3,7 +3,7 @@
  * (openspec change `document-graph-visualizer`, design.md D11).
  *
  * THE CONTRACT IS AN ONTOLOGY, NOT A JSON SCHEMA. `openapi.yaml`'s schema for this response is
- * literally `{}`; the real contract is `../bm-docs/datamodels/graph-schema.ttl` and the SHACL
+ * literally `{}`; the real contract is `docs/datamodels/graph-schema.ttl` and the SHACL
  * shapes beside it. This module therefore returns the body as `unknown` and hands the shape
  * question to `parse.ts` (D3), whose assumptions `tests/live/graph-view.live.test.ts` asserts
  * against a real payload.

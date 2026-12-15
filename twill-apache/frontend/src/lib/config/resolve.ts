@@ -226,7 +226,7 @@ function resolveEffectivePropertyIds(
 
 /**
  * Resolves one item type's `detail` layout (FR-008, 2026-07-13 schema additions;
- * data-model.md §2, bm-docs handover 2026-07-13 §3). Entry resolution, in order: the keyed
+ * data-model.md §2). Entry resolution, in order: the keyed
  * `itemDetailOverrides[itemType.id]` entry; else the reserved `itemDetailOverrides.default`
  * catch-all entry; else (neither configured) the item type's own raw `properties` order with
  * no primary status property — the pre-2026-07-13 behavior, preserved unfiltered (its ids

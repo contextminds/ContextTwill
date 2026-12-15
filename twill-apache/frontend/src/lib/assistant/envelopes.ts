@@ -7,8 +7,7 @@
  * (`readNdjsonLines`); this file owns everything AFTER that boundary — the "parsed object with
  * an unrecognized key is ignored" half of D-001, plus every per-envelope default
  * (D-002/D-003/D-004/D-005). Split per plan.md's Structure Decision so the two failure modes
- * stay independently unit-testable — exactly the pair that drifted between the two bm-docs
- * documents this feature corrects (T036).
+ * stay independently unit-testable.
  *
  * Design choices, recorded so a reader never has to reverse-engineer them from the shapes alone:
  *  - `data`/`status`/`reasoning`/`toolData` are FLATTENED onto the event (the wire's own field
@@ -27,9 +26,7 @@
  *    SAME feature, so a different name keeps "stream event" and "markdown node" visually distinct
  *    wherever both are in scope (`context.svelte.ts`, `AssistantMessage.svelte`).
  *  - D-002: every `ToolDataWire` field except `name` is optional here — `context` stays a plain
- *    STRING, never `{resultSummary}`; `../bm-docs/contracts/llm-chat-streaming-protocol.md` and
- *    `php-endpoints.yaml` disagree with live reality AND with each other, so neither is trusted
- *    alone.
+ *    STRING, never an object (`docs/contracts/llm-chat-streaming-protocol.md`).
  *  - D-003/D-005: `status.state` and `reasoning.text` are genuinely optional and unordered on the
  *    live wire (two of three live probes never emitted `thinking` at all; `reasoning` was never
  *    observed live at all) — a missing sub-field parses without error, never treated as required.

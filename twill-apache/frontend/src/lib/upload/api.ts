@@ -213,7 +213,7 @@ export async function throwJsonError(
  * are always strings on the wire regardless of the JS value's type); callers are
  * responsible for the UTC-midnight epoch-seconds conversion (`./dates.ts`, US3) — this
  * function does not reinterpret the number, and the endpoint now REJECTS a non-integer or
- * out-of-bounds value with a 400 naming the field (`../bm-docs/contracts/entity-dates.md` §6),
+ * out-of-bounds value with a 400 naming the field (`docs/contracts/entity-dates.md` §6),
  * so callers must not hand it one. `docCreatedDateSource` is likewise appended only when
  * provided — the winning prefill tier or `'userEdited'`, recorded backend-side as `inputSource`
  * in `itemDate` provenance metadata; its absence stays valid and backward compatible.
@@ -371,7 +371,7 @@ export async function getMappingResult(taskId: string): Promise<string | null> {
 }
 
 // ---------------------------------------------------------------------------
-// infer_doc_date.php fetcher (FR-012-3a; ../bm-docs/contracts/entity-dates.md §6)
+// infer_doc_date.php fetcher (FR-012-3a; docs/contracts/entity-dates.md §6)
 // ---------------------------------------------------------------------------
 
 /**

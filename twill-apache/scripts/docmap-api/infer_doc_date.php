@@ -8,7 +8,7 @@
  * The frontend calls this for the `llm` tier of its upload date prefill; the
  * value the user confirms is what later reaches ingest_doc.php as
  * `docCreatedDate`. Inference is never a prerequisite for ingestion — see
- * ../../../bm-docs/contracts/entity-dates.md §6 and php-endpoints.yaml.
+ * docs/contracts/entity-dates.md §6 and php-endpoints.yaml.
  *
  * Two rules shape the flow:
  *  - the Bearer token is resolved to a user id BEFORE the Bedrock SDK is even

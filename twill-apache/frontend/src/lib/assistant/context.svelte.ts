@@ -1584,7 +1584,7 @@ export class AssistantContext {
   #applyEvent(event: AssistantStreamEvent): void {
     switch (event.kind) {
       case 'data':
-        // Whitespace before the answer's first visible character is dropped: bm-php emits a
+        // Whitespace before the answer's first visible character is dropped: the server emits a
         // `" \n\n "` chunk after every tool round, so most answers open with one, and rendered
         // it is an empty paragraph that pushes the activity indicator down. Once text has
         // started, the same chunk is a real paragraph separator and is kept.

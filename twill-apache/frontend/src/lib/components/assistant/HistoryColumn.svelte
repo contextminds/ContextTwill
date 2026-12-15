@@ -13,8 +13,8 @@
    * the session list or an explanatory empty state). All three live inside ONE reused block,
    * `[data-testid="history-content"]` — see "THE <900PX BAR + DRAWER" for why a single reused
    * block matters. (T078, Constitution II: the Figma capture's history column also showed a
-   * session-retention-period footer as a fourth, bottom-most element; no FR, no contract, and
-   * nothing in ../bm-docs/ ever backed an actual retention policy, so that element, its message
+   * session-retention-period footer as a fourth, bottom-most element; no FR, no contract and
+   * no other document ever backed an actual retention policy, so that element, its message
    * key, and its CSS rule were deleted rather than reworded — decisions-log.md records the
    * divergence from the design capture.)
    *

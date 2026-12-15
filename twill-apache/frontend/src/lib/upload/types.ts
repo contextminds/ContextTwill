@@ -34,7 +34,7 @@ export type IsoDate = string;
 
 /**
  * Where a staged file's pre-filled `IsoDate` came from — the prefill TIERS, highest priority
- * first (`../bm-docs/frontend-specification.md` FR-012-3a; `contracts/entity-dates.md` §6;
+ * first (FR-012-3a; `docs/contracts/entity-dates.md` §6;
  * research.md D-004 for the three original tiers):
  *
  * - `'llm'` — `infer_doc_date.php`'s inference over the staged file's own content. Resolved

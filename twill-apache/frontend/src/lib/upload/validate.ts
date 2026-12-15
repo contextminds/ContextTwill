@@ -17,8 +17,7 @@ import type { StagedRejection } from './types';
  * The case-insensitive extension allowlist (data-model.md "Validation rules"), kept identical
  * to the set `ingest_doc.php` accepts: its plain-text path (`.txt`, `.md`) plus its
  * attachment path (`.pdf` and the Word/Excel/PowerPoint formats the worker converts to PDF
- * before extraction). See `../bm-docs/openspec/specs/document-upload-ingestion/spec.md`,
- * "Supported documents are prepared asynchronously for complete extraction". Order is the
+ * before extraction). Order is the
  * display order used when naming the accepted set in a rejection's `params`, and the
  * `Dropzone` file-picker `accept` filter is derived from this same list.
  */

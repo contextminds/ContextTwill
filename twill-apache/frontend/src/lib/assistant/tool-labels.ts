@@ -6,7 +6,7 @@ import type { AssistantToolId } from './tool-ids';
  * Tool id → member-facing activity label (011-ai-assistant, FR-005 / research.md D-002).
  *
  * WHAT THIS SOLVES: a `{"toolData": …}` stream line carries a `context` string ONLY on its
- * `completed` phase (`buildToolDataEvent` in bm-php `scripts/llm-api/tools/tool-service.php`).
+ * `completed` phase (`buildToolDataEvent` in `twill-apache/scripts/llm-api/tools/tool-service.php`).
  * On `started` and `executing` — i.e. for the whole time the tool is actually running, which is
  * the whole time the member is waiting — there is no `context`, so the fallback in
  * `context.svelte.ts`'s `#applyEvent` is all the activity indicator has to show. Before this
@@ -41,7 +41,7 @@ const TOOL_LABELS: Record<AssistantToolId, () => string> = {
  * Localized activity label for a `toolData.name` (FR-005).
  *
  * A known id resolves through its `assistant_tool_*` catalog entry. Anything else — a tool added
- * to bm-php ahead of a label here — is humanized MECHANICALLY (`_` → space, first letter
+ * to the server ahead of a label here — is humanized MECHANICALLY (`_` → space, first letter
  * uppercased, nothing else touched) and therefore bypasses the catalog and stays
  * locale-invariant, exactly as `roleLabel` treats a role outside its four: readable prose, never
  * an invented label smoothed onto an unknown token (Principle II). An empty id — which the wire

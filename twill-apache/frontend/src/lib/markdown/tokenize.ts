@@ -50,7 +50,7 @@ import type { Block, Inline } from './types';
 //
 // Every block-marker regex below tolerates 0-3 leading spaces (CommonMark's indentation rule;
 // rule and table lines are matched trimmed instead). This is load-bearing, not leniency:
-// bm-php's `aws-claude-tools.php` emits a `" \n\n "` data chunk after every tool round, so the
+// `aws-claude-tools.php` emits a `" \n\n "` data chunk after every tool round, so the
 // model's next text — very often an opening `## Heading` — lands one space into its line.
 // ============================================================================================
 

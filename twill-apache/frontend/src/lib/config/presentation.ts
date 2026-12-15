@@ -177,7 +177,7 @@ export function valueDisplay(
 
 /**
  * Whether `propertyId` names a DECLARED property whose values are dates (FR-016-11's
- * "date-valued property"; `../bm-docs/contracts/entity-dates.md`) — the predicate every date
+ * "date-valued property"; `docs/contracts/entity-dates.md`) — the predicate every date
  * SITE (dashboard card date slot, table cell, item-detail row) uses to decide whether a raw wire
  * value must be read as one of the four normalized date shapes rather than as plain text.
  *

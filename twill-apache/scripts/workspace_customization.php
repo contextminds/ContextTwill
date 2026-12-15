@@ -385,7 +385,7 @@ class WorkspaceCustomization
      * carries no per-language variants. Null when absent or not a non-empty string.
      * availableTo defaults to both audiences when the key is missing; an empty list
      * is kept as configured (the task is parked). See
-     * bm-docs contracts/assistant-skill-catalog.md.
+     * docs/contracts/assistant-skill-catalog.md.
      */
     function aiTasks()
     {

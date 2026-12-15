@@ -29,7 +29,7 @@ export default defineConfig(({ mode }) => {
     ],
     // API_PROXY_TARGET has three states (explicit-empty added by the 2026-07-17 hermetic-e2e
     // fix; `proxyRoutes` is defined above `return`):
-    // - unset → dev-only convenience: `pnpm run dev` proxies `/api` to a local bm-backend
+    // - unset → dev-only convenience: `pnpm run dev` proxies `/api` to a local twill-api
     //   (api module) on 8801 (its configured cm.http.server.port; see twill-test/contracts/openapi.yaml's
     //   server URL — NOT 8080, which is the separate RDF4J triplestore the backend depends on).
     // - a URL → dev AND preview proxy to that remote backend instead, e.g.
