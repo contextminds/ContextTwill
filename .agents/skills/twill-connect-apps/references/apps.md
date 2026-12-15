@@ -95,6 +95,6 @@ Custom connectors and skill uploads need a Business, Enterprise or Edu plan. On 
 
 ChatGPT connects from OpenAI's servers, so their addresses must be on the allow-list.
 
-**Add the assistant skill:** **Plugins > Skills > Add > Upload from your computer**, and select `twill-assistant-tools.zip`.
+**Add the assistant skill:** **Plugins > Skills > Add > Upload from your computer**, and select `twill-assistant-tools.zip`. The desktop app and the website each need their own upload.
 
 [Developer mode and MCP](https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-connectors-in-chatgpt-beta), [skills](https://help.openai.com/en/articles/20001066-skills-in-chatgpt)

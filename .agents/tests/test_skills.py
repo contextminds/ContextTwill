@@ -173,11 +173,40 @@ def test_entry_file_hands_over_to_the_deploy_skill():
     assert len(text.splitlines()) < 80
 
 
-def test_address_filter_leaves_outgoing_traffic_alone():
-    # Without DNAT the rule also drops the containers' own HTTPS requests, for example to the LLM provider.
+def run_address_filter(tmp_path, allow, chains_exist):
+    """Runs the service's script with stand-ins that record what iptables would get."""
     unit = (DEPLOY / "templates/twill-firewall.service").read_text()
-    rules = [line for line in unit.splitlines() if "DOCKER-USER" in line]
-    assert len(rules) == 2 and all("--ctstate DNAT" in rule for rule in rules)
+    script = re.search(r"^ExecStart=/bin/sh -ec '(.*?)'$", unit, re.M | re.S).group(1).replace("\\\n", "").replace("$$", "$")
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    (tools / "iptables").write_text(f'#!/bin/sh\necho "$*" >> {tmp_path}/calls\n'
+                                    f'case "$*" in *"-N "*) exit {1 if chains_exist else 0};; *"-C "*) exit 1;; esac\n')
+    (tools / "iptables-restore").write_text(f'#!/bin/sh\necho "restore $*" >> {tmp_path}/calls\ncat > {tmp_path}/restore\n')
+    for tool in tools.iterdir():
+        tool.chmod(0o755)
+    subprocess.run(["sh", "-ec", script], check=True, env={"PATH": f"{tools}:/usr/bin:/bin", "ALLOW": allow})
+    return (tmp_path / "calls").read_text().splitlines(), (tmp_path / "restore").read_text().splitlines()
+
+
+def test_address_filter_replaces_the_list_in_one_step(tmp_path):
+    # Emptying the chain first would let everyone in if an address in the list is mistyped.
+    calls, restore = run_address_filter(tmp_path, "203.0.113.5 160.79.104.0/21", chains_exist=True)
+    assert restore == ["*filter", ":TWILL - [0:0]", "-A TWILL -s 203.0.113.5 -j RETURN",
+                       "-A TWILL -s 160.79.104.0/21 -j RETURN", "-A TWILL -j DROP", "COMMIT"]
+    assert not any(" -F" in call for call in calls) and calls[-1] == "restore -w --noflush"
+
+
+def test_address_filter_blocks_everyone_until_the_list_is_loaded(tmp_path):
+    calls, _ = run_address_filter(tmp_path, "203.0.113.5", chains_exist=False)
+    assert calls.index("-w -A TWILL -j DROP") < min(i for i, call in enumerate(calls) if "-I DOCKER-USER" in call)
+    assert "\nBefore=docker.service\n" in (DEPLOY / "templates/twill-firewall.service").read_text()
+
+
+def test_address_filter_leaves_outgoing_traffic_alone(tmp_path):
+    # Without DNAT the rule also drops the containers' own HTTPS requests, for example to the LLM provider.
+    calls, _ = run_address_filter(tmp_path, "203.0.113.5", chains_exist=False)
+    inserts = [call for call in calls if "-I DOCKER-USER" in call]
+    assert len(inserts) == 2 and all("--ctstate DNAT" in call for call in inserts)
 
 
 def test_skill_zip_fits_the_upload_limits(tmp_path):
@@ -205,3 +234,47 @@ def test_commands_that_failed_in_the_real_install_are_gone():
         text = path.read_text()
         assert "nc -vz" not in text, f"{path}: macOS's nc ignores -w for a blocked port and hangs"
         assert "pgrep" not in text, f"{path}: pgrep finds its own command line over SSH"
+
+
+def test_unanswered_questions_do_not_look_answered():
+    text = (DEPLOY / "templates/answers.md").read_text()
+    for field in ANSWER_FIELDS:
+        if field != "phase":
+            assert re.search(rf"^{field}:$", text, re.M), f"{field} has a value before the user answered"
+
+
+def skill_block(path, start):
+    """The first bash block after the given text, as an agent would copy it."""
+    text = (ROOT / ".agents/skills" / path).read_text()
+    block = re.search(r"^( *)```bash\n(.*?)^ *```", text[text.index(start):], re.M | re.S)
+    return "\n".join(line.removeprefix(block.group(1)) for line in block.group(2).splitlines())
+
+
+def test_litellm_secrets_survive_a_second_run(tmp_path):
+    # LiteLLM can't read its own data any more if its salt or database password changes.
+    (tmp_path / ".agents").symlink_to(ROOT / ".agents")
+    (tmp_path / "data/litellm").mkdir(parents=True)
+    (tmp_path / "data/litellm/llm-credentials.env").write_text("OPENAI_API_KEY=test\n")
+    block = skill_block("twill-connect-llm/SKILL.md", "**1. Write the files.**")
+    results = []
+    for _ in range(2):
+        subprocess.run(["sh", "-c", block], cwd=tmp_path, check=True, capture_output=True)
+        results.append([(tmp_path / "data/litellm" / name).read_text() for name in ("litellm.env", "litellm-db.env")])
+    assert "LITELLM_SALT_KEY=sk-" in results[0][0] and results[0] == results[1]
+
+
+def test_an_update_takes_over_the_pinned_litellm_image(tmp_path):
+    (tmp_path / ".agents").symlink_to(ROOT / ".agents")
+    current = (LLM / "templates/override.litellm.yaml").read_text()
+    override = tmp_path / "compose.override.yaml"
+    override.write_text(current.replace(LITELLM_IMAGE, "ghcr.io/berriai/litellm:v1.0.0@sha256:" + "0" * 64))
+    assert LITELLM_IMAGE not in override.read_text()
+    subprocess.run(["sh", "-c", skill_block("twill-deploy/references/updating.md", "LiteLLM")], cwd=tmp_path, check=True)
+    assert override.read_text() == current
+
+
+def test_interview_does_not_invite_keys_into_the_chat():
+    text = (DEPLOY / "references/interview.md").read_text()
+    question = re.search(r"^> 4\..*?(?=^> 5\.)", text, re.M | re.S).group(0)
+    assert "Don't send me the key here" in question
+    assert "never open" in (DEPLOY / "SKILL.md").read_text().lower()

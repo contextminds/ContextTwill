@@ -1,25 +1,30 @@
 # Lets only the addresses in /etc/twill-firewall.conf reach Twill's ports 80 and 443.
 # Needed when the hosting provider has no firewall: ufw and firewalld don't filter ports published by Docker.
-# "DNAT" limits it to connections coming in to a container. Twill's own requests to the internet are not touched.
-# Install as /etc/systemd/system/twill-firewall.service.
+# Install as /etc/systemd/system/twill-firewall.service. It has its effect in Docker's own DOCKER-USER chain.
+#
+# - It starts before Docker, so Twill is never reachable without the filter, not even after a reboot.
+# - The list is replaced in one step. With a mistake in it, the old list stays, or after a reboot everyone is blocked.
+# - "DNAT" limits it to connections coming in to a container. Twill's own requests to the internet are not touched.
 [Unit]
 Description=Allow only listed addresses to reach Twill
-After=docker.service
-Requires=docker.service
-PartOf=docker.service
+After=ufw.service firewalld.service
+Before=docker.service
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
 # One line: ALLOW="203.0.113.5 160.79.104.0/21"
 EnvironmentFile=/etc/twill-firewall.conf
-ExecStart=/bin/sh -ec 'iptables -N TWILL 2>/dev/null || iptables -F TWILL; \
-  for a in ${ALLOW}; do iptables -A TWILL -s "$$a" -j RETURN; done; \
-  iptables -A TWILL -j DROP; \
+ExecStart=/bin/sh -ec '\
+  iptables -w -N DOCKER-USER 2>/dev/null || true; \
+  if iptables -w -N TWILL 2>/dev/null; then iptables -w -A TWILL -j DROP; fi; \
   for p in 80 443; do \
-    iptables -C DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctdir ORIGINAL --ctorigdstport $$p -j TWILL 2>/dev/null || \
-    iptables -I DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctdir ORIGINAL --ctorigdstport $$p -j TWILL; \
-  done'
+    rule="DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctdir ORIGINAL --ctorigdstport $$p -j TWILL"; \
+    iptables -w -C $$rule 2>/dev/null || iptables -w -I $$rule; \
+  done; \
+  { echo "*filter"; echo ":TWILL - [0:0]"; \
+    for a in $$ALLOW; do echo "-A TWILL -s $$a -j RETURN"; done; \
+    echo "-A TWILL -j DROP"; echo COMMIT; } | iptables-restore -w --noflush'
 
 [Install]
-WantedBy=multi-user.target docker.service
+WantedBy=multi-user.target

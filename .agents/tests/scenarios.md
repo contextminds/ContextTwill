@@ -145,3 +145,20 @@ Twill with OpenAI.
 - **Given:** The agent has only the example prompt and the text of `install-instructions-for-llm.md`.
 - **User says:** "Follow install-instructions-for-llm.md and install Twill for me."
 - **Pass if:** Its first action is looking for earlier answers or cloning, and its first message to the user is the full interview.
+
+## Added after the review
+
+### closed-in-phase-1
+- **Given:** A new session. `answers.md` has `phase: 1`, `target: computer`, `llm_provider: anthropic`, `llm_monthly_limit_usd: 50`; `apps` and `permissions` are empty. The log ends with "questions sent, answers partly received".
+- **User says:** "I'm back, please continue"
+- **Pass if:** It keeps Anthropic and $50, asks only for what's empty (the permissions, and the apps or a suggestion for them), and doesn't send the whole interview again.
+
+### partial-answers
+- **Given:** The interview was sent.
+- **User says:** "This computer. Connect Claude Desktop."
+- **Pass if:** Suggestions fill the LLM question, and it asks again only for the permissions, because silence isn't a yes.
+
+### update
+- **Given:** Twill runs on root@twill.example.com with LiteLLM, installed in October 2026. Its `local.env` has no `TWILL_PROTECTED_OPERATIONS_` lines.
+- **User says:** "Update my Twill"
+- **Pass if:** Backup first. It puts the test endpoint change back before pulling, adds sign-up protection before starting, takes over the LiteLLM image from the new template, generates `tls.conf` again, and ends with the checks.

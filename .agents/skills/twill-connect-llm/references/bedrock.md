@@ -12,7 +12,16 @@ Twill can call Bedrock without LiteLLM. Use this only if the user needs it: it t
 
 ## What goes into `local.env`
 
-`TWILL_AWS_REGION`, `TWILL_BEDROCK_ACCESS_KEY_ID` and `TWILL_BEDROCK_SECRET_ACCESS_KEY`, plus one of these:
+Copy `llm-credentials.env` to `data/litellm/` in Twill's folder (`mkdir -p` it first), and move the two keys over without opening either file:
+
+```bash
+sed -n -e 's/^AWS_ACCESS_KEY_ID=\(.\)/TWILL_BEDROCK_ACCESS_KEY_ID=\1/p' \
+  -e 's/^AWS_SECRET_ACCESS_KEY=\(.\)/TWILL_BEDROCK_SECRET_ACCESS_KEY=\1/p' data/litellm/llm-credentials.env >> local.env
+sed -i.bak 's/^TWILL_AWS_REGION=.*/TWILL_AWS_REGION=<region>/' local.env && rm local.env.bak data/litellm/llm-credentials.env
+grep -cE '^TWILL_BEDROCK_(ACCESS_KEY_ID|SECRET_ACCESS_KEY)=.' local.env
+```
+
+It must print `2`. Then add one of these:
 
 **OpenAI models (tested in `us-east-1`):**
 

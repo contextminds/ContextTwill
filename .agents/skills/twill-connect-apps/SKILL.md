@@ -34,6 +34,8 @@ For every app the user chose, do what you can without them. Apps run on the user
     zip -r -X ~/twill-install/twill-assistant-tools.zip twill-assistant-tools -x '*.DS_Store'
   ```
 
+  If `zip` isn't installed, replace the last line with `python3 -m zipfile -c ~/twill-install/twill-assistant-tools.zip twill-assistant-tools`.
+
 The assistant skill tells the app how to work with Twill. It's written for the Personal template. For a workspace with another template, connect the app but skip the skill. If the app already has it for another workspace, say that its advice fits the Personal one only.
 
 ## 3. One message with everything to click
@@ -73,6 +75,9 @@ Send a short summary, and save the same text (without secrets) as `~/twill-insta
 - LiteLLM's admin page: `http://localhost:4000/ui`, on a server through `ssh -L 4000:127.0.0.1:4000 <ssh>`;
 - for a server: the certificate's end date, and that renewing it and updating the allow-list are up to them ("Later" in [https.md](../twill-deploy/references/https.md));
 - that ports are only open to the listed addresses, and who is on the list;
+- how to start Twill again: it comes back by itself when Docker starts, so on their own computer they only need to open Docker (Desktop, Colima or OrbStack) after a restart. If it doesn't: `docker compose --env-file local.env up -d` in Twill's folder;
+- which files hold secrets: `local.env` and `data/litellm/litellm.env` in Twill's folder. Keep them private and don't delete them;
+- that they can ask you, or a new session, for changes: "Raise my Twill limit", "Connect another workspace to Twill", "Update Twill";
 - whether backups are set up;
 - everything still open.
 
@@ -80,4 +85,4 @@ Set `phase: done` in `answers.md`.
 
 ## Updating Twill later
 
-Back up first. Then, in Twill's folder: `git stash`, `git pull`, `git stash pop` (the removed test endpoint is a local change), build and start as in [twill-deploy](../twill-deploy/SKILL.md). On a server, generate `data/apache/tls.conf` again. Never generate a new `local.env`.
+Follow [updating.md](../twill-deploy/references/updating.md). It covers the backup, the new code, settings that older installations lack, and LiteLLM's version.
