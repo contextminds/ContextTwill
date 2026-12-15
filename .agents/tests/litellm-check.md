@@ -16,10 +16,10 @@ What was checked with the pinned image, and the results. Repeat these when the v
 | Raising the limit (`/key/update`) | Works without a restart |
 | Memory | 1.2 GiB of the 2 GiB limit, Postgres 67 MiB |
 | Provider account without credits | HTTP 429, `credit_balance_exhausted`. OpenAI's model list still works |
-| PDF question to `basic` and `pro` | **Open:** needs OpenAI credits |
-| Spend recorded | **Open** |
-| Budget used up | **Open** |
-| Multi-step tool use, replayed the way Twill does it | **Open** |
+| PDF question to `basic` (effort `low`) and `pro` (effort `high`), OpenAI's `gpt-6-luna` and `gpt-6-sol` | Both answer `Alice`, in 1 to 3 seconds |
+| Spend recorded | Yes, after up to a minute. It still showed 0 after 12 seconds |
+| Budget used up | The next request is refused, HTTP 422, `budget_exceeded` |
+| Multi-step tool use, replayed the way Twill does it (`store: false`) | Three turns work with `pro` at `high` and `low` and with `basic` at `low`. Encrypted reasoning comes back without asking for it and is accepted |
 
 To verify the signature:
 
