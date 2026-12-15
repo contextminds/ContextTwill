@@ -6,12 +6,13 @@ import org.apache.pekko.http.scaladsl.server.Route
 import org.rknown.backend.api.operations.{TeamOps, WorkspaceOps}
 import org.rknown.backend.api.service.Attributes._
 import org.rknown.backend.api.service.WorkspaceService._
+import org.rknown.backend.core.email.{Email => EmailSender}
 import org.rknown.backend.core.http.marshaller.BooleanToResponseMarshaller._
 import org.rknown.backend.core.http.util.BasicDirectives._
 import org.rknown.backend.core.http.util.HttpValidation._
 import org.rknown.backend.core.http.util.Trimmed._
 import org.rknown.backend.core.models.Workspace.WorkspaceWithRole
-import org.rknown.backend.core.models.{Id, Team, User, Workspace}
+import org.rknown.backend.core.models.{Id, Role, Team, User, Workspace}
 import org.rknown.backend.core.node.formats.JsonFormats._
 import org.rknown.backend.core.validators.{CommonValidators, Validator}
 
@@ -63,7 +64,12 @@ class TeamService(implicit workspaceToWorkspaceOps: Workspace => WorkspaceOps,
           } ~ pathPrefix("members") {
             pathEnd {
               get {
-                complete(team.getMembers)
+                onSuccess(team.getMembers) { members =>
+                  // A first-login code lets its holder log in as the invited user. With email enabled the code goes
+                  // only to the invited address; without it, workspace owners and admins pass the link on.
+                  val showCodes = !EmailSender.enabled && workspaceWithRole.role >= Role.Admin
+                  complete(if (showCodes) members else members.map(_.copy(firstLoginCode = None)))
+                }
               } ~ post {
                 toStrictEntity(10 seconds) {
                   formFields(

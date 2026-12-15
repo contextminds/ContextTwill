@@ -23,3 +23,10 @@ export function validatePassword(password: string): PasswordValidation {
 
   return { rules, valid: Object.values(rules).every(Boolean) };
 }
+
+export function isPasswordPairValid(
+  password: string,
+  confirmation: string
+): boolean {
+  return password === confirmation && validatePassword(password).valid;
+}

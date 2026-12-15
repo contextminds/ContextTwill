@@ -85,21 +85,28 @@ class BedrockResponsesInput
 
     public function request(array $selection, array $input, ?string $systemPrompt, int $maxTokens, array $tools = [], bool $summaries = false): array
     {
-        if (($selection['family'] ?? null) !== 'openai' || !isset($selection['id'], $selection['options']['reasoning']['effort'])) {
-            throw new InvalidArgumentException('A resolved GPT model selection is required');
+        $family = $selection['family'] ?? null;
+        if (!isset($selection['id']) || !in_array($family, ['openai', 'litellm'], true)) {
+            throw new InvalidArgumentException('A resolved Responses model selection is required');
         }
         if ($maxTokens < 1) {
             throw new InvalidArgumentException('max_output_tokens must be positive');
         }
-        $reasoning = $selection['options']['reasoning'];
-        if ($summaries) {
-            $reasoning['summary'] = 'auto';
-        }
         $payload = [
             'model' => $selection['id'], 'input' => $input,
-            'reasoning' => $reasoning, 'max_output_tokens' => $maxTokens,
-            'store' => false, 'include' => ['reasoning.encrypted_content'],
+            'max_output_tokens' => $maxTokens, 'store' => false,
         ];
+        $reasoning = $selection['options']['reasoning'] ?? [];
+        if (!isset($reasoning['effort'])) {
+            throw new InvalidArgumentException('A resolved Responses reasoning effort is required');
+        }
+        if ($family === 'openai') {
+            if ($summaries) {
+                $reasoning['summary'] = 'auto';
+            }
+            $payload['include'] = ['reasoning.encrypted_content'];
+        }
+        $payload['reasoning'] = $reasoning;
         if ($systemPrompt !== null && $systemPrompt !== '') {
             $payload['instructions'] = $systemPrompt;
         }

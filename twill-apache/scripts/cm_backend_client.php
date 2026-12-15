@@ -391,6 +391,19 @@ class CM_Backend {
 		return $resourceUrls;
 	}
 	
+	/**
+	 * Describes resources by URI via POST /resources. The backend accepts at most
+	 * RESOURCES_BATCH_MAX URIs per request ("Collection has greater size than max
+	 * size: 100", HTTP 400), so longer lists are sent in consecutive batches, each
+	 * with every scope, and the results are concatenated in request order.
+	 *
+	 * Returns the list of described resources ([] for no URIs, without a request),
+	 * or NULL when any batch fails: non-200, transport error, or a body that is not
+	 * a list. Never the backend's error body — it is an array, and callers'
+	 * is_array() checks would read it as data. getLastError() then describes the
+	 * failing batch. All-or-nothing: a partial list would read as "those resources
+	 * don't exist".
+	 */
 	public function getResources($resourceUrls = [], $scopes = [], $debug = false) {
 		$this->lastError = null;
 		// Return empty array if no URLs provided
@@ -399,54 +412,69 @@ class CM_Backend {
 		}
 
         if ($debug) echo "getResources - fetching for uris: ".implode(', ', $resourceUrls)."\n";
-		
-		// Prepare the POST data with all resource URLs in a single request
-		$postData = '';
-		foreach ($resourceUrls as $uri) {
-			if (!empty($postData)) {
-				$postData .= '&';
-			}
-			$postData .= 'uri=' . urlencode($uri);
-		}
-		
-		// Add scopes to the request
-		foreach ($scopes as $scope) {
-			$postData .= '&scope=' . urlencode($scope);
-		}
-		
-		// Initialize cURL
-		$ch = curl_init();
-		$this->applyCurlTimeouts($ch);
 
-		// Set headers
-		$headers = array(
-			'Authorization: ' . $this->token,
-			'Content-Type: application/x-www-form-urlencoded'
-		);
+        $resources = [];
+        foreach (array_chunk(array_values($resourceUrls), self::RESOURCES_BATCH_MAX) as $uriBatch) {
+            // Prepare the POST data with this batch's resource URLs
+            $postData = '';
+            foreach ($uriBatch as $uri) {
+                if (!empty($postData)) {
+                    $postData .= '&';
+                }
+                $postData .= 'uri=' . urlencode($uri);
+            }
 
-		// Set cURL options
-		curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-		curl_setopt($ch, CURLOPT_URL, $this->urlBase . 'resources');
-		curl_setopt($ch, CURLOPT_POST, true);
-		curl_setopt($ch, CURLOPT_POSTFIELDS, $postData);
-		
-		// Execute the request
-		$result = curl_exec($ch);
+            // Add scopes to the request
+            foreach ($scopes as $scope) {
+                $postData .= '&scope=' . urlencode($scope);
+            }
 
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        if ($httpCode != 200) {
-            $this->recordRequestFailure('resources', $httpCode, $result, curl_error($ch));
-            error_log('CM_Backend::getResources failed: ' . $this->lastError['message']);
+            // Initialize cURL
+            $ch = curl_init();
+            $this->applyCurlTimeouts($ch);
+
+            // Set headers
+            $headers = array(
+                'Authorization: ' . $this->token,
+                'Content-Type: application/x-www-form-urlencoded'
+            );
+
+            // Set cURL options
+            curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_URL, $this->urlBase . 'resources');
+            curl_setopt($ch, CURLOPT_POST, true);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $postData);
+
+            // Execute the request
+            $result = curl_exec($ch);
+
+            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            if ($httpCode != 200) {
+                $this->recordRequestFailure('resources', $httpCode, $result, curl_error($ch));
+                error_log('CM_Backend::getResources failed: ' . $this->lastError['message']);
+                return null;
+            }
+
+            if ($debug) echo $result."\n";
+            $batch = is_string($result) ? json_decode($result, true) : null;
+            if (!is_array($batch) || ($batch !== [] && array_keys($batch) !== range(0, count($batch) - 1))) {
+                $this->lastError = [
+                    'httpCode' => $httpCode,
+                    'message' => 'Response body is not a list of resources: ' . substr((string)$result, 0, 500),
+                    'body' => $result,
+                    'request' => 'resources'
+                ];
+                error_log('CM_Backend::getResources failed: ' . $this->lastError['message']);
+                return null;
+            }
+
+            foreach ($batch as $resource) {
+                $resources[] = $resource;
+            }
         }
 
-		// Parse the JSON response
-		$response = null;
-		if ($result) {
-			if ($debug) echo $result."\n";
-			$response = json_decode($result, true);
-		}
-		return $response;
+		return $resources;
 	}
 	
 	function getResourceDetails($resourceUrls = [], $scopes = [], $debug = false, $includeInternalProps = false) {
@@ -1219,18 +1247,12 @@ class CM_Backend {
             $resourceUris = [];
         }
 
-        // POST /resources rejects more than RESOURCES_BATCH_MAX URIs with HTTP 400,
-        // so fetch in batches. A failed batch fails the whole call: a partial or
-        // empty strategy would be indistinguishable from "no strategy defined".
-        $resources = [];
-        foreach (array_chunk($resourceUris, self::RESOURCES_BATCH_MAX) as $uriBatch) {
-            $fetched = $this->getResources($uriBatch, $scopes);
-            if ($this->lastError !== null || !is_array($fetched)) {
-                return $this->strategyContextFailure('Failed to fetch strategy items');
-            }
-            foreach ($fetched as $fetchedResource) {
-                $resources[] = $fetchedResource;
-            }
+        // getResources() batches under the backend's 100-URI cap and returns NULL
+        // if any batch fails. That fails the whole call: a partial or empty
+        // strategy would be indistinguishable from "no strategy defined".
+        $resources = $this->getResources($resourceUris, $scopes);
+        if (!is_array($resources)) {
+            return $this->strategyContextFailure('Failed to fetch strategy items');
         }
 
         $items = [];

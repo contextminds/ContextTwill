@@ -1,15 +1,22 @@
 <script lang="ts">
   type Props = {
     label: string;
+    type?: 'button' | 'submit' | 'reset';
     disabled?: boolean;
     onclick?: () => void;
     [key: string]: unknown;
   };
 
-  let { label, disabled = false, onclick, ...rest }: Props = $props();
+  let {
+    label,
+    type = 'button',
+    disabled = false,
+    onclick,
+    ...rest
+  }: Props = $props();
 </script>
 
-<button type="button" class="ghost-button" {disabled} {onclick} {...rest}>
+<button {type} class="ghost-button" {disabled} {onclick} {...rest}>
   {label}
 </button>
 

@@ -1,7 +1,7 @@
 [
   {
     "name": "knowledge_base_open_topics_overview",
-    "description": "Lists the current open items (${transactionalProse}) that ${audienceProse}, newest first. Each item carries: uri (cite it as a markdown link), type, label, status (null = no lifecycle recorded), itemDate (the item's own date), dueDate, summary, latestChange (what changed last and why, with the source document and its date), sources (documents behind the item, newest first) and related items as labels grouped by type (moreRelated = how many more exist). To follow a related item, search its label with knowledge_base_get_items; knowledge_base_get_item_details on an item returns all its direct neighbours with uris, its change history and all of its sources. `counts` says per type how many open items exist, were returned and were omitted. There is no next page: when `truncated` is true, narrow `includeSections` to one type to see up to 100 of it, search a specific topic with knowledge_base_get_items, and tell the user how many items were not shown. Optionally also lists structural knowledge items (${structuralProse}).",
+    "description": "Lists the current open items (${transactionalProse}) that ${audienceProse}, newest first. Each item carries: uri (cite it as a markdown link), type, label, status (null = no lifecycle recorded), itemDate (the item's own date), dueDate, summary, latestChange (what changed last and why, with the source document and its date), sources (documents behind the item, newest first) and related items as labels grouped by type (moreRelated = how many more exist). To follow a related item, search its label with knowledge_base_get_items; knowledge_base_get_item_details on an item returns all its direct neighbours with uris, its change history and all of its sources. `counts` says per type how many open items exist, were returned and were omitted. Returns 100 items by default and up to 500 with `limit`; a result of more than 100 items is lean (`itemView: \"lean\"`): each item then carries only uri, type, label, status and dates, so call knowledge_base_get_item_details on the items that matter for the rest. Ask for more than 100 only when the task needs the complete list of open items (a full plan, a complete register, a count). There is no next page: when `truncated` is true, narrow `includeSections` to one type to see up to 500 of it, search a specific topic with knowledge_base_get_items, and tell the user how many items were not shown. Optionally also lists structural knowledge items (${structuralProse}).",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -17,9 +17,9 @@
         "limit": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 100,
+          "maximum": 500,
           "default": 100,
-          "description": "Maximum number of items to return, shared across the requested types (round-robin, newest first). There is no paging beyond it."
+          "description": "Maximum number of items to return, shared across the requested types (round-robin, newest first). More than 100 returned items are lean (uri, type, label, status, dates only). There is no paging beyond it."
         }
       }
     }

@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 import json
 import os
 import threading
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Literal, Optional, Protocol, cast
+from urllib.parse import urlsplit
 
 import boto3
 from botocore.config import Config
@@ -12,7 +15,6 @@ from cm.core import CmLogger, FileReader
 
 if TYPE_CHECKING:
     from openai.types.responses import ResponseInputParam
-    from openai.types.shared_params import Reasoning
 
 
 class S3FileReader(FileReader):
@@ -38,19 +40,30 @@ class LlmModel(Enum):
     OPUS = "opus"
     GPT_SOL = "gpt_sol"
     GPT_LUNA = "gpt_luna"
+    LITELLM_BASIC = "litellm_basic"
+    LITELLM_PRO = "litellm_pro"
     MOCK = "mock"
 
     @property
     def is_openai(self) -> bool:
         return self in {LlmModel.GPT_SOL, LlmModel.GPT_LUNA}
 
+    @property
+    def is_litellm(self) -> bool:
+        return self in {LlmModel.LITELLM_BASIC, LlmModel.LITELLM_PRO}
+
     def reasoning_effort(self, thinking: bool) -> Literal["high", "low", "none"]:
-        if not self.is_openai:
-            raise ValueError("OpenAI reasoning effort requires a GPT model")
-        return "high" if thinking else ("low" if self is LlmModel.GPT_SOL else "none")
+        if not (self.is_openai or self.is_litellm):
+            raise ValueError("Reasoning effort requires a Responses model")
+        if thinking:
+            return "high"
+        return "none" if self is LlmModel.GPT_LUNA else "low"
 
     @property
     def model_id(self) -> str:
+        if self.is_litellm:
+            configured = os.environ.get(f"{self.name}_MODEL_ID", "").strip()
+            return configured or self.value.removeprefix("litellm_")
         if self is LlmModel.MOCK:
             raise ValueError("The MOCK model has no Bedrock model ID")
         env_name = f"BEDROCK_{self.name}_MODEL_ID"
@@ -61,8 +74,8 @@ class LlmModel(Enum):
 
     @property
     def thinking_mode(self) -> str:
-        if self.is_openai:
-            raise ValueError("Claude thinking modes do not apply to GPT models")
+        if self.is_openai or self.is_litellm:
+            raise ValueError("Claude thinking modes do not apply to Responses models")
         if self is LlmModel.MOCK:
             return "none"
         env_name = f"BEDROCK_{self.name}_THINKING_MODE"
@@ -145,7 +158,87 @@ class BedrockLlmApi:
             if block.get("type") == "text"
         )
 
-class OpenAIBedrock:
+class ResponsesLlmApi:
+    _label = "Responses"
+
+    def _create_response(self, **request):
+        return self._client.responses.create(**request)
+
+    @staticmethod
+    def _input(messages) -> list[dict[str, Any]]:
+        if not isinstance(messages, (list, tuple)):
+            raise ValueError("Responses messages must be a sequence of user messages")
+        result: list[dict[str, Any]] = []
+        for message in messages:
+            if not isinstance(message, dict) or message.get("role") != "user":
+                raise ValueError("Responses supports only user input messages")
+            raw_content = message.get("content")
+            content: list[dict[str, Any]] | tuple[dict[str, Any], ...]
+            if isinstance(raw_content, str):
+                content = [{"type": "text", "text": raw_content}]
+            elif isinstance(raw_content, (list, tuple)):
+                content = raw_content
+            else:
+                raise ValueError("Responses message content must be text or a block sequence")
+            blocks: list[dict[str, str]] = []
+            for block in content:
+                if not isinstance(block, dict):
+                    raise ValueError("Responses content blocks must be objects")
+                if block.get("type") == "text" and isinstance(block.get("text"), str):
+                    blocks.append({"type": "input_text", "text": block["text"]})
+                elif block.get("type") == "document":
+                    source = block.get("source")
+                    if (not isinstance(source, dict) or source.get("type") != "base64"
+                            or source.get("media_type") != "application/pdf"
+                            or not isinstance(source.get("data"), str) or not source["data"]):
+                        raise ValueError("Responses documents must contain base64 application/pdf data")
+                    blocks.append({
+                        "type": "input_file",
+                        "filename": "document.pdf",
+                        "file_data": f"data:application/pdf;base64,{source['data']}",
+                    })
+                else:
+                    raise ValueError(f"Unsupported Responses content type: {block.get('type')!r}")
+            result.append({"role": "user", "content": blocks})
+        return result
+
+    def invoke_model(self, messages, max_tokens: int, model: LlmModel,
+                     logger: Optional[CmLogger], thinking: bool,
+                     operation: Optional[LlmOperation]) -> str:
+        if max_tokens <= 0:
+            raise ValueError("max_tokens must be greater than zero")
+        model_id = model.model_id
+        model_input = self._input(messages)
+        effort = model.reasoning_effort(thinking)
+        if logger:
+            logger.info(
+                f"Invoking {self._label} model", model_id,
+                f"operation={operation.value if operation else 'unspecified'}",
+                f"reasoning_effort={effort}",
+            )
+        response = self._create_response(
+            model=model_id, input=cast("ResponseInputParam", model_input),
+            max_output_tokens=max_tokens, store=False, reasoning={"effort": effort},
+        )
+        if logger and response.usage is not None:
+            logger.info("LLM token usage", json.dumps(response.usage.model_dump(mode="json", exclude_none=True)))
+        status = response.status
+        if status == "incomplete":
+            reason = getattr(response.incomplete_details, "reason", None)
+            if reason != "max_output_tokens":
+                reason = "content_filter" if reason == "content_filter" else "unspecified reason"
+                raise RuntimeError(f"{self._label} response incomplete: {reason}")
+            if logger:
+                logger.warning("LLM response reached max_output_tokens and may be truncated", str(max_tokens))
+        elif status != "completed":
+            known_status = status if status in ("failed", "cancelled", "in_progress", "queued", None) else "unknown"
+            raise RuntimeError(f"{self._label} response failed (status={known_status})")
+        return response.output_text
+
+
+class OpenAIBedrock(ResponsesLlmApi):
+    _label = "OpenAI Bedrock"
+
     def __init__(self, region_name: str, read_timeout: int = 900):
         from openai import DefaultHttpxClient, OpenAI
         from openai.providers import bedrock
@@ -159,91 +252,64 @@ class OpenAIBedrock:
             http_client=http_client,
         )
 
-    @staticmethod
-    def _input(messages) -> list[dict[str, Any]]:
-        if not isinstance(messages, (list, tuple)):
-            raise ValueError("OpenAI Bedrock messages must be a sequence of user messages")
-        result: list[dict[str, Any]] = []
-        for message in messages:
-            if not isinstance(message, dict) or message.get("role") != "user":
-                raise ValueError("OpenAI Bedrock supports only user input messages")
-            raw_content = message.get("content")
-            content: list[dict[str, Any]] | tuple[dict[str, Any], ...]
-            if isinstance(raw_content, str):
-                content = [{"type": "text", "text": raw_content}]
-            elif isinstance(raw_content, (list, tuple)):
-                content = raw_content
-            else:
-                raise ValueError("OpenAI Bedrock message content must be text or a block sequence")
-            blocks: list[dict[str, str]] = []
-            for block in content:
-                if not isinstance(block, dict):
-                    raise ValueError("OpenAI Bedrock content blocks must be objects")
-                if block.get("type") == "text" and isinstance(block.get("text"), str):
-                    blocks.append({"type": "input_text", "text": block["text"]})
-                elif block.get("type") == "document":
-                    source = block.get("source")
-                    if (not isinstance(source, dict) or source.get("type") != "base64"
-                            or source.get("media_type") != "application/pdf"
-                            or not isinstance(source.get("data"), str) or not source["data"]):
-                        raise ValueError("OpenAI Bedrock documents must contain base64 application/pdf data")
-                    blocks.append({
-                        "type": "input_file",
-                        "filename": "document.pdf",
-                        "file_data": f"data:application/pdf;base64,{source['data']}",
-                    })
-                else:
-                    raise ValueError(f"Unsupported OpenAI Bedrock content type: {block.get('type')!r}")
-            result.append({"role": "user", "content": blocks})
-        return result
 
-    def invoke_model(self, messages, max_tokens: int, model: LlmModel,
-                     logger: Optional[CmLogger], thinking: bool,
-                     operation: Optional[LlmOperation]) -> str:
-        if max_tokens <= 0:
-            raise ValueError("max_tokens must be greater than zero")
-        model_id = model.model_id
-        effort = model.reasoning_effort(thinking)
-        model_input = self._input(messages)
-        reasoning: Reasoning = {"effort": effort}
-        if logger:
-            logger.info(
-                "Invoking OpenAI Bedrock model", model_id,
-                f"operation={operation.value if operation else 'unspecified'}", f"reasoning_effort={effort}",
+class LiteLlmResponses(ResponsesLlmApi):
+    _label = "LiteLLM Responses"
+
+    def __init__(self, read_timeout: int = 900):
+        from openai import DefaultHttpxClient, OpenAI
+
+        base_url = os.environ.get("LITELLM_BASE_URL", "").strip()
+        try:
+            url = urlsplit(base_url)
+            valid_url = (
+                url.scheme in {"http", "https"} and bool(url.hostname)
+                and url.username is None and url.password is None
+                and url.path.removesuffix("/").endswith("/v1")
+                and not any(char in base_url for char in "?#")
+                and not any(char.isspace() for char in base_url)
             )
-        response = self._client.responses.create(
-            model=model_id, input=cast("ResponseInputParam", model_input), reasoning=reasoning,
-            max_output_tokens=max_tokens, store=False,
+            _ = url.port
+        except ValueError:
+            valid_url = False
+        if not valid_url:
+            raise ValueError("Set LITELLM_BASE_URL to the gateway API base ending in /v1")
+        api_key = os.environ.get("LITELLM_API_KEY", "").strip()
+        if not api_key or any(ord(char) <= 32 or ord(char) >= 127 for char in api_key):
+            raise ValueError("Set LITELLM_API_KEY to a valid gateway key")
+        self._client = OpenAI(
+            base_url=base_url, api_key=api_key, timeout=float(read_timeout), max_retries=0,
+            http_client=DefaultHttpxClient(follow_redirects=False),
         )
-        if logger and response.usage is not None:
-            logger.info("LLM token usage", json.dumps(response.usage.model_dump(mode="json", exclude_none=True)))
-        status = response.status
-        if status == "incomplete":
-            reason = getattr(response.incomplete_details, "reason", None)
-            if reason != "max_output_tokens":
-                raise RuntimeError(f"OpenAI Bedrock response incomplete: {reason or 'unspecified reason'}")
-            if logger:
-                logger.warning("LLM response reached max_output_tokens and may be truncated", str(max_tokens))
-        elif status != "completed":
-            raise RuntimeError(f"OpenAI Bedrock response failed (status={status})")
-        return response.output_text
+
+    def _create_response(self, **request):
+        from openai import APIStatusError, OpenAIError
+
+        try:
+            return super()._create_response(**request)
+        except APIStatusError as error:
+            raise RuntimeError(f"LiteLLM Responses request failed (HTTP {error.status_code})") from None
+        except OpenAIError:
+            raise RuntimeError("LiteLLM Responses transport failed") from None
 
 
 class Aws:
     region_name: str
     llm_model: LlmModel
 
-    def __init__(self, region_name: Optional[str] = None, llm_model=LlmModel.HAIKU,
+    def __init__(self, region_name: Optional[str] = None, llm_model: Optional[LlmModel] = None,
                  local_test=False, read_timeout=900, force_llm_mock: bool = False, s3_endpoint: Optional[str] = None,
                  s3_access_key_id: Optional[str] = None, s3_secret_access_key: Optional[str] = None):
         self.region_name = (
             region_name or os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION") or "eu-central-1"
         )
-        self.llm_model = llm_model
+        family = os.environ.get("BEDROCK_MODEL_FAMILY", "").strip().lower()
+        self.llm_model = llm_model or (LlmModel.LITELLM_BASIC if family == "litellm" else LlmModel.HAIKU)
         self._read_timeout = read_timeout
         self._force_llm_mock = force_llm_mock
         self._bedrock_provider: Optional[BedrockLlmApi] = None
         self._openai_provider: Optional[OpenAIBedrock] = None
+        self._litellm_provider: Optional[LiteLlmResponses] = None
         from cm.llm_mock import MockLlmApi
         self._mock_provider: Optional[MockLlmApi] = None
         self._provider_lock = threading.Lock()
@@ -287,6 +353,10 @@ class Aws:
                 if self._openai_provider is None:
                     self._openai_provider = OpenAIBedrock(self.region_name, self._read_timeout)
                 return self._openai_provider
+            if model.is_litellm:
+                if self._litellm_provider is None:
+                    self._litellm_provider = LiteLlmResponses(self._read_timeout)
+                return self._litellm_provider
             if self._bedrock_provider is None:
                 self._bedrock_provider = BedrockLlmApi(self.region_name, self._read_timeout)
             return self._bedrock_provider
@@ -298,9 +368,17 @@ class Aws:
         provider = self._provider(effective_model)
         if logger:
             from cm.llm_mock import MockLlmApi
+            if isinstance(provider, MockLlmApi):
+                provider_name = "mock"
+            elif effective_model.is_litellm:
+                provider_name = "litellm"
+            elif effective_model.is_openai:
+                provider_name = "openai-bedrock"
+            else:
+                provider_name = "claude-bedrock"
             logger.info(
                 "LLM route selected", f"model={effective_model.value}",
-                f"provider={'mock' if isinstance(provider, MockLlmApi) else 'openai-bedrock' if effective_model.is_openai else 'claude-bedrock'}",
+                f"provider={provider_name}",
                 f"operation={operation.value if operation else 'unspecified'}",
             )
         return provider.invoke_model(

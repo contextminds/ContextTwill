@@ -29,8 +29,8 @@ class DefaultTeamOps(team: Team)(implicit system: ActorSystem[_], ec: ExecutionC
     (services.userNode ? msg.Team.Delete(team)).mapMsg[NoData]
   }
 
-  def getMembers: Future[IndexedSeq[Team.Member]] = {
-    (services.userNode ? msg.Team.GetAllMembers(team)).mapMsg[IndexedSeq[Team.Member]]
+  def getMembers: Future[IndexedSeq[Team.Member.Detailed]] = {
+    (services.userNode ? msg.Team.GetAllMembers(team)).mapMsg[IndexedSeq[Team.Member.Detailed]]
   }
 
   def addMembers(user: User, workspace: Workspace, users: Seq[Team.Member]): Future[NoData] = {

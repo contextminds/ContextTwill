@@ -14,7 +14,7 @@ class SlaTeamOps(teamOps: TeamOps)(implicit services: Services) extends TeamOps 
 
   def delete(): Future[FutureOps.NoData] = teamOps.delete()
 
-  def getMembers: Future[IndexedSeq[Team.Member]] = teamOps.getMembers
+  def getMembers: Future[IndexedSeq[Team.Member.Detailed]] = teamOps.getMembers
 
   def addMembers(user: User, workspace: Workspace, users: Seq[Team.Member]): Future[FutureOps.NoData] = {
     services.sla(Event("addWorkspaceMember", Entity.Workspace(workspace.id.forcedExtract[Id.Name]), users.length))(_ => teamOps.addMembers(user, workspace, users))

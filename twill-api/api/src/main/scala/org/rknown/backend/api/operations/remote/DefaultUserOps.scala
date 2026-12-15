@@ -2,6 +2,7 @@ package org.rknown.backend.api.operations.remote
 
 import org.apache.pekko.Done
 import org.apache.pekko.actor.typed.ActorSystem
+import org.apache.pekko.http.scaladsl.model.StatusCodes
 import org.apache.pekko.stream.scaladsl.Source
 import org.apache.pekko.util.{ByteString, Timeout}
 import org.rknown.backend.api.actor.{Confirm, TestCache, UserSessions}
@@ -10,10 +11,11 @@ import org.rknown.backend.api.oauth.{Google, GoogleCaptcha}
 import org.rknown.backend.api.operations.{GraphOps, UserOps, WorkspaceOps}
 import org.rknown.backend.api.uniPassword
 import org.rknown.backend.api.utils.EmailTemplates.{ActivationCode, NewSubuser, ResetPassword}
-import org.rknown.backend.api.utils.Files
+import org.rknown.backend.api.utils.{Files, ProtectedOperations}
 import org.rknown.backend.core.Conf
 import org.rknown.backend.core.email.{Email => EmailSender}
 import org.rknown.backend.core.email.Email._
+import org.rknown.backend.core.http.util.BasicExceptions.StatusCodeException
 import org.rknown.backend.core.http.util.GlobalTimeout.timeout
 import org.rknown.backend.core.models.Graph.GraphWithRole
 import org.rknown.backend.core.models._
@@ -198,18 +200,31 @@ object DefaultUserOps {
       }
     }
 
+    protected def verifyGoogleId(googleId: String): Future[Option[Email]] = Google.loginWithGoogleId(googleId)
+
+    protected def verifyGoogleToken(token: AccessToken.Google): Future[Option[Email]] =
+      Google.loginWithAccessToken(token).map(_.map(Email(_)))
+
+    private def resolveGoogleUser(email: Email)(create: => Future[Option[User]]): Future[Option[User]] =
+      getUser(email).flatMap {
+        case Some(user) => deleteFirstLoginCode(user).map(_ => Some(user))
+        case None => create
+      }
+
     def loginByAccessToken(accessToken: AccessToken, locale: Locale, lifetime: Option[FiniteDuration]): Future[Option[User]] = {
       UserSessions.getUser(accessToken)(id => getUserById(id)).flatMap {
         case Some(x) => Future.successful(Some(userWithLocale(x, locale)))
         case None =>
           val loggedUser = accessToken match {
-            case x: AccessToken.Google => Google.loginWithAccessToken(x).flatMap(_.map(email =>
-              //get user by email
-              //if the user does not exist then it is created
-              getUser(email)
-                .flatMap(_.map(x => deleteFirstLoginCode(x).map(_ => Some(x))).getOrElse(Future.successful(None)))
-                .flatMap(_.fold(createUser(email, locale))(Future.successful)).map(Option.apply)
-            ).getOrElse(Future.successful(None)))
+            case token: AccessToken.Google =>
+              verifyGoogleToken(token).flatMap {
+                case Some(email) =>
+                  resolveGoogleUser(email) {
+                    if (ProtectedOperations.configured.signUp) Future.successful(None)
+                    else createUser(email, locale).map(Some(_))
+                  }
+                case None => Future.successful(None)
+              }
             case _ => Future.successful(None)
           }
           for {
@@ -230,31 +245,26 @@ object DefaultUserOps {
       }
     }
 
-    def login(googleId: String, locale: Locale, lifetime: Option[FiniteDuration]): Future[Option[AccessToken]] = {
+    def login(googleId: String, locale: Locale, lifetime: Option[FiniteDuration], masterKey: Option[String]): Future[Option[AccessToken]] =
+      loginWithGoogle(verifyGoogleId(googleId), locale, lifetime, masterKey)
+
+    def login(token: AccessToken, locale: Locale, lifetime: Option[FiniteDuration], masterKey: Option[String]): Future[Option[AccessToken]] =
+      token match {
+        case token: AccessToken.Google => loginWithGoogle(verifyGoogleToken(token), locale, lifetime, masterKey)
+        case _ => Future.successful(None)
+      }
+
+    private def loginWithGoogle(verifiedEmail: Future[Option[Email]], locale: Locale, lifetime: Option[FiniteDuration],
+                                masterKey: Option[String]): Future[Option[AccessToken]] = {
       for {
-        email <- FutureOption(Google.loginWithGoogleId(googleId))
-        user <- FutureOption.some(getUser(email)
-          .flatMap(_.map(x => deleteFirstLoginCode(x).map(_ => Some(x))).getOrElse(Future.successful(None)))
-          .flatMap(_.fold(createUser(email, locale))(Future.successful)))
+        email <- FutureOption(verifiedEmail)
+        user <- FutureOption(resolveGoogleUser(email) {
+          if (ProtectedOperations.configured.allowsSignUp(masterKey)) createUser(email, locale).map(Some(_))
+          else Future.failed(StatusCodeException(StatusCodes.Forbidden))
+        })
         accessToken <- FutureOption.some(UserSessions.newSession(user, lifetime))
       } yield {
         accessToken
-      }
-    }
-
-    def login(token: AccessToken, locale: Locale, lifetime: Option[FiniteDuration]): Future[Option[AccessToken]] = {
-      token match {
-        case token: AccessToken.Google =>
-          for {
-            email <- FutureOption(Google.loginWithAccessToken(token))
-            user <- FutureOption.some(getUser(email)
-              .flatMap(_.map(x => deleteFirstLoginCode(x).map(_ => Some(x))).getOrElse(Future.successful(None)))
-              .flatMap(_.fold(createUser(email, locale))(Future.successful)))
-            accessToken <- FutureOption.some(UserSessions.newSession(user, lifetime))
-          } yield {
-            accessToken
-          }
-        case _ => Future.successful(None)
       }
     }
 

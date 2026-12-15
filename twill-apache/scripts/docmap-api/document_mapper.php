@@ -670,8 +670,9 @@ class DocumentMapper extends CM_Backend {
     }
 
     /**
-     * One batched `POST /api/resources` lookup of the current aggregated
-     * itemDate for the given existing-node URIs (contract §5).
+     * Looks up the current aggregated itemDate for the given existing-node URIs
+     * (contract §5) via getResources(), which batches the URIs under the
+     * backend's 100-URI cap (RESOURCES_BATCH_MAX).
      *
      * Returns [uri => itemDate string|null], or NULL when the lookup could not
      * be made at all (no scopes available, or the backend call failed). A null
@@ -831,8 +832,9 @@ class DocumentMapper extends CM_Backend {
         // --- itemDate pre-pass (contract §5) -------------------------------
         // Work out each entity's candidate itemDate up front, then resolve the
         // current aggregated value of every EXISTING node that has a candidate
-        // in ONE batched /resources call (POST /resources accepts repeated
-        // `uri` parameters). New nodes need no lookup — they are always written.
+        // via getResources(), which batches the URIs under the backend's
+        // 100-URI cap and returns null if any batch fails. New nodes need no
+        // lookup — they are always written.
         $entities = (isset($graphData['entities']) && is_array($graphData['entities'])) ? $graphData['entities'] : [];
         $itemDateCandidates = [];
         $existingUrisToCheck = [];

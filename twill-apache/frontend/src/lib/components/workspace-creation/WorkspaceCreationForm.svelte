@@ -9,7 +9,9 @@
   import InlineLink from '$lib/components/auth/InlineLink.svelte';
   import PrimaryButton from '$lib/components/auth/PrimaryButton.svelte';
   import LoadingOverlay from '$lib/components/common/LoadingOverlay.svelte';
+  import RuntimeConfigStatus from '$lib/components/runtime-config/RuntimeConfigStatus.svelte';
   import { m } from '$lib/paraglide/messages';
+  import { runtimeConfiguration } from '$lib/runtime-config';
   import {
     WorkspaceCreation,
     type WorkspaceCreationState
@@ -19,11 +21,19 @@
   let templateId = $state<string | null>(null);
   let name = $state('');
   let organization = $state('');
+  let masterKey = $state('');
+  let masterKeyMissing = $state(false);
   let navigationFailed = $state(false);
   let active = false;
 
+  const config = $derived(runtimeConfiguration.value);
+  const workspaceProtected = $derived(
+    config?.protectedOperations.workspaceCreation === true
+  );
+  const masterKeyErrorId = $props.id();
   const canSubmit = $derived(
-    !creation.locked &&
+    config !== null &&
+      !creation.locked &&
       templateId !== null &&
       name.trim().length > 0 &&
       organization.trim().length > 0
@@ -41,9 +51,11 @@
 
   onMount(() => {
     active = true;
+    runtimeConfiguration.load();
     void creation.loadTemplates();
     return () => {
       active = false;
+      masterKey = '';
     };
   });
 
@@ -52,6 +64,8 @@
       case 'invalid-template':
         return m.workspace_create_invalid_template();
       case 'create-rejected':
+        if (state.failure.httpStatus === 403)
+          return m.workspace_create_denied();
         return state.failure.detail ?? m.workspace_create_rejected();
       case 'create-uncertain':
         return m.workspace_create_uncertain();
@@ -80,7 +94,16 @@
   async function handleSubmit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (!canSubmit) return;
-    await creation.submit(templateId, name, organization);
+    if (workspaceProtected && !masterKey.trim()) {
+      masterKeyMissing = true;
+      return;
+    }
+    await creation.submit(templateId, name, organization, {
+      masterKey: workspaceProtected ? masterKey : undefined,
+      onCreated: () => {
+        masterKey = '';
+      }
+    });
     if (active && creation.state.status === 'created') {
       await openDashboard(creation.state.workspaceId);
     }
@@ -90,6 +113,7 @@
 <section class="creation" aria-labelledby="workspace-create-title">
   <BackLink href="/" label={m.workspace_create_back()} />
   <h1 id="workspace-create-title">{m.workspace_create_action()}</h1>
+  <RuntimeConfigStatus />
 
   {#if creation.templates.status === 'loading'}
     <FormBanner
@@ -153,6 +177,30 @@
                 required
               />
             </label>
+
+            {#if workspaceProtected}
+              <label>
+                <span>{m.protected_operation_master_key()}</span>
+                <input
+                  type="password"
+                  autocomplete="off"
+                  aria-required="true"
+                  aria-invalid={masterKeyMissing}
+                  aria-describedby={masterKeyMissing
+                    ? masterKeyErrorId
+                    : undefined}
+                  bind:value={masterKey}
+                  oninput={() => {
+                    masterKeyMissing = false;
+                  }}
+                />
+              </label>
+              {#if masterKeyMissing}
+                <p class="field-error" id={masterKeyErrorId} role="alert">
+                  {m.protected_operation_master_key_required()}
+                </p>
+              {/if}
+            {/if}
           </fieldset>
           <PrimaryButton
             label={m.workspace_create_action()}
@@ -185,6 +233,12 @@
   fieldset,
   label {
     display: grid;
+  }
+
+  .field-error {
+    margin: -0.5rem 0 0;
+    font-size: 0.75rem;
+    color: var(--color-danger);
   }
 
   form {

@@ -136,15 +136,12 @@ contains no secrets. Generated passwords and tokens are never written to reports
 
 Compose also maps the existing `TWILL_BEDROCK_MODEL_FAMILY` from `local.env` to
 `BEDROCK_MODEL_FAMILY` in this container. The runner does not read or mount the
-env file. It requests `GPT_LUNA` for `openai` and `HAIKU` for `claude`; absent or
-empty means `claude`, values are case-insensitive, and other values fail before
+env file. It requests `GPT_LUNA` for `openai`, `HAIKU` for `claude` and
+`litellm_basic` for `litellm`. Absent or empty means `claude`, values are case-insensitive, and other values fail before
 HTTP calls. This applies to all explicit model choices in ingestion, direct text
 extraction and direct compression. Run-start output and the JSON `models` field
-record the selected family and requested alias, not the model actually used by
-every server-side phase. The current PHP worker overrides multi-part ingestion
-compression to `HAIKU` regardless of the supplied extraction model. That existing
-production behavior can still fail without Anthropic access until the separately
-maintained worker family-selection update is installed.
+record the selected family and requested alias. The PHP worker chooses the
+internal compression model according to the server's configured family.
 
 Folder detail read-back unwraps the declared `[folder, permissionLevels]` tuple;
 the folder name and parent are checked on its first item.

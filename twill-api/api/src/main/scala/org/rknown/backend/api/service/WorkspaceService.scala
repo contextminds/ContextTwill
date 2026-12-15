@@ -9,7 +9,7 @@ import org.rknown.backend.api.service.Attributes._
 import org.rknown.backend.api.service.UserService.PimpedUser
 import org.rknown.backend.api.service.WorkspaceService._
 import org.rknown.backend.api.utils.CustomDirectives.{completeWithFuture, ifMatchEtagHeader}
-import org.rknown.backend.api.utils.Files
+import org.rknown.backend.api.utils.{Files, ProtectedOperations}
 import org.rknown.backend.core.http.marshaller.BooleanToResponseMarshaller._
 import org.rknown.backend.core.http.util.BasicDirectives._
 import org.rknown.backend.core.http.util.HttpValidation._
@@ -39,8 +39,10 @@ class WorkspaceService(teamService: TeamService, folderService: FolderService, p
         pathEnd {
           post {
             toStrictEntity(10 seconds) {
-              formField("name".vtrim.validate(CommonValidators.NonEmptyDefaultLength)) { name =>
-                complete(user.createWorkspace(name))
+              formFields("name".vtrim.validate(CommonValidators.NonEmptyDefaultLength), "masterKey".?) { (name, masterKey) =>
+                authorize(ProtectedOperations.configured.allowsWorkspaceCreation(masterKey)) {
+                  complete(user.createWorkspace(name))
+                }
               }
             }
           } ~ get {

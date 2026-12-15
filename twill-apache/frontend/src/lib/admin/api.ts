@@ -195,8 +195,8 @@ function encodeMemberPathSegment(value: string): string {
 // ---------------------------------------------------------------------------
 
 /** Shared GET-and-parse-JSON helper. Non-ok response → throws `AdminApiError`. */
-async function getJson<T>(url: string): Promise<T> {
-  const response = await authFetch(url, {}, AUTH_FETCH_DEPS);
+async function getJson<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const response = await authFetch(url, init, AUTH_FETCH_DEPS);
 
   if (!response.ok) {
     throw await toAdminApiError(response);
@@ -415,7 +415,8 @@ export async function getTeamMembers(
   teamId: string
 ): Promise<AdminTeamMember[]> {
   const raw = await getJson<TeamMemberWire[]>(
-    teamMembersUrl(workspaceId, teamId)
+    teamMembersUrl(workspaceId, teamId),
+    { cache: 'no-store' }
   );
 
   return parseTeamMembers(raw);

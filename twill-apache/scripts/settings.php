@@ -12,6 +12,21 @@
 // missing required override.
 $defaults = [
     'optimizeFiles' => true, // backend file-optimization service available (see ingest_doc.php)
+    'protected_operations_sign_up' => false,
+    'protected_operations_workspace_creation' => false,
+    'backend_email_enabled' => false,
+    // LLM routing and model IDs. Set deployment-specific values in
+    // settings.local.php or the process environment.
+    'bedrock_model_family' => 'claude', // claude | openai | litellm
+    'bedrock_haiku_model_id' => 'eu.anthropic.claude-haiku-4-5-20251001-v1:0',
+    'bedrock_sonnet_model_id' => 'eu.anthropic.claude-sonnet-4-6',
+    'bedrock_opus_model_id' => 'eu.anthropic.claude-opus-4-7',
+    'bedrock_gpt_sol_model_id' => '', // Required when this model is selected
+    'bedrock_gpt_luna_model_id' => '', // Required when this model is selected
+    'litellm_basic_model_id' => 'basic',
+    'litellm_pro_model_id' => 'pro',
+    'litellm_base_url' => '', // Gateway API base ending in /v1
+    'litellm_api_key' => '',
     'cm_backend_timeout' => 600,
     'cm_backend_connect_timeout' => 30,
     // One create-graph-status poll (LlmTaskHandler); the poll is retried

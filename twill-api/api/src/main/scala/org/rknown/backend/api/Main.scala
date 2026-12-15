@@ -158,6 +158,7 @@ object Main extends ServerConf {
   }
 
   def nodeBehavior(onStart: (Route, Services) => Unit): Behavior[Message] = {
+    ProtectedOperations.validateConfiguration()
     Email.validateConfiguration()
     Behaviors.setup[Message] { implicit context =>
       implicit val node: ActorRef[Message] = context.self

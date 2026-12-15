@@ -11,7 +11,7 @@ class BedrockResponsesConversation
     private $finalText = '';
     private $usage = 0;
 
-    public function __construct(BedrockResponsesTransport $transport, ?BedrockResponsesInput $input = null)
+    public function __construct(ResponsesTransport $transport, ?BedrockResponsesInput $input = null)
     {
         $this->transport = $transport;
         $this->input = $input ?? new BedrockResponsesInput();
@@ -19,7 +19,8 @@ class BedrockResponsesConversation
 
     /** The caller supplies its already-filtered catalog and authenticated context. */
     public function run(array $messages, ?string $systemPrompt, array $tools, array $selection, array $context,
-                        ?callable $emit = null, bool $debug = false, ?callable $execute = null, ?callable $trace = null): array
+                        ?callable $emit = null, bool $debug = false, ?callable $execute = null, ?callable $trace = null,
+                        int $maxTokens = 64000): array
     {
         $emit = $emit ?? static function (array $envelope) {
             echo json_encode($envelope, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR) . "\n";
@@ -34,7 +35,7 @@ class BedrockResponsesConversation
         $this->finalText = '';
         try {
             $history = $this->input->messages($messages);
-            $reason = $this->turn($history, $systemPrompt, $tools, $selection, $context, $emit, $debug, $execute, $trace);
+            $reason = $this->turn($history, $systemPrompt, $tools, $selection, $context, $emit, $debug, $execute, $trace, $maxTokens);
         } catch (BedrockResponsesException | InvalidArgumentException $e) {
             $this->record($debug, $trace, $this->finalText);
             $emit(['error' => $e->getMessage()]);
@@ -44,12 +45,12 @@ class BedrockResponsesConversation
     }
 
     private function turn(array $history, ?string $systemPrompt, array $tools, array $selection, array $context,
-                          callable $emit, bool $debug, callable $execute, ?callable $trace): string
+                          callable $emit, bool $debug, callable $execute, ?callable $trace, int $maxTokens): string
     {
         $this->history = $history;
         $this->finalText = '';
         $this->record($debug, $trace);
-        $payload = $this->input->request($selection, $history, $systemPrompt, 64000, $tools, true);
+        $payload = $this->input->request($selection, $history, $systemPrompt, $maxTokens, $tools, true);
         $emit(['model' => buildModelEvent($selection['id'])]);
         if ($debug) {
             $diagnostic = $payload;
@@ -169,7 +170,7 @@ class BedrockResponsesConversation
             $emit(['data' => " \n\n "]);
         }
         $history = $this->input->continueInput($history, $response['output'], $results);
-        return $this->turn($history, $systemPrompt, $tools, $selection, $context, $emit, $debug, $execute, $trace);
+        return $this->turn($history, $systemPrompt, $tools, $selection, $context, $emit, $debug, $execute, $trace, $maxTokens);
     }
 
     private function record(bool $debug, ?callable $trace, ?string $finalText = null): void

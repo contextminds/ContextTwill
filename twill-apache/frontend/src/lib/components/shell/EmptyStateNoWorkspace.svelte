@@ -1,10 +1,14 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { onMount } from 'svelte';
 
   import PrimaryButton from '$lib/components/auth/PrimaryButton.svelte';
   import { m } from '$lib/paraglide/messages';
+  import { runtimeConfiguration } from '$lib/runtime-config';
   import { signOut } from '$lib/shell';
+
+  onMount(() => runtimeConfiguration.load());
 
   // Fire-and-forget: signOut() clears the session and navigates away
   // (Promise<never> on success — nothing to await here; a rejection only
@@ -17,7 +21,7 @@
 
 <!--
   No-workspace empty state (FR-003, SC-006; design-notes.md G2).
-  The standalone page offers creation and sign-out alongside the invitation guidance.
+  The standalone page offers sign-out and shows workspace creation when it is unprotected.
 -->
 <div class="empty-state">
   <img class="logo logo-light" src="/brand/twill-logo-light.png" alt="Twill" />
@@ -32,13 +36,15 @@
   <p class="message">{m.shell_empty_state_message()}</p>
 
   <div class="actions">
-    <PrimaryButton
-      type="button"
-      style="margin-block-start: 0;"
-      label={m.workspace_create_action()}
-      fullWidth={false}
-      onclick={() => void goto(resolve('/(app)/workspaces/new'))}
-    />
+    {#if runtimeConfiguration.value?.protectedOperations.workspaceCreation === false}
+      <PrimaryButton
+        type="button"
+        style="margin-block-start: 0;"
+        label={m.workspace_create_action()}
+        fullWidth={false}
+        onclick={() => void goto(resolve('/(app)/workspaces/new'))}
+      />
+    {/if}
     <button type="button" class="sign-out" onclick={handleSignOut}>
       {m.shell_sign_out()}
     </button>

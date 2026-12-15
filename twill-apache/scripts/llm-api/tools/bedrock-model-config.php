@@ -8,11 +8,13 @@ class BedrockModelConfigurationException extends RuntimeException
 class BedrockModelConfig
 {
     private const MODELS = [
-        'haiku' => ['family' => 'claude', 'defaultId' => 'eu.anthropic.claude-haiku-4-5-20251001-v1:0', 'thinking' => false],
-        'sonnet' => ['family' => 'claude', 'defaultId' => 'eu.anthropic.claude-sonnet-4-6', 'thinking' => true],
-        'opus' => ['family' => 'claude', 'defaultId' => 'eu.anthropic.claude-opus-4-7', 'thinking' => true],
-        'gpt_sol' => ['family' => 'openai', 'defaultId' => null, 'thinking' => true],
-        'gpt_luna' => ['family' => 'openai', 'defaultId' => null, 'thinking' => false],
+        'haiku' => ['family' => 'claude', 'thinking' => false],
+        'sonnet' => ['family' => 'claude', 'thinking' => true],
+        'opus' => ['family' => 'claude', 'thinking' => true],
+        'gpt_sol' => ['family' => 'openai', 'thinking' => true],
+        'gpt_luna' => ['family' => 'openai', 'thinking' => false],
+        'litellm_basic' => ['family' => 'litellm', 'thinking' => false],
+        'litellm_pro' => ['family' => 'litellm', 'thinking' => true],
     ];
 
     private const ROLES = [
@@ -34,23 +36,32 @@ class BedrockModelConfig
             'document_compression' => ['gpt_luna', false],
             'document_extraction' => ['gpt_sol', true],
         ],
+        'litellm' => [
+            'default' => ['litellm_pro', false],
+            'classifier' => ['litellm_basic', false],
+            'information' => ['litellm_basic', false],
+            'deliverable' => ['litellm_pro', true],
+            'document_date' => ['litellm_basic', false],
+            'document_compression' => ['litellm_basic', false],
+            'document_extraction' => ['litellm_pro', true],
+        ],
     ];
 
     private $readEnvironment;
 
     public function __construct(?callable $readEnvironment = null)
     {
-        $this->readEnvironment = $readEnvironment ?? 'getenv';
+        $this->readEnvironment = $readEnvironment;
     }
 
     public function family(): string
     {
-        $family = strtolower($this->environment('BEDROCK_MODEL_FAMILY'));
+        $family = strtolower($this->setting('bedrock_model_family'));
         if ($family === '') {
             return 'claude';
         }
         if (!isset(self::ROLES[$family])) {
-            throw new BedrockModelConfigurationException('BEDROCK_MODEL_FAMILY must be claude or openai');
+            throw new BedrockModelConfigurationException('BEDROCK_MODEL_FAMILY must be claude, openai, or litellm');
         }
         return $family;
     }
@@ -71,22 +82,47 @@ class BedrockModelConfig
             && preg_match('/^[A-Za-z0-9._:\\/-]+$/', $id) === 1;
     }
 
-    public function model(string $alias, ?bool $thinking = null): array
+    private static function normalizeAlias(string $alias): string
     {
         $alias = strtolower($alias);
-        if (!isset(self::MODELS[$alias])) {
-            throw new InvalidArgumentException('Unknown Bedrock model alias');
+        return str_starts_with($alias, 'litellm:')
+            ? 'litellm_' . substr($alias, strlen('litellm:'))
+            : $alias;
+    }
+
+    public function model(string $alias, ?bool $thinking = null): array
+    {
+        $alias = self::normalizeAlias($alias);
+        $definition = self::MODELS[$alias] ?? null;
+        if ($definition === null) {
+            throw new InvalidArgumentException('Unknown model alias');
         }
-        $id = $this->optionalModelId($alias);
-        if ($id === null) {
-            throw new BedrockModelConfigurationException('Missing required environment variable ' . $this->modelIdVariable($alias));
+        $enabled = $thinking ?? $definition['thinking'];
+        if ($definition['family'] === 'litellm') {
+            $modelSetting = $alias === 'litellm_basic' ? 'litellm_basic_model_id' : 'litellm_pro_model_id';
+            $id = $this->setting($modelSetting);
+            if ($id === '') {
+                throw new BedrockModelConfigurationException('Missing required model ID setting ' . strtoupper($modelSetting));
+            }
+            return [
+                'alias' => $alias,
+                'id' => $id,
+                'family' => 'litellm',
+                'adapter' => 'responses',
+                'region' => null,
+                'thinking' => $enabled,
+                'options' => ['reasoning' => ['effort' => $enabled ? 'high' : 'low']],
+            ];
+        }
+        $id = $this->bedrockModelId($alias);
+        if ($id === '') {
+            throw new BedrockModelConfigurationException('Missing required model ID setting ' . $this->modelIdVariable($alias));
         }
         if (!self::isValidModelId($id)) {
             throw new BedrockModelConfigurationException('Invalid model ID in ' . $this->modelIdVariable($alias));
         }
         $this->assertUniqueModelId($id);
-        $enabled = $thinking ?? self::MODELS[$alias]['thinking'];
-        return $this->selection($alias, $id, self::MODELS[$alias]['family'], $enabled);
+        return $this->selection($alias, $id, $definition['family'], $enabled);
     }
 
     public function role(string $role): array
@@ -126,7 +162,7 @@ class BedrockModelConfig
             $classification = call_user_func($classify, $this->role('classifier'));
             $selection = $this->role($classification === 'deliverable' ? 'deliverable' : 'information');
             $mode = 'auto';
-        } elseif (isset(self::MODELS[strtolower($requested)])) {
+        } elseif (isset(self::MODELS[self::normalizeAlias($requested)])) {
             $selection = $this->model($requested, $thinking);
             $mode = 'alias';
         } else {
@@ -143,6 +179,9 @@ class BedrockModelConfig
     {
         if (!self::isValidModelId($id)) {
             throw new InvalidArgumentException('invalid model parameter');
+        }
+        if (str_starts_with(self::normalizeAlias($id), 'litellm_')) {
+            return $this->model($id, $thinking);
         }
         $match = $this->assertUniqueModelId($id);
         if ($match !== null) {
@@ -179,7 +218,7 @@ class BedrockModelConfig
     {
         $match = null;
         foreach (self::MODELS as $alias => $definition) {
-            if ($this->optionalModelId($alias) !== $id) {
+            if ($definition['family'] === 'litellm' || $this->bedrockModelId($alias) !== $id) {
                 continue;
             }
             if ($match !== null) {
@@ -193,10 +232,10 @@ class BedrockModelConfig
         return $match;
     }
 
-    private function optionalModelId(string $alias): ?string
+    /** Read a direct Bedrock model ID without validating the routing configuration. */
+    public function bedrockModelId(string $alias): string
     {
-        $configured = $this->environment($this->modelIdVariable($alias));
-        return $configured !== '' ? $configured : self::MODELS[$alias]['defaultId'];
+        return $this->setting(strtolower($this->modelIdVariable($alias)));
     }
 
     private function modelIdVariable(string $alias): string
@@ -206,7 +245,17 @@ class BedrockModelConfig
 
     private function environment(string $name): string
     {
-        $value = call_user_func($this->readEnvironment, $name);
+        $value = call_user_func($this->readEnvironment ?? 'getenv', $name);
         return $value === false || $value === null ? '' : trim((string) $value);
+    }
+
+    private function setting(string $key): string
+    {
+        if ($this->readEnvironment !== null) {
+            return $this->environment(strtoupper($key));
+        }
+        require_once __DIR__ . '/../../settings.php';
+        global $settings;
+        return trim((string) ($settings[$key] ?? ''));
     }
 }

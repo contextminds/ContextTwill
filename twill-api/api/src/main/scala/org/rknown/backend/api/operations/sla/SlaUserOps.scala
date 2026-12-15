@@ -83,9 +83,11 @@ object SlaUserOps {
 
     def login(email: Email, password: String, lifetime: Option[FiniteDuration]): Future[Option[AccessToken]] = factory.login(email, password, lifetime)
 
-    def login(token: AccessToken, locale: Locale, lifetime: Option[FiniteDuration]): Future[Option[AccessToken]] = factory.login(token, locale, lifetime)
+    def login(token: AccessToken, locale: Locale, lifetime: Option[FiniteDuration], masterKey: Option[String]): Future[Option[AccessToken]] =
+      factory.login(token, locale, lifetime, masterKey)
 
-    def login(googleId: String, locale: Locale, lifetime: Option[FiniteDuration]): Future[Option[AccessToken]] = factory.login(googleId, locale, lifetime)
+    def login(googleId: String, locale: Locale, lifetime: Option[FiniteDuration], masterKey: Option[String]): Future[Option[AccessToken]] =
+      factory.login(googleId, locale, lifetime, masterKey)
 
     def create(email: Email, nick: String, password: String, locale: Locale, noTrial: Boolean): Future[Option[AccessToken]] = factory.create(email, nick, password, locale, noTrial)
 

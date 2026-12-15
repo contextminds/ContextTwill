@@ -9,7 +9,8 @@ function docmapModelAlias(string $role): string
     if (llmMockEnabled()) {
         return 'MOCK';
     }
-    return strtoupper((new BedrockModelConfig())->roleAlias($role));
+    $alias = (new BedrockModelConfig())->roleAlias($role);
+    return str_starts_with($alias, 'litellm_') ? $alias : strtoupper($alias);
 }
 
 /** Fill only an absent extraction model; explicit caller options remain intact. */

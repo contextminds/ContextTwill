@@ -297,7 +297,7 @@ try {
     // would see N passages of corpus text and plausibly route the baseline to
     // the deliverable model where Twill routed to the information one --
     // breaking the same-model parity the whole comparison rests on.
-    list($model, $model_options, $modelSelection) = resolveModelForRequest(
+    list($model, $model_options, $modelSelection, $selection) = resolveModelForRequest(
         $mParam,
         requestedThinking(),
         function () use ($request_data, $messages) {
@@ -325,7 +325,10 @@ try {
         $model,
         $usage,
         $sla,
-        $model_options
+        $model_options,
+        null,
+        null,
+        $selection
     );
 } catch (\Throwable $t) {
     logForRequest('Bedrock KB baseline unhandled error: ' . $t->getMessage());

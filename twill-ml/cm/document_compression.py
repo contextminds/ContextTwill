@@ -43,7 +43,7 @@ def _compression_settings(options: MlOptions, max_output_tokens: int, aws: Aws) 
         raise ValueError("maxOutputTokens must be greater than zero")
 
     llm_model = options.llm_model or aws.llm_model
-    if llm_model.is_openai:
+    if llm_model.is_openai or llm_model.is_litellm:
         target_ratio = 0.8 if llm_model is LlmModel.GPT_SOL else 0.9
     else:
         target_ratio = 0.8 if llm_model.thinking_mode == "adaptive" else 0.9
@@ -90,7 +90,10 @@ def compress_s3_pdf(s3_file: str, bucket: str, max_bytes: int, max_output_tokens
     if not pdf_data:
         raise InvalidCompressionSourceError("PDF document must not be empty")
     llm_model, target_output_tokens = _compression_settings(options, max_output_tokens, aws)
-    thinking_mode = llm_model.reasoning_effort(False) if llm_model.is_openai else llm_model.thinking_mode
+    if llm_model.is_openai or llm_model.is_litellm:
+        thinking_mode = llm_model.reasoning_effort(False)
+    else:
+        thinking_mode = llm_model.thinking_mode
     logger.info(
         "Document compression token budget",
         f"thinking_mode={thinking_mode}",
@@ -145,7 +148,10 @@ def merge_texts_and_compress(parts: Sequence[tuple[int, str]], max_output_tokens
     logger = CmLogger("TextMergeCompressor", True)
     logger.info("Text merge and compression started", f"parts={len(parts)}")
     llm_model, target_output_tokens = _compression_settings(options, max_output_tokens, aws)
-    thinking_mode = llm_model.reasoning_effort(False) if llm_model.is_openai else llm_model.thinking_mode
+    if llm_model.is_openai or llm_model.is_litellm:
+        thinking_mode = llm_model.reasoning_effort(False)
+    else:
+        thinking_mode = llm_model.thinking_mode
     logger.info(
         "Text merge and compression token budget",
         f"thinking_mode={thinking_mode}",

@@ -140,7 +140,7 @@ export function parseTeamMembers(wire: TeamMemberWire[]): AdminTeamMember[] {
   return wire.map((entry, index) => parseTeamMemberEntry(entry, index));
 }
 
-/** Parses one `{user, isEditor}` entry into an `AdminTeamMember`. */
+/** Parses one team member, including a pending code for a concrete account. */
 function parseTeamMemberEntry(entry: unknown, index: number): AdminTeamMember {
   if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
     throw new MalformedIdError(`teamMembers[${index}].user`, entry);
@@ -159,6 +159,8 @@ function parseTeamMemberEntry(entry: unknown, index: number): AdminTeamMember {
 
   const user = rawUser as Record<string, unknown>;
   const email = String(user.email);
+  const isWildcard = email.startsWith('*@');
+  const code = value.firstLoginCode;
 
   return {
     id: normalizeTeamMemberId(
@@ -169,7 +171,10 @@ function parseTeamMemberEntry(entry: unknown, index: number): AdminTeamMember {
     email,
     nick: String(user.nick),
     isEditor: Boolean(value.isEditor),
-    isWildcard: email.startsWith('*@')
+    isWildcard,
+    ...(!isWildcard && typeof code === 'string' && code.trim()
+      ? { firstLoginCode: code }
+      : {})
   };
 }
 

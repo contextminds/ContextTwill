@@ -56,9 +56,15 @@ object UserOps {
 
     def login(email: Email, password: String, lifetime: Option[FiniteDuration]): Future[Option[AccessToken]]
 
-    def login(googleId: String, locale: Locale, lifetime: Option[FiniteDuration]): Future[Option[AccessToken]]
+    def login(googleId: String, locale: Locale, lifetime: Option[FiniteDuration]): Future[Option[AccessToken]] =
+      login(googleId, locale, lifetime, None)
 
-    def login(token: AccessToken, locale: Locale, lifetime: Option[FiniteDuration]): Future[Option[AccessToken]]
+    def login(googleId: String, locale: Locale, lifetime: Option[FiniteDuration], masterKey: Option[String]): Future[Option[AccessToken]]
+
+    def login(token: AccessToken, locale: Locale, lifetime: Option[FiniteDuration]): Future[Option[AccessToken]] =
+      login(token, locale, lifetime, None)
+
+    def login(token: AccessToken, locale: Locale, lifetime: Option[FiniteDuration], masterKey: Option[String]): Future[Option[AccessToken]]
 
     def create(email: Email, nick: String, password: String, locale: Locale, noTrial: Boolean): Future[Option[AccessToken]]
 

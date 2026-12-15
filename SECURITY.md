@@ -42,18 +42,19 @@ Out of scope:
 - attacks that require existing control of the host, the Docker daemon or `local.env`
 - problems caused by an operator weakening the default configuration
 - denial of service by sending large volumes of traffic
-- open account creation, the lack of LLM usage limits and the `delete-test-user` endpoint, which are known limitations described below
+- open account creation in the default configuration, the lack of LLM usage limits, unverified email addresses while email is disabled, and the `delete-test-user` endpoint, which are known limitations described below
 
 ## Running ContextTwill safely
 
 **ContextTwill is currently meant to run only on trusted networks.** Run it behind a VPN or allow access only from selected IP addresses. Do not expose it to the public internet.
 
-The reason is that anyone who can reach ContextTwill can create an account. Every account can use the LLM features, such as document ingestion and the assistant, without any usage limit. These calls use the AWS Bedrock credentials in `local.env`, so they are billed to you. We plan to restrict account creation, for example to invitations, in a future version. Until then, you can create your accounts first and then close sign-up, as described in the [README](README.md#close-sign-up-after-creating-accounts-recommended).
+The reason is that, by default, anyone who can reach ContextTwill can create an account. Every account can use the LLM features, such as document ingestion and the assistant, without any usage limit. These calls use the AWS Bedrock or LiteLLM credentials in `local.env`, so they are billed to you. Turn on sign-up protection so that creating an account requires a master key or an invitation, as described in the [README](README.md#close-sign-up-after-creating-accounts-recommended). This reduces the risk, but it does not make ContextTwill safe to expose to the public internet.
 
 Also:
 
+- While email is disabled, ContextTwill cannot check who owns an email address. A workspace owner or admin who invites an address gets the link that sets its first password. Share invitation links privately, and enable email if you need addresses to be verified.
 - `twill-apache` listens only on `127.0.0.1` by default. To make it reachable on your VPN or from allowed addresses, put a reverse proxy with TLS in front of it.
-- Set up an [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) alert for the AWS account that pays for Bedrock, so unexpected usage gets noticed.
+- Set up an [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) alert for the AWS account that pays for Bedrock, or a budget on your LiteLLM key, so unexpected usage gets noticed.
 - `twill-api` has access to the Docker socket so it can start conversion containers, which gives it effective control of the host. Run ContextTwill on a dedicated host or VM.
 - Keep `local.env` readable only by its owner (`chmod 600 local.env`), and give AWS credentials only the permissions the README lists.
 - The backend has a legacy endpoint, `DELETE /api/delete-test-user`, that needs no login. It is protected only by a password hardcoded in `twill-api/api/src/main/scala/org/rknown/backend/api/service/SecretService.scala`, which is public in this repository. It can delete only the account registered as `test@contextminds.com`, if one exists. We recommend removing the route or changing its password before you build, as described in the [README](README.md#remove-the-test-user-endpoint-recommended).

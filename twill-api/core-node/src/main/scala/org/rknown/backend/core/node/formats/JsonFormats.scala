@@ -155,6 +155,8 @@ object JsonFormats extends CommonJsonFormats with TripleItemJsonFormat with Addi
 
   implicit val teamMemberSimpleFormat: RootJsonFormat[Team.Member.Simple] = jsonFormat2(Team.Member.Simple.apply)
 
+  implicit val teamMemberDetailedFormat: RootJsonFormat[Team.Member.Detailed] = jsonFormat3(Team.Member.Detailed.apply)
+
   implicit val teamMemberFormat: RootJsonFormat[Team.Member] = new RootJsonFormat[Team.Member] {
     def write(obj: Team.Member): JsValue = obj match {
       case x: Team.Member.Simple => x.toJson

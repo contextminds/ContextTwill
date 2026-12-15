@@ -4,6 +4,7 @@
    *
    * Variants:
    * - `error` (default): `role="alert"`, danger-family styling.
+   * - `warning`: `role="status"`, warning-family styling.
    * - `info` / `session-expired`: `role="status"`, accent-family styling.
    * - `success`: `role="status"`, accent-family styling (reuses the same
    *   `--color-accent`/`-soft`/`-line` trio as `info` — no dedicated success
@@ -18,7 +19,7 @@
   import { Info, Warning, X } from '$lib/components/icons';
   import { m } from '$lib/paraglide/messages';
 
-  type Variant = 'error' | 'info' | 'session-expired' | 'success';
+  type Variant = 'error' | 'warning' | 'info' | 'session-expired' | 'success';
 
   let {
     variant = 'error',
@@ -33,6 +34,7 @@
   } = $props();
 
   const isError = $derived(variant === 'error');
+  const isWarning = $derived(variant === 'warning');
   const isSuccess = $derived(variant === 'success');
 
   let visible = $state(true);
@@ -47,11 +49,12 @@
   <div
     class="banner"
     class:error={isError}
+    class:warning={isWarning}
     class:success={isSuccess}
-    class:info={!isError && !isSuccess}
+    class:info={variant === 'info' || variant === 'session-expired'}
     role={isError ? 'alert' : 'status'}
   >
-    {#if isError}
+    {#if isError || isWarning}
       <Warning size={15} />
     {:else}
       <Info size={15} />
@@ -107,6 +110,13 @@
     border-color: var(--color-accent-line);
     border-inline-start-color: var(--color-accent);
     color: var(--color-accent);
+  }
+
+  .banner.warning {
+    background: var(--color-warning-soft);
+    border-color: var(--color-warning-line);
+    border-inline-start-color: var(--color-warning);
+    color: var(--color-warning);
   }
 
   .dismiss {

@@ -13,7 +13,7 @@ trait TeamOps {
 
   def delete(): Future[NoData]
 
-  def getMembers: Future[IndexedSeq[Team.Member]]
+  def getMembers: Future[IndexedSeq[Team.Member.Detailed]]
 
   def addMembers(user: User, workspace: Workspace, users: Seq[Team.Member]): Future[NoData]
 

@@ -70,12 +70,12 @@ export interface TeamWithFoldersWire {
 
 /**
  * `components.schemas.TeamMember` (required: `user`, `isEditor`) — one row of
- * `GET /teams/{teamId}/members`. No registered/invited signal exists on the wire (spec
- * Clarifications 2026-07-10; data-model.md "Wire shapes consumed", row `TeamMember[]`).
+ * `GET /teams/{teamId}/members`. A concrete member can carry a pending first-login code.
  */
 export interface TeamMemberWire {
   user: UserWire;
   isEditor: boolean;
+  firstLoginCode?: string;
 }
 
 /**
@@ -136,6 +136,7 @@ export interface AdminTeamMember {
   isEditor: boolean;
   /** Derived: `email` starts with `*@` (display-only; research.md D-008). */
   isWildcard: boolean;
+  firstLoginCode?: string;
 }
 
 /**

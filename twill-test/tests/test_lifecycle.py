@@ -164,7 +164,8 @@ def test_ledger_rejects_existing_objects_and_each_context_starts_empty(tmp_path)
 
 
 @pytest.mark.parametrize("family, expected", [("claude", "HAIKU"), ("openai", "GPT_LUNA"),
-                                             (" OpenAI ", "GPT_LUNA"), ("", "HAIKU")])
+                                             (" OpenAI ", "GPT_LUNA"), ("", "HAIKU"),
+                                             (" LiteLLM ", "litellm_basic")])
 def test_model_family_selects_and_records_the_requested_alias(tmp_path, family, expected):
     c = Context(url="http://gateway", backend="http://backend/api", secret="secret", root=tmp_path,
         report=Report(tmp_path, "models", [], [], Redactor()), contracts=SimpleNamespace(),
@@ -183,7 +184,8 @@ def test_unknown_model_family_is_rejected_before_creating_an_api(tmp_path):
             model_family="unsupported", api_factory=forbidden_api)
 
 
-@pytest.mark.parametrize("family, expected", [("claude", "HAIKU"), ("openai", "GPT_LUNA")])
+@pytest.mark.parametrize("family, expected", [("claude", "HAIKU"), ("openai", "GPT_LUNA"),
+                                             ("litellm", "litellm_basic")])
 @pytest.mark.parametrize("scenario", ["text", "office", "pdf-default", "pdf-compression", "ml.text", "files.compression"])
 def test_document_requests_use_the_selected_model_family(tmp_path, family, expected, scenario):
     from twill_test import scenarios as cases

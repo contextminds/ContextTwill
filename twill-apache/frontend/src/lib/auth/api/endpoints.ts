@@ -1,5 +1,5 @@
 /**
- * Typed callers for the seven fixed backend auth endpoints (contracts/backend-usage.md).
+ * Typed callers for backend auth endpoints.
  * Bodies are `application/x-www-form-urlencoded` (URLSearchParams sets that automatically).
  * Each function returns the raw Response — callers branch on `.ok`/`.status` and map
  * failures via `src/lib/auth/api/errors.ts`; success bodies are parsed by the caller.
@@ -9,7 +9,7 @@
  */
 
 /**
- * Shared request-timeout bound applied to all seven auth fetchers below (tasks.md T073;
+ * Shared request-timeout bound applied to auth fetchers below (tasks.md T073;
  * SC-001 / FR-005 — maintainer-reported: "the login timeout seems extra long; display an
  * error after about 15 seconds"). Each fetcher passes
  * `AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS)` as its request `signal`, so a hung backend
@@ -18,7 +18,7 @@
  * indefinitely. `mapAuthTransportError` in `src/lib/auth/api/errors.ts` keys on exactly
  * that name to project a distinct, truthful `auth_error_timeout` message.
  *
- * Deliberately scoped to these seven fetchers only, **not** `authFetch`
+ * Scoped to these fetchers, outside `authFetch`
  * (`src/lib/auth/session/auth-fetch.ts`): `authFetch` is the shared fetch wrapper for the
  * *whole app*, and feature 011's `streamTurn` (SSE assistant streaming) and
  * `uploadAttachment` (large file uploads) route through it with their own long-lived
@@ -36,6 +36,9 @@ export const DEFAULT_LOGIN_LIFETIME_MINUTES = 43_200;
  * `AUTH_REQUEST_TIMEOUT_MS` bound firing) without a real network call or a real 15s wait.
  */
 type AuthApiDeps = { fetchImpl?: typeof fetch };
+type Invitation = { email: string; code: string };
+
+const INVITATION_API_PATH = '/api/login-with-invitation-code';
 
 function authHeaders(token: string): HeadersInit {
   return { Authorization: `Bearer ${token}` };
@@ -62,11 +65,12 @@ export function login(
 /** `GET /api/user` — bounded by {@link AUTH_REQUEST_TIMEOUT_MS}. */
 export function getCurrentUser(
   token?: string,
-  deps: AuthApiDeps = {}
+  deps: AuthApiDeps & { fresh?: boolean } = {}
 ): Promise<Response> {
   const fetchImpl = deps.fetchImpl ?? fetch;
   return fetchImpl('/api/user', {
     headers: token ? authHeaders(token) : undefined,
+    ...(deps.fresh ? { cache: 'no-store', referrerPolicy: 'no-referrer' } : {}),
     signal: AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS)
   });
 }
@@ -78,6 +82,7 @@ export function register(
     password: string;
     nick?: string;
     locale: 'cs' | 'en';
+    masterKey?: string;
   },
   deps: AuthApiDeps = {}
 ): Promise<Response> {
@@ -89,6 +94,9 @@ export function register(
 
   if (params.nick) {
     form.set('nick', params.nick);
+  }
+  if (params.masterKey !== undefined) {
+    form.set('masterKey', params.masterKey);
   }
 
   const fetchImpl = deps.fetchImpl ?? fetch;
@@ -106,6 +114,32 @@ export function activateAccount(
 ): Promise<Response> {
   const fetchImpl = deps.fetchImpl ?? fetch;
   return fetchImpl(`/api/activate-account?code=${encodeURIComponent(code)}`, {
+    signal: AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS)
+  });
+}
+
+export function validateInvitationCode(
+  { email, code }: Invitation,
+  deps: AuthApiDeps = {}
+): Promise<Response> {
+  const fetchImpl = deps.fetchImpl ?? fetch;
+  const query = new URLSearchParams({ email, code });
+  return fetchImpl(`${INVITATION_API_PATH}?${query}`, {
+    cache: 'no-store',
+    referrerPolicy: 'no-referrer',
+    signal: AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS)
+  });
+}
+
+export function loginWithInvitationCode(
+  { email, code, newPassword }: Invitation & { newPassword: string },
+  deps: AuthApiDeps = {}
+): Promise<Response> {
+  const fetchImpl = deps.fetchImpl ?? fetch;
+  return fetchImpl(INVITATION_API_PATH, {
+    method: 'POST',
+    body: new URLSearchParams({ email, code, newPassword }),
+    referrerPolicy: 'no-referrer',
     signal: AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS)
   });
 }

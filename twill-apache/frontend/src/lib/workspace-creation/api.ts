@@ -31,14 +31,18 @@ async function readFailure(response: Response): Promise<WorkspaceFailure> {
 }
 
 export async function createWorkspace(
-  name: string
+  name: string,
+  masterKey?: string
 ): Promise<CreateWorkspaceResult> {
   try {
+    const form = new URLSearchParams({ name });
+    if (masterKey !== undefined) form.set('masterKey', masterKey);
+
     const response = await authFetch(
       WORKSPACE_URL,
       {
         method: 'POST',
-        body: new URLSearchParams({ name }),
+        body: form,
         redirect: 'error'
       },
       WORKSPACE_AUTH
@@ -46,6 +50,9 @@ export async function createWorkspace(
 
     if (response.status >= 500 || response.status === 408) {
       return { status: 'uncertain' };
+    }
+    if (response.status === 403) {
+      return { status: 'rejected', failure: { httpStatus: 403, detail: null } };
     }
     if (!response.ok) {
       return { status: 'rejected', failure: await readFailure(response) };

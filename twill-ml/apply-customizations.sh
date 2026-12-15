@@ -22,7 +22,8 @@ case "${1:-}" in
 esac
 readonly defaults destination asset_dir
 readonly root=/opt/twill/customizations
-readonly product_dir="$root/product-dev"
+# Keep this list aligned with the installer's canonical template mapping.
+readonly -a bundled_types=(board clinic-rules-compliance-2 personal product-dev school)
 
 fail() {
   printf 'Error: %s preparation: %s\n' "$asset_dir" "$1" >&2
@@ -41,14 +42,15 @@ ensure_directory() {
 
 # Publish a complete template without replacing an existing file.
 seed_template() (
-  local template="$product_dir/customization.json" temporary
+  local type_id="$1" type_dir="$root/$1"
+  local template="$type_dir/customization.json" temporary
   [[ ! -L "$template" && ( ! -e "$template" || -f "$template" ) ]] ||
     fail "Expected a regular file at $template."
   [[ ! -e "$template" ]] || return 0
 
-  temporary=$(mktemp -- "$product_dir/.customization.json.XXXXXXXX")
+  temporary=$(mktemp -- "$type_dir/.customization.json.XXXXXXXX")
   trap 'rm -f -- "$temporary"' EXIT
-  cp -- /opt/twill/lifecycle/product-dev.customization.json "$temporary"
+  cp -- "/opt/twill/lifecycle/$type_id.customization.json" "$temporary"
   chmod 644 -- "$temporary"
   if ! mv -nT -- "$temporary" "$template"; then
     [[ -f "$template" && ! -L "$template" ]] || fail "Cannot seed $template."
@@ -57,8 +59,9 @@ seed_template() (
 )
 
 # Seed only the assets owned by this service. A nonempty folder is operator-owned.
-seed_product_assets() (
-  local assets="$product_dir/$asset_dir" image_assets="$defaults/product-dev" entries
+seed_assets() (
+  local type_id="$1"
+  local assets="$root/$type_id/$asset_dir" image_assets="$defaults/$type_id" entries
   ensure_directory "$assets"
   shopt -s nullglob dotglob
   entries=("$assets/"*)
@@ -101,11 +104,13 @@ apply_type_overrides() {
 
 [[ -d "$root" && ! -L "$root" ]] || fail "Expected the customization mount at $root."
 [[ -d "$defaults" && ! -L "$defaults" ]] || fail "Expected image defaults at $defaults."
-ensure_directory "$product_dir"
-if [[ "$asset_dir" == skills ]]; then
-  seed_template
-fi
-seed_product_assets
+for type_id in "${bundled_types[@]}"; do
+  ensure_directory "$root/$type_id"
+  if [[ "$asset_dir" == skills ]]; then
+    seed_template "$type_id"
+  fi
+  seed_assets "$type_id"
+done
 
 # Build beside the destination so publishing uses a same-filesystem rename.
 staged=$(mktemp -d -- "${destination%/*}/.twill-${asset_dir}.XXXXXXXX")

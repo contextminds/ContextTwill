@@ -5,6 +5,7 @@
   import ActionButton from '$lib/components/common/ActionButton.svelte';
   import { CaretDown, CaretUpDown, Check, Plus } from '$lib/components/icons';
   import { m } from '$lib/paraglide/messages';
+  import { runtimeConfiguration } from '$lib/runtime-config';
   import { shell } from '$lib/shell';
   import type { Workspace } from '$lib/shell';
 
@@ -27,8 +28,8 @@
    * `/w/{id}`; the `w/[workspaceId]` layout load (T030) re-runs on that
    * navigation and owns role refetch, the config-activation hook, and
    * `lastOpenedWorkspaceId` persistence — none of that is re-implemented
-   * here. The single-workspace case uses a disclosure caret so the creation
-   * action stays available.
+   * here. The single-workspace case uses a disclosure caret. The flyout
+   * offers workspace creation when the deployment leaves it unprotected.
    */
   type Props = {
     workspace: Workspace;
@@ -62,6 +63,7 @@
   }
 
   function openSwitcher(): void {
+    runtimeConfiguration.load();
     positionPanel();
     const currentId = shell.current?.workspace.id;
     activeId =
@@ -265,16 +267,18 @@
           </div>
         {/each}
       </div>
-      <div class="switcher-actions">
-        <ActionButton
-          tone="friendly"
-          onclick={createWorkspace}
-          onkeydown={handleEscape}
-        >
-          <Plus size="0.875rem" aria-hidden="true" />
-          {m.workspace_create_action()}
-        </ActionButton>
-      </div>
+      {#if runtimeConfiguration.value?.protectedOperations.workspaceCreation === false}
+        <div class="switcher-actions">
+          <ActionButton
+            tone="friendly"
+            onclick={createWorkspace}
+            onkeydown={handleEscape}
+          >
+            <Plus size="0.875rem" aria-hidden="true" />
+            {m.workspace_create_action()}
+          </ActionButton>
+        </div>
+      {/if}
     </div>
   {/if}
 </div>

@@ -14,7 +14,7 @@ class TransitiveTeamOps(teamOps: TeamOps) extends TeamOps {
 
   def delete(): Future[FutureOps.NoData] = teamOps.delete()
 
-  def getMembers: Future[IndexedSeq[Team.Member]] = teamOps.getMembers
+  def getMembers: Future[IndexedSeq[Team.Member.Detailed]] = teamOps.getMembers
 
   def addMembers(users: Seq[Team.Member], invitationCodes: Map[Email, String] = Map.empty): Future[Seq[Team.Member.Resolved]] = teamOps.addMembers(users, invitationCodes)
 

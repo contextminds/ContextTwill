@@ -30,9 +30,16 @@ require_once __DIR__ . '/kb-item-view.php';
  */
 define('KB_ITEM_DETAILS_MAX_URIS', 100);
 
-/** Overview page size (one describe batch) and the per-type listing limit that makes `open` a real count. */
-// Must not exceed CM_Backend::RESOURCES_BATCH_MAX: the page is fetched with a single describe batch.
-define('KB_OVERVIEW_MAX_ITEMS', 100);
+/**
+ * Overview sizes: the largest `limit`; the default `limit`, which is also the most items a result
+ * may carry in the compact view (more are lean: kbLeanItemView()); and the per-type listing limit
+ * that makes `open` a real count. The tool's `limit` maximum/default in tool-defs.template.json
+ * mirror the first two.
+ */
+define('KB_OVERVIEW_MAX_ITEMS', 500);
+// Keep at most CM_Backend::RESOURCES_BATCH_MAX: a compact result is described, with its
+// neighbourhood, in one describe batch and one related-resources call.
+define('KB_OVERVIEW_COMPACT_MAX_ITEMS', 100);
 define('KB_OVERVIEW_LISTING_LIMIT', 1000);
 /** knowledge_base_get_items: backend hits per call and the matched-text excerpt length. */
 define('KB_GET_ITEMS_LIMIT', 40);
@@ -387,7 +394,7 @@ function executeToolCall($id, $name, $input, $context = []) {
         if (empty($sections)) {
             $sections = $customization->defaultOverviewSections();
         }
-        $limit = KB_OVERVIEW_MAX_ITEMS;
+        $limit = KB_OVERVIEW_COMPACT_MAX_ITEMS; // the default: a call without `limit` stays compact
         if (isset($input['limit']) && is_numeric($input['limit']) && (int) $input['limit'] >= 1) {
             $limit = min(KB_OVERVIEW_MAX_ITEMS, (int) $input['limit']);
         }
@@ -446,11 +453,19 @@ function executeToolCall($id, $name, $input, $context = []) {
             }
         }
 
+        // More than the compact maximum: lean items (identity, lifecycle, dates). They show no
+        // related items, so only descriptions are fetched (getResources() batches at 100).
+        $lean = count($selected) > KB_OVERVIEW_COMPACT_MAX_ITEMS;
         $items = [];
         $created = [];
         $fetched = [];
         if (!empty($selected)) {
-            $fetched = $backend->describeWithRelated($selected, [$workspace]);
+            if ($lean) {
+                $described = $backend->getResources($selected, [$workspace]);
+                $fetched = ['resources' => is_array($described) ? $described : [], 'related' => [], 'relatedUnavailable' => []];
+            } else {
+                $fetched = $backend->describeWithRelated($selected, [$workspace]);
+            }
             if ($backend->getLastError() !== null && empty($fetched['resources'])) {
                 $failure = kbBackendFailure($backend, 'Failed to describe open items');
                 return ['context' => 'Error ' . $failure['error'], 'result' => $failure, 'contentType' => 'json'];
@@ -472,6 +487,9 @@ function executeToolCall($id, $name, $input, $context = []) {
         foreach ($sections as $type) {
             if (!empty($items[$type])) {
                 $items[$type] = kbSortItems($items[$type], $created, $viewOpts['importanceGroup']);
+                if ($lean) {
+                    $items[$type] = array_map('kbLeanItemView', $items[$type]); // after sorting: the sort reads the importance flag
+                }
             }
             $returned = count($items[$type] ?? []);
             $counts[$type]['returned'] = $returned;
@@ -496,6 +514,7 @@ function executeToolCall($id, $name, $input, $context = []) {
             'statusFilter' => 'open lifecycle statuses (' . implode(', ', $customization->openStatusIds()) . ') plus items with no status recorded (status: null); excluded: ' . implode(', ', $notStatuses),
             'ordering' => 'newest first (round-robin across the requested types); within a type: ' . ($viewOpts['importanceGroup'] !== null ? $viewOpts['importanceGroup'] . ' first, then newest itemDate' : 'newest itemDate first'),
             'limit' => $limit,
+            'itemView' => $lean ? 'lean' : 'compact',
             'counts' => $counts,
             'truncated' => $truncated
         ];
@@ -503,8 +522,17 @@ function executeToolCall($id, $name, $input, $context = []) {
         if ($relatedWarning !== null) {
             $result['warnings'] = [$relatedWarning];
         }
+        $nextStep = [];
         if ($truncated) {
-            $result['nextStep'] = 'Some open items were omitted (see counts); there is no next page. To see more of one type, call again with includeSections limited to that type (up to ' . KB_OVERVIEW_MAX_ITEMS . ' of it); for a specific topic use knowledge_base_get_items; tell the user how many items of each type were not shown. Related items are labels only: follow one with knowledge_base_get_items (its label as the text), or call knowledge_base_get_item_details on an item for all its direct neighbours with uris and its change history.';
+            $nextStep[] = 'Some open items were omitted (see counts); there is no next page. To see more of one type, call again with includeSections limited to that type and a limit up to ' . KB_OVERVIEW_MAX_ITEMS . '; for a specific topic use knowledge_base_get_items; tell the user how many items of each type were not shown.';
+        }
+        if ($lean) {
+            $nextStep[] = 'More than ' . KB_OVERVIEW_COMPACT_MAX_ITEMS . ' items were returned, so each carries only uri, type, label, status and dates (itemView: lean). For the summary, change history, sources and related items of the items that matter, call knowledge_base_get_item_details with their uris (up to ' . KB_ITEM_DETAILS_MAX_URIS . ' per call).';
+        } else if ($truncated) {
+            $nextStep[] = 'Related items are labels only: follow one with knowledge_base_get_items (its label as the text), or call knowledge_base_get_item_details on an item for all its direct neighbours with uris and its change history.';
+        }
+        if (!empty($nextStep)) {
+            $result['nextStep'] = implode(' ', $nextStep);
         }
         $result['items'] = $items;
 

@@ -3,11 +3,13 @@
  * Knowledge-base item view: the agent-facing shape of a KB item, built from one raw
  * POST /resources description and the item's typed direct neighbours.
  *
- * Include-only, dependency-free, PHP 7.4 syntax. Two levels:
- * - compact (knowledge_base_open_topics_overview, knowledge_base_get_items):
+ * Include-only, dependency-free, PHP 7.4 syntax. Three levels:
+ * - compact (knowledge_base_open_topics_overview up to 100 items, knowledge_base_get_items):
  *   labels-only related items, three sources, the latest change;
  * - full (knowledge_base_get_item_details): related items with uris, every source
- *   with its document uri, the change history, aliases, tags.
+ *   with its document uri, the change history, aliases, tags;
+ * - lean (knowledge_base_open_topics_overview above 100 items, kbLeanItemView()):
+ *   uri, type, label, status and the item's own dates only.
  *
  * Values keep their own type: a status value is never reinterpreted as an epoch.
  * The only dates shown are itemDate (verbatim) and the source documents' dates on
@@ -23,6 +25,7 @@ define('KB_VIEW_COMPACT_SOURCES_MAX', 3);
 define('KB_VIEW_CHANGE_TEXT_MAX', 300);
 define('KB_VIEW_FULL_RELATED_MAX', 40);
 define('KB_VIEW_FULL_CHANGES_MAX', 10);
+define('KB_VIEW_LEAN_KEYS', ['uri', 'type', 'label', 'status', 'itemDate', 'dueDate', 'refersToTime']);
 
 /** Epoch seconds or milliseconds -> 'YYYY-MM-DD' (UTC); anything else -> null. */
 function kbEpochToDate($value) {
@@ -315,6 +318,24 @@ function kbItemView($resource, $neighbours, $level = 'compact', $opts = []) {
         }
     }
     return $item;
+}
+
+/**
+ * The lean view: a compact (or full) item cut down to KB_VIEW_LEAN_KEYS, in that order. Values are
+ * the item's own, so they never differ from the compact view. `status` is always present (null =
+ * no lifecycle recorded); the dates only when the item has them. Sort before projecting: the lean
+ * item no longer carries the importance flag kbSortItems() reads.
+ */
+function kbLeanItemView($item) {
+    $lean = [];
+    foreach (KB_VIEW_LEAN_KEYS as $key) {
+        if (array_key_exists($key, $item)) {
+            $lean[$key] = $item[$key];
+        } else if ($key === 'status') {
+            $lean[$key] = null;
+        }
+    }
+    return $lean;
 }
 
 /**

@@ -17,6 +17,7 @@
    * decides whether to show it.
    */
   import type { Pathname } from '$app/types';
+  import type { Snippet } from 'svelte';
   import { EnvelopeSimple } from '$lib/components/icons';
 
   import FormBanner from './FormBanner.svelte';
@@ -36,6 +37,7 @@
     /** Resolved error text shown when `resendState === 'failed'` (tasks.md T066). */
     resendErrorMessage?: string;
     onResend?: () => void;
+    resendControl?: Snippet;
     degraded?: boolean;
     startAgainHref?: Pathname;
     startAgainLabel?: string;
@@ -50,6 +52,7 @@
     resentMessage,
     resendErrorMessage,
     onResend,
+    resendControl,
     degraded = false,
     startAgainHref,
     startAgainLabel
@@ -76,7 +79,9 @@
   {#if expiryNote}
     <div class="expiry-note">{expiryNote}</div>
   {/if}
-  {#if resendLabel}
+  {#if resendControl}
+    {@render resendControl()}
+  {:else if resendLabel}
     <GhostButton
       label={resendLabel}
       disabled={resendState === 'sending'}

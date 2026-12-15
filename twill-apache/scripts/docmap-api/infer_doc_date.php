@@ -192,9 +192,10 @@ function inferDocDateParseReply($text)
 
 try {
     $config = new BedrockModelConfig();
-    if ($config->family() === 'openai') {
+    $family = $config->family();
+    if ($family === 'openai' || $family === 'litellm') {
         if (!in_array($format, BedrockResponsesInput::DOCUMENT_FORMATS, true)) {
-            error_log('infer_doc_date: skipping inference, unsupported format for GPT adapter');
+            error_log('infer_doc_date: skipping inference, unsupported format for Responses');
             inferDocDateRespond(null);
         }
         if ($format !== 'pdf' && preg_match('//u', $bytes) !== 1) {
@@ -203,7 +204,7 @@ try {
         }
     }
     $selection = $config->role('document_date');
-    error_log('infer_doc_date: calling Bedrock for "' . $origName . '" (' . $size . ' bytes, ' . $format . ')');
+    error_log('infer_doc_date: calling ' . $family . ' model for "' . $origName . '" (' . $size . ' bytes, ' . $format . ')');
     // Include-time dependency injection lets HTTP tests supply fake providers.
     // Normal endpoint requests always use the shared invocation boundary.
     $invoke = $inferDocDateInvoke ?? 'invokeBedrockText';
@@ -221,7 +222,7 @@ try {
 } catch (Throwable $e) {
     // Best-effort by contract: a model or transport failure is not an error the
     // client has to handle, it just means no date.
-    error_log('infer_doc_date: Bedrock call failed: ' . $e->getMessage());
+    error_log('infer_doc_date: model call failed: ' . $e->getMessage());
     inferDocDateRespond(null);
 }
 

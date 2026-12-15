@@ -1,3 +1,5 @@
+import { RUNTIME_CONFIG_URL } from '../../runtime-config/url';
+
 export const APP_CACHE_PREFIX = 'twill-app-';
 export const APP_SHELL_FALLBACK = '/200.html';
 export const APP_SHELL_ENTRY = '/';
@@ -36,7 +38,7 @@ export function createAppShellUrls({
       ...build.map((url) => withBase(base, url)),
       ...files.filter(isServableAsset).map((url) => withBase(base, url))
     ])
-  ];
+  ].filter((url) => url !== withBase(base, RUNTIME_CONFIG_URL));
 }
 
 /** False for any path with a dot-prefixed segment (`/.htaccess`, `/.well-known/x`). */

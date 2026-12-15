@@ -13,7 +13,8 @@ trait TeamOps {
 
   def delete(): Future[NoData]
 
-  def getMembers: Future[IndexedSeq[Team.Member]]
+  /** A pending first-login code is returned only for accounts without access outside the team's workspace. */
+  def getMembers: Future[IndexedSeq[Team.Member.Detailed]]
 
   /**
     *

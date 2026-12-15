@@ -1,10 +1,10 @@
 <?php
 /**
  * Bedrock assistant API with tools: Claude Converse and GPT Responses.
- * 
+ *
  * Legacy callable names are retained for include-only consumers. Model policy
  * lives in BedrockModelConfig; adapters share the existing tool/envelope layer.
- * 
+ *
  * Usage:
  * - Send a POST request with a JSON body containing:
  *   - messages: Array of message objects with role and content
@@ -16,7 +16,7 @@
  *     null or non-string values fall back to the workspace prompt. Framing
  *     only: tool availability and authentication are unaffected. ${clientName}
  *     and ${customization.clientName} are substituted as in the workspace prompt.
- * 
+ *
  *
  * The script will:
  * 1. Stream Claude's responses directly to the client
@@ -55,9 +55,9 @@ require_once(__DIR__ . '/bedrock-responses-conversation.php');
 use Aws\BedrockRuntime\BedrockRuntimeClient;
 use Aws\Exception\AwsException;
 
-define('CLAUDE_MODEL_HAIKU_ROUTER', getenv('BEDROCK_HAIKU_MODEL_ID') ?: 'eu.anthropic.claude-haiku-4-5-20251001-v1:0');
-define('CLAUDE_MODEL_SONNET_INFORMATION', getenv('BEDROCK_SONNET_MODEL_ID') ?: 'eu.anthropic.claude-sonnet-4-6');
-define('CLAUDE_MODEL_OPUS_DELIVERABLE', getenv('BEDROCK_OPUS_MODEL_ID') ?: 'eu.anthropic.claude-opus-4-7');
+define('CLAUDE_MODEL_HAIKU_ROUTER', (new BedrockModelConfig())->bedrockModelId('haiku'));
+define('CLAUDE_MODEL_SONNET_INFORMATION', (new BedrockModelConfig())->bedrockModelId('sonnet'));
+define('CLAUDE_MODEL_OPUS_DELIVERABLE', (new BedrockModelConfig())->bedrockModelId('opus'));
 define('CLAUDE_BEDROCK_REGION', getenv('AWS_REGION') ?: 'eu-central-1');
 
 // assistant-turn-trace: this instance's error_log goes to CloudWatch, which
@@ -192,14 +192,14 @@ if (!$aws_claude_tools_include_only) {
 
             $preparedMessages = null;
             $responsesInput = null;
-            if ($mParam === 'auto' && (new BedrockModelConfig())->family() === 'openai') {
+            if ($mParam === 'auto' && (new BedrockModelConfig())->family() !== 'claude') {
                 // Reject unsupported initial inputs before spending classifier tokens.
                 // Reuse this adapter so preflight does not consume a single-use stream twice.
                 $preparedMessages = structureMessagesForBedrock($messages, $attachments, true);
                 $responsesInput = new BedrockResponsesInput();
                 $responsesInput->messages($preparedMessages);
             }
-            list($model, $model_options, $modelSelection) = resolveModelForRequest(
+            list($model, $model_options, $modelSelection, $selection) = resolveModelForRequest(
                 $mParam,
                 requestedThinking(),
                 function () use ($request_data, $messages) {
@@ -213,7 +213,8 @@ if (!$aws_claude_tools_include_only) {
                 flush();
             }
 
-            processClaudeConversation($preparedMessages ?? structureMessagesForBedrock($messages, $attachments, $modelSelection['family'] === 'openai'), $system_prompt, $tools, $model, $sla, $model_options, $responsesInput);
+            $preparedMessages = $preparedMessages ?? structureMessagesForBedrock($messages, $attachments, $selection['adapter'] === 'responses');
+            processClaudeConversation($preparedMessages, $system_prompt, $tools, $model, $sla, $model_options, $responsesInput, $selection);
 
             // Disabled SLA because inacessible
         //    if ($sla->validateSlaAndIncrement(1)) {
@@ -317,7 +318,7 @@ function selectModelForAutoRequest($request_data, $fallback_messages) {
         echo "\n";
     }
     logForRequest('Auto model routing selected ' . $role . ': ' . $selection['id']);
-    return [$selection['id'], $selection['options']];
+    return [$selection['id'], $selection['options'], $selection];
 }
 
 /**
@@ -371,7 +372,7 @@ function thinkingOptions($enabled) {
 }
 
 /**
- * assistant-model-selection (D5): resolve which Bedrock model serves this turn,
+ * Resolve which model serves this turn,
  * over four outcomes.
  *
  *   default  — the configured family's default chat role; thinking is ignored.
@@ -383,7 +384,7 @@ function thinkingOptions($enabled) {
  * An explicit selection (alias or id) SKIPS the classifier entirely — no router
  * turn is spent and the classifier's outcome cannot override the selection.
  *
- * $autoResolver is a zero-argument callable returning [$model, $options]; it is
+ * $autoResolver is a zero-argument callable returning [$model, $options, $selection]; it is
  * injected so a test can prove the classifier was not entered without issuing a
  * live Bedrock call.
  *
@@ -400,8 +401,8 @@ function resolveModelForRequest($m, $thinking, callable $autoResolver) {
         if ($thinking !== null) {
             logForRequest('modelSelection: thinking parameter ignored for m=auto');
         }
-        list($model, $options) = $autoResolver();
-        $selection = resolveBedrockInvocation($model, $options, $config);
+        $auto = $autoResolver();
+        $selection = $auto[2] ?? resolveBedrockInvocation($auto[0], $auto[1], $config);
         $selection['requested'] = 'auto';
         $selection['mode'] = 'auto';
     } else {
@@ -412,12 +413,17 @@ function resolveModelForRequest($m, $thinking, callable $autoResolver) {
             throw new LogicException('Explicit and default selections must not classify');
         });
     }
-    return [$selection['id'], $selection['options'], [
+    $diagnostic = [
         'requested' => $selection['requested'], 'resolved' => $selection['id'],
         'mode' => $selection['mode'], 'thinking' => $selection['thinking'],
         'family' => $selection['family'], 'adapter' => $selection['adapter'], 'region' => $selection['region'],
         'effort' => $selection['options']['reasoning']['effort'] ?? null,
-    ]];
+    ];
+    if ($selection['family'] === 'litellm') {
+        $diagnostic['provider'] = 'litellm';
+        $diagnostic['reasoningMode'] = 'requested';
+    }
+    return [$selection['id'], $selection['options'], $diagnostic, $selection];
 }
 
 function getLastRequestMessageText($request_data, $fallback_messages) {
@@ -618,10 +624,10 @@ function structureMessagesForBedrock($messages, $attachments = [], $strictAttach
 
 /**
  * Process a conversation with Claude API via AWS Bedrock, handling tool calls and responses
- * 
+ *
  * This function initiates the conversation with Claude and manages the overall flow.
  * It sets up the initial state and delegates to callClaudeAPIWithStreaming for the actual API call.
- * 
+ *
  * @param array $messages The conversation messages to send to Claude
  * @param string|null $system_prompt The system prompt to use (if any)
  * @param array $tools The tool definitions to include in the request
@@ -629,11 +635,11 @@ function structureMessagesForBedrock($messages, $attachments = [], $strictAttach
  * @param CMSLAClient $sla The SLA client for usage tracking
  * @param array $model_options Additional model-specific request options
  */
-function processClaudeConversation($messages, $system_prompt, $tools, $model, $sla, $model_options = [], $responses_input = null) {
+function processClaudeConversation($messages, $system_prompt, $tools, $model, $sla, $model_options = [], $responses_input = null, $selection = null) {
     $usage = 0;
 
     // Make the initial API call with streaming
-    callClaudeAPIWithStreaming($messages, $system_prompt, $tools, $model, $usage, $sla, $model_options, null, null, null, $responses_input);
+    callClaudeAPIWithStreaming($messages, $system_prompt, $tools, $model, $usage, $sla, $model_options, null, null, $selection, $responses_input);
 }
 
 function getBedrockStreamErrorKeys() {
@@ -863,17 +869,17 @@ function buildAssistantToolUseContent($reasoning_blocks, $toolUseId, $toolName, 
 
 /**
  * Call Claude API via AWS Bedrock with streaming and handle tool calls
- * 
+ *
  * This function makes the actual API call to Claude with streaming enabled.
  * It processes the streaming response, detects tool calls, executes them,
  * and continues the conversation by making recursive API calls when needed.
- * 
+ *
  * The function handles:
  * - Streaming text responses directly to the client
  * - Detecting tool calls in the response
  * - Executing tool calls and sending results back to Claude
  * - Tracking usage for SLA purposes
- * 
+ *
  * @param array $messages The conversation messages to send to Claude
  * @param string|null $system_prompt The system prompt to use (if any)
  * @param array $tools The tool definitions to include in the request
@@ -889,7 +895,7 @@ function callClaudeAPIWithStreaming($messages, $system_prompt, $tools, $model, &
     global $debug, $request_data, $settings, $customization;
     $selection = $selection ?? resolveBedrockInvocation($model, $model_options);
     if ($selection['adapter'] === 'responses') {
-        $conversation = new BedrockResponsesConversation($responses_transport ?? new BedrockResponsesTransport($selection['region']), $responses_input);
+        $conversation = new BedrockResponsesConversation($responses_transport ?? createResponsesTransport($selection), $responses_input);
         $outcome = $conversation->run($messages, $system_prompt, $tools, $selection, [
             'sla' => $sla, 'workspace' => $request_data['workspace'] ?? null,
             'settings' => $settings, 'customization' => $customization,
@@ -906,7 +912,7 @@ function callClaudeAPIWithStreaming($messages, $system_prompt, $tools, $model, &
             recordConversationState($history, $finalText);
         });
         $usage = $outcome['usage'];
-        if ($outcome['reason'] === 'stream-error') logForRequest('Bedrock Responses stream failed');
+        if ($outcome['reason'] === 'stream-error') logForRequest($selection['family'] . ' Responses stream failed');
         logDebugConversation($outcome['reason']);
         return;
     }
@@ -943,7 +949,7 @@ function callClaudeAPIWithStreaming($messages, $system_prompt, $tools, $model, &
     if (!empty($model_options['additionalModelRequestFields'])) {
         $params['additionalModelRequestFields'] = $model_options['additionalModelRequestFields'];
     }
-    
+
     // Add system prompt if provided
     if ($system_prompt) {
         $params['system'] = [['text' => $system_prompt]];
@@ -961,7 +967,7 @@ function callClaudeAPIWithStreaming($messages, $system_prompt, $tools, $model, &
         echo "\n";
         flush();
     }
-    
+
     // Add tools if provided
     if (!empty($tools)) {
         // Convert tools to the format expected by Bedrock
@@ -981,7 +987,7 @@ function callClaudeAPIWithStreaming($messages, $system_prompt, $tools, $model, &
             'tools' => $bedrock_tools
         ];
     }
-    
+
     // Name the model serving this turn. Diagnostics for a human reading the raw
     // stream (browser network tab / console) — no client renders it. Emitted
     // before the call so a failing turn still reports which model it used, and
@@ -1002,17 +1008,17 @@ function callClaudeAPIWithStreaming($messages, $system_prompt, $tools, $model, &
     // reaches the final-text terminal point uses this value; kept local (not a
     // $GLOBALS accumulator) since each recursion frame's answer text is its own.
     $debug_response_text = '';
-    
+
     try {
         // Make the API call with streaming
         $result = $client->converseStream($params);
-        
+
         // Process the streaming response
         foreach ($result["stream"] as $event) {
             // Handle content block delta (text output or tool input)
             if (isset($event['contentBlockDelta'])) {
                 $delta = $event['contentBlockDelta']['delta'];
-                
+
                 // Check if this is a tool input delta
                 if (isset($delta['toolUse'])) {
                     // Accumulate tool input
@@ -1070,7 +1076,7 @@ function callClaudeAPIWithStreaming($messages, $system_prompt, $tools, $model, &
                         $reasoning_blocks[$blockIndex]['redactedContent'] = $reasoning['redactedContent'];
                     }
                 }
-            } 
+            }
             // Handle content block start (including tool calls)
             else if (isset($event['contentBlockStart'])) {
                 // Check if this is a tool use block
@@ -1159,7 +1165,7 @@ function callClaudeAPIWithStreaming($messages, $system_prompt, $tools, $model, &
                             'customization' => $customization
                         ]
                     );
-                    
+
 //                     Add the assistant's message to the conversation
                     $assistant_content = buildAssistantToolUseContent(
                         $reasoning_blocks,
@@ -1171,7 +1177,7 @@ function callClaudeAPIWithStreaming($messages, $system_prompt, $tools, $model, &
                         'role' => 'assistant',
                         'content' => $assistant_content
                     ];
-                    
+
                     // Add the tool result to the conversation
                     $messages[] = [
                         'role' => 'user',
@@ -1182,7 +1188,7 @@ function callClaudeAPIWithStreaming($messages, $system_prompt, $tools, $model, &
                             ]
                         ]]
                     ];
-                    
+
                     // Stream the tool call and result to the client
 //                    if (isset($tool_result['context'])) {
 //                        echo json_encode(['toolData' => ['name' => $current_tool_call['name'], 'context' => $tool_result['context']]]);
@@ -1211,12 +1217,12 @@ function callClaudeAPIWithStreaming($messages, $system_prompt, $tools, $model, &
                     echo json_encode(["data" => " \n\n "]);
                     echo "\n";
                     flush();
-                    
+
                     // Reset tool call tracking
                     $current_tool_call = null;
                     $tool_input_buffer = '';
                     $reasoning_blocks = [];
-                    
+
                     // Make a new API call with the updated conversation
 //                    echo 'calling with updated conversation:\n';
 //                    var_dump($messages);

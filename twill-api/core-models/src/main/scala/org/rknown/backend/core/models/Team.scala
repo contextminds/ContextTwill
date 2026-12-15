@@ -23,6 +23,10 @@ object Team {
 
     case class Resolved(user: User, isEditor: Boolean, exists: Boolean, isMemberOfTheWorkspace: Boolean, newlyCreated: Boolean = false) extends Member
 
+    final case class Detailed(user: User, isEditor: Boolean, firstLoginCode: Option[String]) extends Member {
+      override def toString: String = s"Detailed($user,$isEditor)"
+    }
+
   }
 
   case class TeamWithFolders(team: Team, folders: IndexedSeq[Id])

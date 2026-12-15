@@ -5,12 +5,12 @@ ContextTwill (Twill or ctxTwill for short) creates and manages a shared context 
 ## Getting started
 
 > [!WARNING]
-> Run Twill only on a trusted network: behind a VPN, or with access allowed only from selected IP addresses. Anyone who can reach Twill can create an account and use its LLM features without a usage limit, billed to your AWS account. See [Running ContextTwill safely](SECURITY.md#running-contexttwill-safely), and [close sign-up](#close-sign-up-after-creating-accounts-recommended) once your accounts exist.
+> Run Twill only on a trusted network: behind a VPN, or with access allowed only from selected IP addresses. Anyone who can reach Twill can create an account and use its LLM features without a usage limit, billed to your LLM provider account. See [Running ContextTwill safely](SECURITY.md#running-contexttwill-safely), and [close sign-up](#close-sign-up-after-creating-accounts-recommended).
 
 ### Requirements
 
 - Docker Engine with Linux containers and Docker Compose v2. On Windows, use Docker Desktop with WSL integration and run the commands below in a Linux/WSL Bash shell.
-- Internet access for image/package downloads, AWS Bedrock.
+- Internet access for image and package downloads, plus access to your selected LLM provider.
 - For a few users and occasional use of one doc2pdf container, budget approximately **6 GiB of RAM available to Docker** (3.5 GiB in default OpenSearch/ML/backend limits, up to 2 GiB for doc2pdf, plus PostgreSQL, Apache, and overhead). For higher load with up to three concurrent doc2pdf containers, budget **12 GiB or more**.
 - On the Linux Docker Engine host, set `vm.max_map_count` to at least `262144`, for example with `sudo sysctl -w vm.max_map_count=262144`. [OpenSearch](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/index/) needs this limit for memory-mapped index files and can fail to start if it is too low. For Docker Desktop, apply this in the daemon's Linux VM.
 
@@ -34,19 +34,12 @@ Uncomment and fill the following required settings. Keep credentials in `local.e
 
 | Required setting | Value to supply |
 | --- | --- |
-| `TWILL_AWS_REGION` | AWS region for Bedrock and S3; choose a region supporting your selected models and use model/inference-profile IDs available there |
+| `TWILL_AWS_REGION` | AWS region for S3 and for direct Bedrock calls when used |
 | `TWILL_POSTGRES_PASSWORD` | A strong database password |
 | `TWILL_BACKEND_SLA_SECRET_KEY` | An independent secret for the backend's SLA service |
 | `TWILL_S3_ACCESS_KEY_ID`, `TWILL_S3_SECRET_ACCESS_KEY` | A non-empty credential pair of your choice for the local S3 emulator; use real AWS credentials only when switching to AWS S3 |
-| `TWILL_BEDROCK_ACCESS_KEY_ID`, `TWILL_BEDROCK_SECRET_ACCESS_KEY` | AWS credentials with permission to invoke the selected Bedrock models |
-| `TWILL_BEDROCK_HAIKU_MODEL_ID` | Full Bedrock model or inference-profile ID for Haiku |
-| `TWILL_BEDROCK_SONNET_MODEL_ID` | Full Bedrock model or inference-profile ID for Sonnet |
-| `TWILL_BEDROCK_OPUS_MODEL_ID` | Full Bedrock model or inference-profile ID for Opus |
-| `TWILL_BEDROCK_GPT_SOL_MODEL_ID` | Full Bedrock model or inference-profile ID for GPT Sol |
-| `TWILL_BEDROCK_GPT_LUNA_MODEL_ID` | Full Bedrock model or inference-profile ID for GPT Luna |
-| `TWILL_BEDROCK_HAIKU_THINKING_MODE`, `TWILL_BEDROCK_SONNET_THINKING_MODE`, `TWILL_BEDROCK_OPUS_THINKING_MODE` | Thinking modes supported by those models; the example suggests `extended`, `adaptive`, and `adaptive`, respectively |
 
-Claude models are used by default. Set `TWILL_BEDROCK_MODEL_FAMILY=openai` to switch to OpenAI models.
+Fill in the settings for your selected [LLM family](#llm-configuration) before starting.
 
 ### Remove the test-user endpoint (recommended)
 
@@ -70,62 +63,36 @@ Once services are ready, open [http://localhost](http://localhost) on the Docker
 
 ### Close sign-up after creating accounts (recommended)
 
-Twill has no setting yet to turn off self-registration, so anyone who can open it can create an account. This matters most on a server with a public address. As a workaround, create everyone's accounts while Twill is still private, then block the sign-up endpoints in Apache. This adds to the trusted-network advice above and does not replace it.
+By default, anyone who can open Twill can create an account. Turn on sign-up protection so that creating one requires a master key that you choose. This adds to the trusted-network advice above and does not replace it.
 
-This is a temporary solution. A better one will be available in a few days.
+You can turn it on before the first start and sign up yourself at `/register` with the master key, or create the first accounts while Twill is still private and turn it on afterwards.
 
-**1. Keep Twill private while sign-up is open.** Leave Apache on `127.0.0.1` (the default). Reach it only through a VPN, such as WireGuard or Tailscale, or through a TLS reverse proxy that allows only selected IP addresses.
+**1. Set the protection.** Generate a long random key, for example with `openssl rand -hex 32`, and add these settings to `local.env`:
 
-**2. Create the accounts.** Start Twill as described above and sign up each person in the UI. With email disabled (the default), new accounts are active immediately. With email enabled, each person must also open the activation link they receive before you continue, because the next step blocks activation as well.
+```dotenv
+TWILL_PROTECTED_OPERATIONS_SIGN_UP=true
+TWILL_PROTECTED_OPERATIONS_MASTER_KEY=your-long-random-key
+```
 
-**3. Block sign-up.** Save the Apache rule under your data root. If you set `TWILL_DATA_DIR`, use that path in place of `data`:
+**2. Apply it.**
 
 ```bash
-mkdir -p data/apache
-cat > data/apache/block-signup.conf <<'EOF'
-<Location "/api/register">
-    Require all denied
-</Location>
-<Location "/api/activate-account">
-    Require all denied
-</Location>
-EOF
+docker compose --env-file local.env up -d twill-api twill-apache
 ```
 
-Merge the following into `compose.override.yaml` next to `compose.yaml`, creating the file if it does not exist:
-
-```yaml
-services:
-  twill-apache:
-    volumes:
-      - type: bind
-        source: ${TWILL_DATA_DIR:-./data}/apache/block-signup.conf
-        target: /etc/apache2/conf-enabled/zz-block-signup.conf
-        read_only: true
-        bind:
-          create_host_path: false
-```
-
-Recreate Apache to apply the mount:
+**3. Check that sign-up is refused.** Add the port to the URL if you changed `TWILL_APACHE_HTTP_PORT`:
 
 ```bash
-docker compose --env-file local.env up -d twill-apache
+curl -s -o /dev/null -w '%{http_code}\n' -d 'email=signup-check@example.com' -d "password=$(openssl rand -hex 16)" http://localhost/api/register
 ```
 
-Check that sign-up is refused. Add the port to the URL if you changed `TWILL_APACHE_HTTP_PORT`:
+The command should print `403`. Any other result means that sign-up is not protected or Twill is not ready; if sign-up was open, the command created an account with a random password. Signing in is not affected.
 
-```bash
-curl -s -o /dev/null -w '%{http_code}\n' -X POST http://localhost/api/register
-```
+To add someone later, invite them from a workspace's team member list, or give them the master key and let them sign up at `/register`. See [Protected operations](#protected-operations) for how invitations work with and without email, and for protecting workspace creation as well.
 
-The command should print `403`. Signing in is not affected.
+If you blocked `/api/register` in Apache with `block-signup.conf`, as this README described earlier, you can remove that file and its volume in `compose.override.yaml` once sign-up protection is on.
 
-To add someone later:
-
-- **With email enabled,** invite them to a workspace or share a graph with them. The invitation email lets them set a password without going through `/api/register`, so it works with the block in place. Check the links in the invitation templates first; see [Email and SMTP](#email-and-smtp). Any signed-in user can invite people this way.
-- **Without email,** remove the volume from `compose.override.yaml` and recreate `twill-apache`. Let the person sign up, then put the volume back and recreate `twill-apache` again. Sign-up is open in between, so keep that window short. Do not invite someone who has no account yet: Twill creates the account but cannot send them the link to set its password, and their address can then no longer be used to sign up.
-
-The [acceptance tests](#testing) sign up their own accounts through Apache, so they also need the block removed while they run.
+The [acceptance tests](#testing) sign up their own accounts and create workspaces, so turn both protections off while they run.
 
 ## Testing
 
@@ -162,20 +129,25 @@ Data survives container recreation. Changing `TWILL_DATA_DIR` does not move exis
 
 ## LLM configuration
 
-Twill supports Anthropic Claude and OpenAI/ChatGPT models. Currently, both are accessed **only through AWS Bedrock**, using `TWILL_BEDROCK_ACCESS_KEY_ID`, `TWILL_BEDROCK_SECRET_ACCESS_KEY`, and `TWILL_AWS_REGION`.
+Select a family in `local.env` using `TWILL_BEDROCK_MODEL_FAMILY`.
 
-| Setting in local.env | Effect |
+| Family | Settings to fill in |
 | --- | --- |
-| `TWILL_BEDROCK_MODEL_FAMILY=claude` | Default Claude model roles |
-| `TWILL_BEDROCK_MODEL_FAMILY=openai` | OpenAI model roles using the configured GPT Sol and Luna IDs |
+| `claude` (default) | Bedrock credentials and the Haiku, Sonnet and Opus model IDs |
+| `openai` | Bedrock credentials and the GPT Sol and Luna model IDs |
+| `litellm` | `TWILL_LITELLM_BASE_URL` ending in `/v1` and `TWILL_LITELLM_API_KEY` with access to both configured gateway models |
 
-The family setting selects PHP's default model roles; ML selects models per request. An OpenAI API key is not used. Apply configuration changes with `docker compose --env-file local.env up -d`.
+For direct Bedrock, use `TWILL_BEDROCK_ACCESS_KEY_ID`, `TWILL_BEDROCK_SECRET_ACCESS_KEY` and complete model or inference-profile IDs valid in `TWILL_AWS_REGION`. See `local.env.example` for the setting names and optional Claude thinking modes.
+
+LiteLLM uses the Responses API. Set `TWILL_LITELLM_BASIC_MODEL_ID` and `TWILL_LITELLM_PRO_MODEL_ID` to your gateway's model names if they differ from `basic` and `pro`. Prefer models with native PDF support. For text-only models, configure PDF-to-text conversion in the gateway. For both `basic` and `pro`, Twill sends `reasoning.effort` as `low` for `thinking=false` and `high` for `thinking=true`. Configure any required effort mapping in LiteLLM.
+
+Apply configuration changes with `docker compose --env-file local.env up -d`.
 
 ## Email and SMTP
 
-Email is disabled by default: registration completes without email confirmation. Password recovery and delivery of invitation links require working email.
+Email is disabled by default, so registration completes without email confirmation. Password recovery and automatic delivery of invitation links require working email. Without it, workspace owners and admins can copy an invitation link and pass it on; see [Protected operations](#protected-operations).
 
-To enable sending, set these values in `local.env` and recreate the backend with `docker compose --env-file local.env up -d twill-api`:
+Set the following values in `local.env` to enable sending.
 
 ```dotenv
 TWILL_BACKEND_EMAIL_ENABLED=true
@@ -185,7 +157,7 @@ TWILL_BACKEND_SMTP_USER=your-smtp-user
 TWILL_BACKEND_SMTP_PASSWORD=your-smtp-password
 ```
 
-SMTP uses port 587 with STARTTLS and authentication. All four SMTP fields are required when enabled.
+SMTP uses port 587 with STARTTLS and authentication. All four SMTP fields are required when enabled. Apply the settings to both services with `docker compose --env-file local.env up -d twill-api twill-apache`.
 
 | Operation | Email template directory |
 | --- | --- |
@@ -234,7 +206,9 @@ Run `docker compose --env-file local.env up -d twill-api` to apply the mount. Re
 
 ## Workspace templates and customizations
 
-The first startup creates `data/customizations/product-dev/customization.json` and fills the empty `prompts/` and `skills/` directories with bundled examples. Copy the JSON to create your own template. If you set `TWILL_DATA_DIR`, use that path in place of `data`. On Linux, give your operator account write access to the host customization directory if Docker created it as root. Keep the directories traversable and the files readable by the containers.
+Twill bundles five workspace templates: `board`, `clinic-rules-compliance-2`, `personal`, `product-dev`, and `school`. At startup, it creates missing `customization.json` files and fills missing or empty `prompts/` and `skills/` directories under `data/customizations/<typeId>/`. Existing JSON files and nonempty asset directories are preserved across restarts and image upgrades.
+
+Copy a template to create your own. If you set `TWILL_DATA_DIR`, use that path in place of `data`. On Linux, give your operator account write access if Docker created the directory as root. Keep the directories traversable and the files readable by the containers.
 
 ```bash
 mkdir -p data/customizations/my-type
@@ -245,21 +219,37 @@ Edit the new file and set `model.typeId` to `my-type` to match the directory nam
 
 Add optional `prompts/` and `skills/` subdirectories under your type. Use the bundled [prompt examples](twill-ml/prompts/) (`.txt` and `.json`) and [skill examples](twill-apache/scripts/llm-api/tools/skills/) (`.md` and `system-prompt.txt`) as starting points. Edits to an existing prompt or skill file are picked up on the next read.
 
-Restart Twill after creating a new template directory or adding, renaming, or removing a prompt or skill file. Removing an override restores the bundled file or the usual fallback on restart. If you empty either `product-dev` asset directory, the next startup fills it with bundled defaults again.
+Restart the affected service after adding, renaming, or removing a prompt or skill file. If other entries remain in the directory, the service uses the image default or usual fallback for a removed override. To restore a full set of bundled files on the host, empty that asset directory before restarting the service.
 
 ```bash
 docker compose --env-file local.env restart twill-ml twill-apache
 ```
 
-After the restart, select the new template when creating a workspace in the Twill UI.
+Select a template when creating a workspace in the Twill UI. To switch templates for an existing workspace, open **Workspace settings**, select a different template, and confirm **Apply template**. To pick up changes to the current template, select that same template and confirm **Apply template** again. Twill saves the latest template to the workspace settings and preserves the workspace name, organization name, and language settings.
 
 ## MCP server
 
 To use Twill as an MCP server, add `https://{servername}/scripts/llm-api/tools/mcp.php` to your MCP client, replacing `{servername}` with your Twill hostname. Use the Streamable HTTP transport and OAuth. Your client must support dynamic client registration and PKCE (S256). When prompted, sign in to Twill in your browser and approve access.
 
+## Protected operations
+
+Protected operations restrict selected actions in Twill to people who know a shared master key.
+
+- `TWILL_PROTECTED_OPERATIONS_SIGN_UP` protects self-service account registration, including the first sign-in with Google. The sign-in page then hides its sign-up link. People with the key open `/register` directly, for example [http://localhost/register](http://localhost/register).
+- `TWILL_PROTECTED_OPERATIONS_WORKSPACE_CREATION` protects workspace creation by signed-in users. The UI then hides its create-workspace button. People with the key open `/workspaces/new` directly.
+
+Both protections are off by default. To enable either one, set its option to `true` in `local.env` and set `TWILL_PROTECTED_OPERATIONS_MASTER_KEY`. Use a long random key, for example from `openssl rand -hex 32`, because Twill does not limit the number of attempts. The backend does not start if a protection is on and the key is blank. Apply the settings with `docker compose --env-file local.env up -d twill-api twill-apache`.
+
+With sign-up protected, you can still invite people by email address from a workspace's team member list. Twill creates an account for a new invitee. The invitee opens the link containing their invitation code, sets their first password, and signs in without a master key.
+
+- **With email enabled,** Twill sends the link to the invitee. Check the links in the invitation templates first; see [Email and SMTP](#email-and-smtp).
+- **Without email,** workspace owners and admins copy the link from the team member list and pass it on. Send it privately: whoever opens it first sets the password for that account. Twill shows no link when the person already has access to another workspace, because the link would also open that access.
+
+Twill cannot check who owns an email address while email is disabled. Give owner and admin roles only to people you trust to invite the right person.
+
 ## AWS S3 and Lambda
 
-By default, documents stay in the backend's local S3 emulator and doc2pdf runs in local Docker containers. Bedrock still requires AWS access. You can use real AWS S3 with either local conversion or AWS Lambda; **Lambda requires real AWS S3 and cannot use the bundled local emulator**.
+By default, documents stay in the backend's local S3 emulator and doc2pdf runs in local Docker containers. Direct Bedrock inference requires AWS access. You can use real AWS S3 with either local conversion or AWS Lambda; **Lambda requires real AWS S3 and cannot use the bundled local emulator**.
 
 1. Create a private S3 bucket named `twill-files` in your selected region. Give the backend/PHP/ML S3 credentials appropriate bucket/object access. For an existing installation, migrate objects before switching endpoints.
 2. For Lambda, create a private ECR repository in the function's region. Build from the bundled context with `docker buildx build --platform linux/amd64 --provenance=false --load -t twill-doc2pdf:1 ./twill-doc2pdf`, then authenticate, tag, and push using ECR's **View push commands**.

@@ -18,16 +18,6 @@ tags:
   - name: llm
     description: AWS Bedrock Claude streaming endpoint with tool-use support.
 x-omitted-legacy-endpoints:
-  - path: /scripts/llm-api/claude/claude.php
-    reason: Legacy non-Bedrock Claude endpoint.
-  - path: /scripts/llm-api/claude/claude-tools.php
-    reason: Legacy non-Bedrock Claude tools endpoint.
-  - path: /scripts/llm-api/claude/claude-nostream.php
-    reason: Legacy non-Bedrock Claude endpoint.
-  - path: /scripts/llm-api/aws/aws-claude-stream.php
-    reason: Older Bedrock streaming endpoint superseded by the tools endpoint.
-  - path: /scripts/llm-api/aws/aws-claude-nostream.php
-    reason: Older Bedrock non-streaming endpoint superseded by the tools endpoint.
   - path: /scripts/docmap-api/tests/*
     reason: Untracked/local test utilities.
   - path: /scripts/llm-api/tests/*
@@ -144,7 +134,7 @@ paths:
         and two overlapping pages unless existing server settings override them.
         Compression defaults to `maxOutputTokens=150000`,
         `maxOutputTokensPerChunk=15000`, and the extraction options with
-        `llm_model=HAIKU` for the claude family or `GPT_LUNA` for openai, selected
+        `llm_model=HAIKU` for claude, `GPT_LUNA` for openai, or `litellm_basic` for litellm, selected
         centrally from BEDROCK_MODEL_FAMILY on a copy of the extraction options.
         More than twenty splits, an invalid optimization
         response, or compression failure makes the task fail under the existing
@@ -256,7 +246,7 @@ paths:
                     $ref: '#/components/schemas/IngestOptions'
                   description: |
                     JSON string containing an `IngestOptions` object. Omitted llm_model
-                    uses SONNET for claude or GPT_SOL for openai, according to
+                    uses SONNET for claude, GPT_SOL for openai, or litellm_pro for litellm, according to
                     BEDROCK_MODEL_FAMILY (trimmed, case-insensitive; absent/empty
                     defaults to claude; invalid family is a configuration error).
                     Explicit extraction models and other supplied options are preserved.
@@ -333,21 +323,21 @@ paths:
         for the upload date field (see ../contracts/entity-dates.md and
         frontend-specification.md FR-012-3a). The client posts the staged file; the
         endpoint uses the document-date role of BEDROCK_MODEL_FAMILY: Claude Haiku
-        through non-streaming Converse, or GPT_LUNA through Bedrock Runtime Responses,
-        with thinking false (Luna none effort) and a hard 64-token output budget.
-        It sends original PDF bytes and returns the document's own date in YYYY-MM-DD
-        form. AWS_REGION and the selected BEDROCK_*_MODEL_ID determine invocation.
+        through non-streaming Converse, GPT_LUNA through Bedrock Runtime Responses,
+        or basic through LiteLLM Responses. It uses a hard 64-token output budget
+        and sends the original PDF bytes. Thinking is false and LiteLLM requests
+        low effort. The returned date uses YYYY-MM-DD.
 
         The Bearer token is resolved to a user id BEFORE any model call, because the
         endpoint spends model tokens; an unresolvable token yields 401 before model
-        configuration, credentials or client construction. No Bedrock request is made.
+        configuration, credentials or client construction.
 
         Inference is best-effort and never a prerequisite for ingestion. When the file
         exceeds the Bedrock document-block size limit (~4.5 MB), has an unsupported
         format, or the model produces no confident date, the endpoint answers
         `{"date": null}` with HTTP 200 rather than an error, and the client silently
         keeps its heuristic prefill. The exact size ceiling is 4,500,000 bytes.
-        GPT additionally supports complete UTF-8 txt/md/csv/html; unsupported Office
+        Responses also supports complete UTF-8 txt/md/csv/html. Unsupported Office
         formats or invalid UTF-8 are skipped. Missing selected configuration, provider
         failure, incomplete output and invalid calendar dates return date=null with
         confidence=low, without another model. Claude's existing format path remains.
@@ -702,17 +692,18 @@ paths:
       operationId: streamClaudeWithTools
       security:
         - bearerAuth: []
-      summary: Stream Claude or GPT responses through AWS Bedrock with knowledge-base tools.
+      summary: Stream assistant replies through AWS Bedrock or LiteLLM with knowledge-base tools.
       description: |
         Streams newline-delimited JSON over `text/plain`. Normal model text is
         emitted as `{"data":"..."}` lines. Additional information may be emitted as other types of lines (`status`, `toolData`, etc.). See ./contracts/llm-chat-streaming-protocol.md for more details. Tool calls are
-        executed server-side and the endpoint recursively resumes the Bedrock
+        executed server-side and the endpoint resumes the selected model's
         conversation until the selected model returns final text. Claude uses Converse;
         configured GPT_SOL/GPT_LUNA use Bedrock Runtime Responses with AWS credentials.
-        BEDROCK_MODEL_FAMILY defaults to claude; openai changes no-m, automatic routing
-        and date defaults. AWS_REGION is global; IDs are operator-managed BEDROCK_*_MODEL_ID
-        values compatible with that region. GPT IDs have no defaults. See
-        ../bm-php/docs/bedrock-models.md for configuration and the role table.
+        LiteLLM uses the Responses API at LITELLM_BASE_URL ending in /v1 and
+        authenticates with LITELLM_API_KEY. BEDROCK_MODEL_FAMILY defaults to
+        claude and accepts openai or litellm. Direct Bedrock uses AWS_REGION
+        and compatible BEDROCK_*_MODEL_ID settings. See
+        ./contracts/llm-chat-streaming-protocol.md for the full role table.
 
         System prompt: the workspace's `skills/{typeId}/system-prompt.txt`
         template (`typeId` = the customization's `model.typeId`; falls back to
@@ -754,16 +745,19 @@ paths:
           required: false
           description: |
             Selects the model through the existing request-parameter source. Explicit
-            aliases haiku/sonnet/opus/gpt_sol/gpt_luna are case-insensitive and bypass
-            classification. An exact configured GPT ID selects Responses; any unknown
-            opaque ID retains Converse pass-through. No provider/version-prefix guess
-            or ID rewriting is performed.
+            aliases haiku, sonnet, opus, gpt_sol, gpt_luna, litellm_basic and
+            litellm_pro are case-insensitive and bypass classification. An exact
+            configured Bedrock GPT ID selects Bedrock Responses. Other opaque
+            Bedrock IDs retain Converse pass-through.
 
-            BEDROCK_MODEL_FAMILY defaults to claude (absent/empty), or can be openai.
+            BEDROCK_MODEL_FAMILY defaults to claude (absent/empty), and accepts openai or litellm.
             No m: Sonnet thinking=false / GPT_SOL low effort. m=auto spends one
             classifier call using Haiku / GPT_LUNA none; information selects Sonnet
             thinking=true / GPT_LUNA none, deliverable selects Opus thinking=true /
-            GPT_SOL high. Invalid labels or classifier/provider failures use the active
+            GPT_SOL high. The LiteLLM family uses pro with low effort by default,
+            pro with high effort for deliverables, and basic with low effort for
+            classification and information. Invalid labels
+            or classifier/provider failures use the active
             family's information role. Configuration errors are not classifier fallbacks.
 
             An explicit selection (alias or id) BYPASSES the classifier
@@ -784,7 +778,9 @@ paths:
             The `modelSelection` debug diagnostic (see
             contracts/llm-chat-streaming-protocol.md) reports
             `requested`/`resolved`/`mode`/`thinking` for the turn, plus additive
-            family/adapter/region/effort diagnostics.
+            family/adapter/region/effort diagnostics. LiteLLM identifies the gateway
+            provider and reports reasoningMode=requested with the effort sent to
+            the gateway.
           schema:
             type: string
           examples:
@@ -794,14 +790,17 @@ paths:
               value: opus
             gptAlias:
               value: gpt_sol
+            liteLlmAlias:
+              value: 'litellm_basic'
             explicitId:
               value: eu.anthropic.claude-sonnet-4-6
         - name: thinking
           in: query
           required: false
           description: |
-            Overrides thinking for an EXPLICIT alias or raw ID. Sonnet, Opus and
-            GPT_SOL aliases default true; Haiku and GPT_LUNA default false. Raw IDs
+            Overrides thinking for an explicit alias or raw Bedrock ID. Sonnet,
+            Opus, GPT_SOL and litellm_pro default true. Haiku, GPT_LUNA and
+            litellm_basic default false. Raw Bedrock IDs
             default false, including an exact configured GPT ID. Ignored and logged
             as ignored for absent m and m=auto; their fixed role settings apply.
 
@@ -812,6 +811,7 @@ paths:
             Claude true sends adaptive thinking. GPT true means high effort; false
             means Sol low or Luna none. Sol low still reasons. GPT sends neither
             sampling temperature nor Claude fields; chat also omits Claude temperature.
+            LiteLLM sends reasoning.effort high for true and low for false.
             Provider rejection remains a typed error without silent downgrade.
             Chat has a hard 64,000-token ceiling per round, including GPT reasoning;
             incomplete output does not increase that ceiling or trigger a retry.
@@ -1574,6 +1574,7 @@ components:
           type: string
           examples:
             - sonnet
+            - 'litellm_pro'
         doc_summary_extraction:
           type: boolean
         additional_prompt_vars:

@@ -12,10 +12,14 @@ import {
 import {
   canCacheApiResponse,
   createOfflineFallbackResponse,
+  INVITATION_API_PATH,
   isCacheExemptApiRequest,
   isSameOriginApiGet,
-  markResponseServedFromCache
+  isTeamMembersApiRequest,
+  markResponseServedFromCache,
+  redactTeamMemberCodes
 } from '$lib/platform/sw/api-cache';
+import { RUNTIME_CONFIG_URL } from '$lib/runtime-config/url';
 
 const worker = self as unknown as ServiceWorkerGlobalScope;
 const cacheName = appCacheName(version);
@@ -39,6 +43,9 @@ worker.addEventListener('activate', (event) => {
           .filter((existingName) => existingName !== cacheName)
           .map((existingName) => caches.delete(existingName))
       );
+      if (cacheNames.includes(apiCacheName)) {
+        await cleanInvitationCache();
+      }
     })
   );
 });
@@ -47,6 +54,14 @@ worker.addEventListener('fetch', (event) => {
   const { request } = event;
 
   if (request.method !== 'GET') {
+    return;
+  }
+
+  const url = new URL(request.url);
+  if (
+    url.origin === worker.location.origin &&
+    url.pathname === RUNTIME_CONFIG_URL
+  ) {
     return;
   }
 
@@ -112,24 +127,50 @@ async function networkFirstApi(request: Request): Promise<Response> {
   }
 
   const cache = await caches.open(apiCacheName);
+  const isTeamMembers = isTeamMembersApiRequest(request);
 
   try {
     const response = await fetch(request);
 
     if (canCacheApiResponse(response)) {
-      await cache.put(request, response.clone());
+      const snapshot = isTeamMembers
+        ? await redactTeamMemberCodes(response.clone())
+        : response.clone();
+      if (snapshot) {
+        await cache.put(request, snapshot).catch(() => undefined);
+      }
     }
 
     return response;
   } catch {
     const cached = await cache.match(request);
-
-    if (cached) {
-      return markResponseServedFromCache(cached);
-    }
-
-    return createOfflineFallbackResponse();
+    const fallback =
+      cached && isTeamMembers ? await redactTeamMemberCodes(cached) : cached;
+    return fallback
+      ? markResponseServedFromCache(fallback)
+      : createOfflineFallbackResponse();
   }
+}
+
+async function cleanInvitationCache(): Promise<void> {
+  const cache = await caches.open(apiCacheName);
+  const requests = await cache.keys();
+  await Promise.allSettled(
+    requests.map(async (request) => {
+      if (new URL(request.url).pathname === INVITATION_API_PATH) {
+        await cache.delete(request);
+      } else if (isTeamMembersApiRequest(request)) {
+        const cached = await cache.match(request);
+        if (!cached) return;
+        const redacted = await redactTeamMemberCodes(cached);
+        if (redacted) {
+          await cache.put(request, redacted);
+        } else {
+          await cache.delete(request);
+        }
+      }
+    })
+  );
 }
 
 function withBase(path: string): string {

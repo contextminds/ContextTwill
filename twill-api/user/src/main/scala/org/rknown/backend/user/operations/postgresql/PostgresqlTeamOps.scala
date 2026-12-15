@@ -1,7 +1,6 @@
 package org.rknown.backend.user.operations.postgresql
 
 import org.rknown.backend.core.models._
-import org.rknown.backend.core.util.BasicExceptions.ValidationException
 import org.rknown.backend.core.util.FutureOps.NoData
 import org.rknown.backend.sql.dao.MetadataTables
 import org.rknown.backend.sql.postgresql.{PgDatabase, PgProfile}
@@ -24,16 +23,19 @@ final class PostgresqlTeamOps(team: Team, database: PgDatabase)(implicit ec: Exe
     else database.run(MetadataTables.teams.filter(_.id === persistedTeamId).delete.map(_ => NoData).transactionally)
   }
 
-  override def getMembers: Future[IndexedSeq[Team.Member]] = {
+  override def getMembers: Future[IndexedSeq[Team.Member.Detailed]] = {
+    val workspaceId = requiredId(team.workspace, "workspace")
     val action = for {
       concrete <- (for {
         member <- MetadataTables.teamMembers if member.teamId === persistedTeamId
         user <- MetadataTables.users if user.id === member.userId
-      } yield (user, member.isEditor)).result
+      } yield (user, member.isEditor, hasAccessOutside(user, workspaceId))).result
       wildcard <- MetadataTables.teamDomainMembers.filter(_.teamId === persistedTeamId).map(_.domain).result
     } yield {
-      val users = concrete.map { case (row, isEditor) => Team.Member.Simple(toUser(row), isEditor) }
-      val domains = wildcard.map(value => Team.Member.Simple(User(s"*@$value"), isEditor = false))
+      val users = concrete.map { case (row, isEditor, accessOutside) =>
+        Team.Member.Detailed(toUser(row), isEditor, row.firstLoginCode.filterNot(_ => accessOutside))
+      }
+      val domains = wildcard.map(value => Team.Member.Detailed(User(s"*@$value"), isEditor = false, firstLoginCode = None))
       (users ++ domains).toIndexedSeq
     }
     database.run(action)
@@ -80,6 +82,36 @@ final class PostgresqlTeamOps(team: Team, database: PgDatabase)(implicit ec: Exe
         )
         select coalesce(max(member_count), 0)::integer from counts""".as[Int].head
     database.run(action)
+  }
+
+  /**
+    * True when the account has any role or share outside the given workspace, also through a domain (`*@domain`)
+    * member of a team there. Its first-login code lets the holder set the password and log in as that user, so it
+    * must not reach this workspace then: anyone can add a user who is still pending in another workspace to
+    * a workspace of their own.
+    */
+  private def hasAccessOutside(user: MetadataTables.Users, workspaceId: Long): Rep[Boolean] = {
+    val userId = user.id
+    val inTeam = (for {
+      member <- MetadataTables.teamMembers if member.userId === userId
+      team <- MetadataTables.teams if team.id === member.teamId && team.workspaceId =!= workspaceId
+    } yield team.id).exists
+    val byDomain = (for {
+      member <- MetadataTables.teamDomainMembers if isInDomain(user.email, member.domain)
+      team <- MetadataTables.teams if team.id === member.teamId && team.workspaceId =!= workspaceId
+    } yield team.id).exists
+    val asAdmin = MetadataTables.workspaceAdmins.filter(row => row.userId === userId && row.workspaceId =!= workspaceId).exists
+    val asOwner = MetadataTables.workspaces.filter(row => row.ownerId === userId && row.id =!= workspaceId).exists
+    val asViewer = (for {
+      viewer <- MetadataTables.graphViewers if viewer.userId === userId
+      graph <- MetadataTables.graphs if graph.id === viewer.graphId && graph.workspaceId.getOrElse(0L) =!= workspaceId
+    } yield graph.id).exists
+    inTeam || byDomain || asAdmin || asOwner || asViewer
+  }
+
+  private def isInDomain(email: Rep[String], domain: Rep[String]): Rep[Boolean] = {
+    val pattern: Rep[String] = LiteralColumn("%@") ++ domain.toLowerCase
+    email.toLowerCase.like(pattern)
   }
 
   private def deleteConcreteMembers(emails: Set[String]): DBIO[Int] = {

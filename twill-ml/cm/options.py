@@ -9,6 +9,12 @@ from cm.kg_mapper import ScoreFilterThresholds, MIN_LABEL_SIMILARITY_LOWER_BOUND
     MIN_LABEL_SIMILARITY_UPPER_BOUND
 
 
+def _parse_llm_model(value: object) -> Optional[LlmModel]:
+    if not isinstance(value, str):
+        return None
+    return next((model for model in LlmModel if model.value == value.lower()), None)
+
+
 class MlOptions:
     llm_model: Optional[LlmModel]
     llm_max_output_tokens: Optional[int]
@@ -47,8 +53,6 @@ class MlOptions:
             pass
         if not isinstance(options_dict, dict):
             options_dict = dict()
-        llm_model_str = options_dict.get("llm_model")
-        llm_mapping_model_str = options_dict.get("llm_mapping_model")
         self.mapping_strictly = Option(options_dict.get("mapping_strictly")).map(lambda x: optional(lambda: bool(x))).x
         self.mapping_llm = Option(options_dict.get("mapping_llm")).map(lambda x: optional(lambda: bool(x))).x
         self.mapping_llm_reasoning = Option(options_dict.get("mapping_llm_reasoning")).map(
@@ -56,10 +60,8 @@ class MlOptions:
         self.mapping_topk = (Option(options_dict.get("mapping_topk"))
                              .map(lambda x: optional(lambda: int(x)))
                              .filter(lambda x: x > 0).x)
-        self.mapping_llm_model = next((item for item in LlmModel if item.name.lower() == llm_mapping_model_str.lower()),
-                                      None) if isinstance(llm_mapping_model_str, str) else None
-        self.llm_model = next((item for item in LlmModel if item.name.lower() == llm_model_str.lower()),
-                              None) if isinstance(llm_model_str, str) else None
+        self.mapping_llm_model = _parse_llm_model(options_dict.get("llm_mapping_model"))
+        self.llm_model = _parse_llm_model(options_dict.get("llm_model"))
         if self.mapping_llm_model is None:
             self.mapping_llm_model = self.llm_model
         self.status_extraction = Option(options_dict.get("status_extraction")).map(

@@ -75,7 +75,11 @@ export class WorkspaceCreation {
   async submit(
     templateId: string | null,
     name: string,
-    organization: string
+    organization: string,
+    {
+      masterKey,
+      onCreated
+    }: { masterKey?: string; onCreated?: () => void } = {}
   ): Promise<void> {
     const workspaceName = name.trim();
     const companyName = organization.trim();
@@ -110,7 +114,7 @@ export class WorkspaceCreation {
       return;
     }
 
-    const result = await createWorkspace(workspaceName);
+    const result = await createWorkspace(workspaceName, masterKey);
     if (result.status === 'uncertain') {
       this.state = { status: 'create-uncertain' };
       return;
@@ -125,6 +129,7 @@ export class WorkspaceCreation {
       return;
     }
 
+    onCreated?.();
     const { workspaceId } = result;
     const saved =
       currentToken() === token

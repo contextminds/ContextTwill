@@ -59,9 +59,10 @@ class Context:
     def __init__(self, *, url, backend, secret, root, report, contracts, model_family="claude", api_factory=Api, sleep=time.sleep):
         # Compose supplies only the selected family, never the operator's env file.
         self.model_family = model_family.strip().lower() or "claude"
-        if self.model_family not in ("claude", "openai"):
-            raise ValueError("BEDROCK_MODEL_FAMILY must be claude or openai")
-        self.llm_model = "GPT_LUNA" if self.model_family == "openai" else "HAIKU"
+        models = {"claude": "HAIKU", "openai": "GPT_LUNA", "litellm": "litellm_basic"}
+        if self.model_family not in models:
+            raise ValueError("BEDROCK_MODEL_FAMILY must be claude, openai, or litellm")
+        self.llm_model = models[self.model_family]
         self.url, self.backend = url.rstrip("/"), backend.rstrip("/")
         for endpoint in (self.url, self.backend):
             parsed = urlsplit(endpoint)

@@ -66,6 +66,7 @@
   import { Plus, X } from '$lib/components/icons';
   import ConfirmStrip from './ConfirmStrip.svelte';
   import InlineFeedback from './InlineFeedback.svelte';
+  import MemberInvitation from './MemberInvitation.svelte';
 
   let {
     isPrimary,
@@ -195,6 +196,12 @@
               >
                 {member.email}
               </span>
+              {#if !member.isWildcard && member.firstLoginCode}
+                <MemberInvitation
+                  email={member.email}
+                  code={member.firstLoginCode}
+                />
+              {/if}
               {#if member.nick !== ''}
                 <span class="member-nick" data-testid="member-nick"
                   >{member.nick}</span

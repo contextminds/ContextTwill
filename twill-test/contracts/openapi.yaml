@@ -36,7 +36,7 @@ paths:
       description: |
         Login user with several authentication methods. You can use login with email + password, with valid Google access token or with a Google ID.
         
-        If the user logs in via a Google account and the user is not currently registered internally, then a user account is automatically created for them.
+        If the verified Google identity has no account, this operation creates one. When sign-up protection is enabled, the client must submit the matching masterKey in this form to create the account. Existing users can sign in without a master key. In protected mode, a Google token in an ordinary API request can authenticate an existing account, and new users must first complete this login form.
   
         After successful authentication, an internal access token with a given validity is returned to the user (can be specified using the lifetime parameter).
       tags: [user]
@@ -56,11 +56,14 @@ paths:
           $ref: '#/components/responses/AccessToken'
         '400':
           $ref: '#/components/responses/Error'
+        '403':
+          description: The master key is missing or incorrect for a new Google account while sign-up protection is enabled.
+          $ref: '#/components/responses/Error'
   /register:
     post:
       summary: Register user
       description: |
-        Registers a user by creating a user account with a password. This is an alternative to logging in with a Google ID or Google Access Token. If the user cannot or does not want to use Google authentication, they must create an account manually through this operation. Only email + password are required (the password must be 1 to 256 characters long).
+        Registers a user by creating a user account with a password. This is an alternative to logging in with a Google ID or Google Access Token. If the user cannot or does not want to use Google authentication, they must create an account manually through this operation. The email and password are required (the password must be 1 to 256 characters long). When sign-up protection is enabled, the form must also include the matching masterKey.
         
         As part of registration, a validation code is sent to the user's email address. The user must enter this code through the `activateAccount` operation. The code is valid for 1 day. The user account is created only after a valid code is entered.
       tags: [user]
@@ -72,6 +75,9 @@ paths:
         '200':
           $ref: '#/components/responses/NoData'
         '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          description: The master key is missing or incorrect while sign-up protection is enabled.
           $ref: '#/components/responses/Error'
   /activate-account:
     get:
@@ -1180,11 +1186,11 @@ paths:
           $ref: '#/components/responses/Workspaces'
     post:
       summary: Create workspace
-      description: Creates a new workspace. The logged-in user becomes the workspace owner, and the backend creates the workspace metadata and default workspace structures such as the primary `Everyone` team.
+      description: Creates a new workspace. The logged-in user becomes the workspace owner, and the backend creates the workspace metadata and default workspace structures such as the primary `Everyone` team. When workspace creation protection is enabled, the form must include the matching masterKey.
       tags: [workspace]
       operationId: createWorkspace
       requestBody:
-        $ref: '#/components/requestBodies/NameForm'
+        $ref: '#/components/requestBodies/CreateWorkspaceForm'
       responses:
         '200':
           description: Created workspace.
@@ -1193,6 +1199,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Workspace'
         '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          description: The master key is missing or incorrect while workspace creation protection is enabled.
           $ref: '#/components/responses/Error'
   /workspace/{workspaceId}:
     get:
@@ -1420,7 +1429,11 @@ paths:
   /workspace/{workspaceId}/teams/{teamId}/members:
     get:
       summary: List team members
-      description: Lists members of the team, including whether each member has the team editor role.
+      description: >-
+        Available to owners and administrators of the workspace and editors of the requested team.
+        Lists members with their team editor flags. A pending first-login code is included only
+        when backend email is disabled, the caller is an owner or administrator of the workspace,
+        and the account has no role or share outside this workspace.
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
         - $ref: '#/components/parameters/TeamId'
@@ -1429,6 +1442,10 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/TeamMembers'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
     post:
       summary: Add team members
       description: |
@@ -1870,6 +1887,20 @@ components:
             properties:
               name:
                 $ref: '#/components/schemas/NonEmptyShortText'
+    CreateWorkspaceForm:
+      required: true
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            type: object
+            required: [name]
+            properties:
+              name:
+                $ref: '#/components/schemas/NonEmptyShortText'
+              masterKey:
+                type: string
+                format: password
+                description: Required when workspace creation protection is enabled.
     RegisterForm:
       required: true
       content:
@@ -1888,6 +1919,10 @@ components:
               locale:
                 description: Optional locale setting.
                 $ref: '#/components/schemas/Locale'
+              masterKey:
+                type: string
+                format: password
+                description: Required when sign-up protection is enabled.
     ResetPasswordForm:
       required: true
       content:
@@ -2146,7 +2181,7 @@ components:
             items:
               $ref: '#/components/schemas/TeamWithFolders'
     TeamMembers:
-      description: Team members with team-editor flags.
+      description: Team members with team editor flags and optional pending first-login codes.
       content:
         application/json:
           schema:
@@ -2323,6 +2358,10 @@ components:
           minLength: 1
         lifetime:
           $ref: '#/components/schemas/TokenLifetime'
+        masterKey:
+          type: string
+          format: password
+          description: Required when the Google identity has no account and sign-up protection is enabled.
     LoginWithGoogleForm:
       type: object
       description: Login with Google ID.
@@ -2333,6 +2372,10 @@ components:
           minLength: 1
         lifetime:
           $ref: '#/components/schemas/TokenLifetime'
+        masterKey:
+          type: string
+          format: password
+          description: Required when the Google identity has no account and sign-up protection is enabled.
     Timestamp:
       type: integer
       format: int64
@@ -2571,7 +2614,7 @@ components:
           description: True for the primary `Everyone` team that is created automatically for each workspace.
     TeamMember:
       type: object
-      description: Team member with role information.
+      description: Team member with role information and an optional pending first-login code.
       required: [user, isEditor]
       properties:
         user:
@@ -2579,6 +2622,11 @@ components:
         isEditor:
           type: boolean
           description: True when the member has the team editor role in this team.
+        firstLoginCode:
+          type: string
+          minLength: 32
+          maxLength: 32
+          description: The current pending account code, when the caller may see it (see the operation description). Omitted for accounts without a pending code and for wildcard entries.
     TeamWithFolders:
       type: object
       description: Team with folder assignments.

@@ -5,6 +5,7 @@ export type AuthEndpoint =
   | 'user'
   | 'register'
   | 'activate-account'
+  | 'login-with-invitation-code'
   | 'reset-password'
   | 'change-password'
   | 'logout';
@@ -36,7 +37,8 @@ const STATUS_TABLE: Partial<
     400: { messageKey: 'auth_error_invalid_credentials', retriable: false }
   },
   register: {
-    400: { messageKey: 'auth_error_email_taken', retriable: false }
+    400: { messageKey: 'auth_error_email_taken', retriable: false },
+    403: { messageKey: 'auth_error_registration_denied', retriable: true }
   },
   'activate-account': {
     404: { messageKey: 'auth_error_link_invalid', retriable: false },

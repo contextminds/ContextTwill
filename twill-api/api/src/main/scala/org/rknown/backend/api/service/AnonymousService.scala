@@ -5,6 +5,7 @@ import org.apache.pekko.http.scaladsl.server.Directives._
 import org.apache.pekko.http.scaladsl.server.Route
 import org.rknown.backend.api.operations.UserOps
 import org.rknown.backend.api.service.Attributes._
+import org.rknown.backend.api.utils.ProtectedOperations
 import org.rknown.backend.core.http.marshaller.BooleanToResponseMarshaller._
 import org.rknown.backend.core.http.util.BasicDirectives._
 import org.rknown.backend.core.http.util.HttpValidation._
@@ -35,20 +36,22 @@ class AnonymousService(implicit userToFactoryOps: User.type => UserOps.Factory) 
           }
         } ~ formFields(
           "token".vtrim.validate(CommonValidators.NonEmpty()).as[AccessToken],
-          "lifetime".as[Int].validate(CommonValidators.GreaterThan(0) & CommonValidators.LowerThanOrEqualsTo(Constraints.maxLoginLifetime.toMinutes.toInt)).?
-        ) { (token, lifetime) =>
+          "lifetime".as[Int].validate(CommonValidators.GreaterThan(0) & CommonValidators.LowerThanOrEqualsTo(Constraints.maxLoginLifetime.toMinutes.toInt)).?,
+          "masterKey".?
+        ) { (token, lifetime, masterKey) =>
           rejectEmptyResponseWith400("LoginFailed", "Token is not valid.") {
             attributes[Locale].apply { locale =>
-              complete(User.login(token, locale, lifetime.map(Duration(_, MINUTES))))
+              complete(User.login(token, locale, lifetime.map(Duration(_, MINUTES)), masterKey))
             }
           }
         } ~ formFields(
           "googleId".vtrim.validate(CommonValidators.NonEmpty()),
-          "lifetime".as[Int].validate(CommonValidators.GreaterThan(0) & CommonValidators.LowerThanOrEqualsTo(Constraints.maxLoginLifetime.toMinutes.toInt)).?
-        ) { (googleId, lifetime) =>
+          "lifetime".as[Int].validate(CommonValidators.GreaterThan(0) & CommonValidators.LowerThanOrEqualsTo(Constraints.maxLoginLifetime.toMinutes.toInt)).?,
+          "masterKey".?
+        ) { (googleId, lifetime, masterKey) =>
           rejectEmptyResponseWith400("LoginFailed", "Token is not valid.") {
             attributes[Locale].apply { locale =>
-              complete(User.login(googleId, locale, lifetime.map(Duration(_, MINUTES))))
+              complete(User.login(googleId, locale, lifetime.map(Duration(_, MINUTES)), masterKey))
             }
           }
         }
@@ -63,11 +66,14 @@ class AnonymousService(implicit userToFactoryOps: User.type => UserOps.Factory) 
           "nick".vtrim.validate(CommonValidators.NonEmptyMaxLength(Constraints.maxNickLength)).?,
           "token".vtrim.validate(CommonValidators.NonEmptyMaxLength(1500)).?,
           "locale".vtrim.validate(CommonValidators.NonEmptyDefaultLength).?,
-          "noTrial".as[Boolean].?
-        ) { (email, password, nick, token, localeStr, noTrial) =>
-          attributes[Locale].apply { localeBrowser =>
-            val locale = localeStr.map(Locale[Locale.Localization](_)).getOrElse(localeBrowser)
-            complete(User.register(email, nick.getOrElse(""), password, locale, token.getOrElse(""), noTrial.contains(true)))
+          "noTrial".as[Boolean].?,
+          "masterKey".?
+        ) { (email, password, nick, token, localeStr, noTrial, masterKey) =>
+          authorize(ProtectedOperations.configured.allowsSignUp(masterKey)) {
+            attributes[Locale].apply { localeBrowser =>
+              val locale = localeStr.map(Locale[Locale.Localization](_)).getOrElse(localeBrowser)
+              complete(User.register(email, nick.getOrElse(""), password, locale, token.getOrElse(""), noTrial.contains(true)))
+            }
           }
         }
       }
