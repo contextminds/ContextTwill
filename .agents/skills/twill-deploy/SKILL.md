@@ -1,0 +1,141 @@
+---
+name: twill-deploy
+description: Use when someone asks to install, deploy, set up or self-host ContextTwill (Twill) on a server or on their own computer, to continue an interrupted Twill installation, or to fix a Twill installation that doesn't start. Covers the questions to ask, prerequisites, configuration, HTTPS, build, start and checks.
+---
+
+# Install Twill
+
+You are installing Twill for someone who may not be technical. Do the work for them, explain in plain words, and ask only what you can't find out yourself.
+
+**Start here:** look for `~/twill-install/answers.md` on the computer you run on. If it exists, read it and continue from its `phase` and log. Don't ask again what it answers.
+
+## Three phases
+
+1. **Ask and check, with the user.** Everything you need, at once.
+2. **Work alone.** Installing, building, starting and checking. This takes about 30 minutes.
+3. **Finish together.** Signing up and connecting their apps, which only they can do.
+
+### Rules for all phases
+
+- **Never ask for a password or key in the chat, and never show one.** The user types theirs into a file you prepare. Those you generate go straight into files with mode 600.
+- **Say what you're doing as you go,** in a short sentence, without waiting for a reply.
+- **Keep the log.** Add each decision and finished step to `answers.md`, so a new session can continue. Never write a secret there.
+- **Never delete or overwrite something the user already had.** Move it aside.
+- **Don't improvise around a failure.** Look it up in [troubleshooting.md](references/troubleshooting.md). If it isn't there, find the cause before changing anything.
+
+### In phase 2, decide instead of asking
+
+Follow the answers and the defaults here. If one part is blocked, finish everything that doesn't depend on it, then ask all open questions in one message. Interrupt the user only when:
+
+- the LLM key is rejected or has no credits;
+- continuing would delete or overwrite something they already had;
+- a security check fails, such as open sign-up or an image that doesn't match its digest;
+- it would cost more or change more than they agreed to;
+- a failure isn't covered by these skills.
+
+## Where commands run
+
+Twill runs on the **target**: a server, or the user's own computer. If you aren't on the target yourself, run target commands over SSH: `ssh <ssh> '<command>'`. Notes for both:
+
+- **Long commands:** the build and the first start take longer than most tools let a command run. Start them in the background with a log file and look at the log: `nohup <command> > ~/twill-build.log 2>&1 &`.
+- **macOS uses zsh:** don't store a command with its options in a variable. Write it out.
+- **Everything** after "Get the code" runs in Twill's folder (`checkout_dir`).
+
+# Phase 1: ask and check
+
+Follow [interview.md](references/interview.md). In short:
+
+1. Send **one message** with all the questions and your suggested answers.
+2. Run the read-only checks on the answers.
+3. Send **one list** of what to prepare: the key file, the firewall addresses, and anything the checks found.
+4. When the user says it's done, check again. Then write `phase: 2` and tell them that you have what you need, that it takes about 30 minutes, and that you'll need them at the end to sign up and connect their apps.
+
+# Phase 2: work alone
+
+## 1. Prerequisites
+
+Follow [platforms.md](references/platforms.md) for the target's system. On a server without a provider firewall (`firewall: server`), also set up the address filter in [https.md](references/https.md#without-a-provider-firewall) now, before anything is published.
+
+## 2. Get the code
+
+```bash
+git clone https://github.com/contextminds/ContextTwill.git ~/ContextTwill
+```
+
+On the user's own computer, use the copy you already have. If the target has an older installation, do what the user chose in phase 1.
+
+## 3. Write `local.env`
+
+Copy [local.env](templates/local.env) to Twill's folder and give every `__GENERATE__` its own value:
+
+```bash
+umask 077
+if [ -e local.env ]; then echo "local.env exists: keep it"; else
+  while IFS= read -r line; do
+    case $line in *__GENERATE__) line="${line%__GENERATE__}$(openssl rand -hex 32)";; esac
+    printf '%s\n' "$line"
+  done < .agents/skills/twill-deploy/templates/local.env > local.env
+fi
+grep -c __GENERATE__ local.env
+```
+
+The last command must print `0`. **Never generate these values a second time for an existing installation.** The database keeps its first password, so a new one locks Twill out.
+
+- **Server:** set `TWILL_APACHE_HTTP_HOSTNAME=<hostname>` and `TWILL_APACHE_HTTP_PROTOCOL=https`. Leave the port at 80. If the certificate isn't there yet, leave all three lines commented out.
+- **Own computer with another port:** set `TWILL_APACHE_HTTP_PORT`.
+
+Write `origin` into `answers.md`: `https://<hostname>`, `http://localhost`, or `http://localhost:<port>`.
+
+## 4. Remove the test endpoint and build
+
+Twill's backend has an old endpoint that needs no login. Remove it first ([README](../../../README.md#remove-the-test-user-endpoint-recommended)):
+
+```bash
+git apply .agents/skills/twill-deploy/templates/remove-delete-test-user.patch
+```
+
+If the patch no longer applies, remove the route by hand as the README describes. Then build in the background:
+
+```bash
+nohup docker compose --env-file local.env --profile doc2pdf-build build > ~/twill-build.log 2>&1 &
+```
+
+## 5. Connect the LLM while it builds
+
+Use the [twill-connect-llm](../twill-connect-llm/SKILL.md) skill: "Set up the connection", then "Quick check". Do this as early as possible, because a missing credit or wrong key shows up here.
+
+## 6. HTTPS, for a server
+
+Follow [https.md](references/https.md). If the user has no certificate yet, skip this step and write it under "Open questions". Twill then listens on the server's `127.0.0.1` only. Never publish it without HTTPS.
+
+## 7. Start
+
+On Linux, prepare the search engine's folder first, or the first start fails:
+
+```bash
+sudo mkdir -p data/opensearch && sudo chown -R 1000:1000 data/opensearch
+```
+
+```bash
+nohup docker compose --env-file local.env up -d --wait --wait-timeout 1200 > ~/twill-start.log 2>&1 &
+```
+
+The first start takes about 5 minutes, because Twill downloads a language model. If it fails, use [troubleshooting.md](references/troubleshooting.md).
+
+## 8. Check
+
+1. **Services:** `docker compose --env-file local.env ps` shows every service as healthy.
+2. **Sign-up is protected.** On the target, for a server with `https://<hostname>` as the address:
+
+   ```bash
+   curl -s <origin>/scripts/runtime-config.php
+   curl -s -o /dev/null -w '%{http_code}\n' -d 'email=signup-check@example.com' -d "password=$(openssl rand -hex 16)" <origin>/api/register
+   ```
+
+   The first must contain `"signUp":true`. Only then run the second, which must print `403`. If it prints anything else, sign-up may be open: **stop Twill at once** with `docker compose --env-file local.env stop twill-apache`. Tell the user right away, and say that the check itself may have created an account for `signup-check@example.com`.
+3. **Server, from the user's computer:** `https://<hostname>` returns 200, `http://<hostname>` redirects to it, and `https://<hostname>/.well-known/oauth-protected-resource` names `https://<hostname>` without a port. Port 4000 must not be reachable: `nc -vz -w 5 <hostname> 4000` fails.
+4. **LLM:** the "End-to-end check" in [twill-connect-llm](../twill-connect-llm/SKILL.md).
+
+## 9. Hand over
+
+Write `phase: 3` and tell the user, in one message, what works and what doesn't, with every open question. Then use [twill-first-setup](../twill-first-setup/SKILL.md), followed by [twill-connect-apps](../twill-connect-apps/SKILL.md).

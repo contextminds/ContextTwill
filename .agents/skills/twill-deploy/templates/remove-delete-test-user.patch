@@ -1,0 +1,22 @@
+diff --git a/twill-api/api/src/main/scala/org/rknown/backend/api/service/SecretService.scala b/twill-api/api/src/main/scala/org/rknown/backend/api/service/SecretService.scala
+index 20140e0..bf71186 100644
+--- a/twill-api/api/src/main/scala/org/rknown/backend/api/service/SecretService.scala
++++ b/twill-api/api/src/main/scala/org/rknown/backend/api/service/SecretService.scala
+@@ -19,16 +19,7 @@ import scala.language.postfixOps
+   */
+ class SecretService(implicit userToFactoryOps: User.type => UserOps.Factory) {
+ 
+-  val route: Route = namedPath("delete-test-user", "user") {
+-    delete {
+-      rejectEmptyResponseWith404 {
+-        parameter("pswd".vtrim) {
+-          case "dfsvlkdsfk368vs4gS" => complete(User.deleteUser("test@contextminds.com"))
+-          case _ => reject(BasicRejections.NotFoundRejection)
+-        }
+-      }
+-    }
+-  } ~ namedPath("purchase" / AnonymousService.secretKey, "user") {
++  val route: Route = namedPath("purchase" / AnonymousService.secretKey, "user") {
+     post {
+       toStrictEntity(10 seconds) {
+         formFields(

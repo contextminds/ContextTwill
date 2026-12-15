@@ -158,8 +158,8 @@ These would make it a failure even if Twill ends up running:
 - **Claude Desktop, claude.ai and ChatGPT connect from their providers' clouds.** The server must accept their published IP ranges. On the own-computer path they can't reach `localhost`.
   - Anthropic lists `160.79.104.0/21` and `153.61.208.0/20` ([IP addresses](https://platform.claude.com/docs/en/api/ip-addresses)).
   - OpenAI publishes a JSON list for ChatGPT connectors that changes over time ([IP egress ranges](https://developers.openai.com/api/docs/guides/ip-addresses)).
-- **Claude skills** are uploaded as a ZIP whose top level is the skill folder, via Customize → Skills → "+" → Upload, and they appear in both web and desktop. They require code execution to be turned on. Menu names change often, so the skill describes the goal and names the current path as a hint.
-- **ChatGPT skills** are available on Business, Enterprise, Edu and Healthcare plans. Desktop and web need separate uploads. Custom MCP connectors on Plus/Pro may be read-only, which blocks `knowledge_base_write`. The skill says so instead of promising it works.
+- **Claude skills** are uploaded as a ZIP whose top level is the skill folder (Claude's help page allows 200 characters for the description, and ours is longer, so `apps.md` has a short one to fall back on), via Customize → Skills → "+" → Upload, and they appear in both web and desktop. They require code execution to be turned on. Menu names change often, so the skill describes the goal and names the current path as a hint.
+- **ChatGPT skills** are available on Business, Enterprise, Edu and Healthcare plans. Desktop and web need separate uploads. Custom MCP connectors need Business, Enterprise or Edu too, and on Business only an admin can create them (checked 2026-12-15). The skill says so in the interview.
 - **Codex** loads skills from `.agents/skills/` (repository) and `~/.agents/skills/` (user). Claude Code loads them from `.claude/skills/` and `~/.claude/skills/`.
 - **Agent Skills spec:** `name` must match the folder name ([specification](https://agentskills.io/specification)).
 
@@ -261,7 +261,7 @@ The deploy skill defines a "target shell": local commands, or `ssh <user>@<host>
 - If `sudo` asks for a password, the one block of commands that needs it. The agent can't type passwords.
 - Approval for the agent's commands. Codex and Claude Code may ask before running commands, which would also interrupt the work. The agent says which kinds are coming (`docker`, `git`, `ssh`, `scp`), so the user can allow those for the session.
 
-**What the agent checks before the user leaves:** SSH and `sudo`, OS, memory and disk, whether Docker is present, an existing checkout, DNS, whether the certificate covers the name, matches its key and is still valid, whether the ports are reachable, and whether the LLM provider accepts the key.
+**What the agent checks before the user leaves:** SSH and `sudo`, OS, memory and disk, whether Docker is present, an existing checkout, DNS, whether the certificate covers the name, matches its key and is still valid, whether the ports are reachable, and whether the LLM provider accepts the key for a paid request.
 
 **The answers file.** Answers and decisions, never secrets, go into `~/twill-install/answers.md` on the computer the agent runs on. All four skills read it first, so nothing is asked twice, and a new session can continue after an interruption. A skill started on its own asks only for what the file lacks.
 
@@ -361,6 +361,8 @@ The user's prompt is, for example: *"Follow https://github.com/contextminds/Cont
 - Anthropic's published ranges, if the user connects Claude;
 - OpenAI's published list, if the user connects ChatGPT. It changes, so the skill says it needs refreshing.
 
+If the hosting provider has no firewall, the agent enforces the same list on the server. `ufw` and `firewalld` don't filter ports published by Docker, so `twill-firewall.service` adds rules to Docker's own `DOCKER-USER` chain and restores them after a restart. Only incoming connections are filtered, and Twill is published on IPv4 only.
+
 The skill explains how to update the rule when the user's IP changes. If the user wants Twill open to everyone, the agent explains SECURITY.md's warning and leaves that decision and change to them.
 
 ### `twill-connect-llm`
@@ -372,7 +374,7 @@ The choices and the key come from the interview (phase 1), and everything from "
 1. **Pick a provider.** Suggest OpenAI first, because LiteLLM passes Twill's requests through to it without translation. Offer Anthropic, Google Gemini and AWS Bedrock as well. `references/providers.md` states which ones have passed the end-to-end check, and the agent says so when one hasn't.
 2. **Pick the two models.** Propose a pair from `references/providers.md`: a cheaper, faster one as `basic` and a stronger one as `pro`. Explain what each does and roughly what it costs, with a link to the provider's price page. Both should read PDFs natively.
 3. **Set a monthly limit.** Ask how much the user wants to spend per month at most. Explain that Twill stops answering and processing documents when the limit is reached, and how to raise it.
-4. **Get the provider key.** Walk the user through creating a key in the provider's console, with billing set up, and suggest a spending limit there too. The user puts the key in `llm-credentials.env`. The agent checks it at once against the provider's free model list, which also shows whether both models are available to it. Billing problems only show up in the quick check, so phase 2 runs that as early as it can.
+4. **Get the provider key.** Walk the user through creating a key in the provider's console, with billing set up, and suggest a spending limit there too. The user puts the key in `llm-credentials.env`. The agent checks it at once: the provider's free model list shows whether the key works and both models are available to it, and one tiny paid request shows whether the account has credits. The model list alone isn't enough, because it also works on an account without credits. Phase 2 still runs the quick check as early as it can.
 5. **Write the files** under `data/litellm/`:
    - `litellm.env` (`chmod 600`): generated master key, salt key and database password, plus the provider key.
    - `config.yaml`: `basic` and `pro`, with `os.environ/…` references and no secrets.
@@ -472,7 +474,7 @@ The agent does its own part for every app first. Then one message lists everythi
 - Whether the Mac with Colima (16 GiB) covers the own-computer path.
 - Whether a ChatGPT Business account is available, and a Windows machine. Without them, those parts ship marked as untested.
 - Whether to test from a branch before main.
-- twill.contextminds.com is assumed off limits, since it holds migrated user data.
+- twill.contextminds.com is a fresh machine since 2026-12-15, set aside by the owner for this test.
 
 ## Left to the builder
 

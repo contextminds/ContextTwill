@@ -1,0 +1,18 @@
+# HTTPS for Twill, mounted into twill-apache by compose.override.yaml.
+# The *:443 part below is generated from twill-apache/settings/httpd.conf. Generate it again after an update.
+<IfModule !ssl_module>
+    LoadModule ssl_module /usr/lib/apache2/modules/mod_ssl.so
+    Listen 443
+</IfModule>
+<IfModule !socache_shmcb_module>
+    LoadModule socache_shmcb_module /usr/lib/apache2/modules/mod_socache_shmcb.so
+</IfModule>
+SSLSessionCache shmcb:${APACHE_RUN_DIR}/ssl_scache(512000)
+SSLProtocol -all +TLSv1.2 +TLSv1.3
+
+# Other host names, such as the health check's 127.0.0.1, keep using the image's own port 80 site.
+<VirtualHost *:80>
+    ServerName __HOSTNAME__
+    Redirect permanent / https://__HOSTNAME__/
+</VirtualHost>
+

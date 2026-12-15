@@ -4,6 +4,8 @@ ContextTwill (Twill or ctxTwill for short) creates and manages a shared context 
 
 ## Getting started
 
+An AI agent that can run commands, such as Codex or Claude Code, can install Twill for you. Ask it: *"Follow https://github.com/contextminds/ContextTwill/blob/main/install-instructions-for-llm.md and install Twill for me."* To install it yourself, continue below.
+
 Before you make Twill reachable from other machines, read [Running ContextTwill safely](SECURITY.md#running-contexttwill-safely).
 
 ### Requirements

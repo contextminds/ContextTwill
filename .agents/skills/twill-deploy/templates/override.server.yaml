@@ -1,0 +1,21 @@
+# Public HTTPS for a server. Merge into compose.override.yaml and replace __HOSTNAME__.
+services:
+  twill-apache:
+    ports: !override
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
+    environment:
+      MCP_OAUTH_PUBLIC_ORIGIN: "https://__HOSTNAME__"
+    volumes:
+      - type: bind
+        source: ${TWILL_DATA_DIR:-./data}/apache/tls.conf
+        target: /etc/apache2/sites-enabled/001-tls.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${TWILL_DATA_DIR:-./data}/apache/tls
+        target: /etc/apache2/tls
+        read_only: true
+        bind:
+          create_host_path: false

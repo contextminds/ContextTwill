@@ -1,0 +1,16 @@
+# Copy to data/litellm/config.yaml. It holds no secrets: keys come from litellm.env.
+# For another provider, change each `model` and `api_key` line as described in
+# ../references/providers.md. Keep the names `basic` and `pro`: Twill asks for them.
+model_list:
+  - model_name: basic
+    litellm_params:
+      model: openai/gpt-6-luna
+      api_key: os.environ/OPENAI_API_KEY
+  - model_name: pro
+    litellm_params:
+      model: openai/gpt-6-sol
+      api_key: os.environ/OPENAI_API_KEY
+
+litellm_settings:
+  # Twill waits up to 900 seconds for long document work.
+  request_timeout: 900
