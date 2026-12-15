@@ -205,9 +205,9 @@ paths:
                   maximum: 7258118400
                   description: |
                     Optional document creation date, as an INTEGER number of epoch
-                    SECONDS (see ../contracts/timestamps-formats.md). This is the date
+                    SECONDS. This is the date
                     the user confirmed in the upload form, and it is the workhorse rung
-                    of the date-derivation ladder in ../contracts/entity-dates.md: it
+                    of the date-derivation ladder in docs/contracts/entity-dates.md: it
                     becomes the document's `claimDate` (the timestamp of every status and
                     note written from this document) and the fallback for `dc:created` of
                     entities whose own date could not be extracted.
@@ -235,7 +235,7 @@ paths:
 
                     Passed through the task payload and recorded as `inputSource` in the
                     provenance metadata of `itemDate` notes
-                    (../contracts/entity-dates.md). A value outside the enum is rejected
+                    (docs/contracts/entity-dates.md). A value outside the enum is rejected
                     with 400. Absence is valid and backward compatible.
                   examples:
                     - userEdited
@@ -320,7 +320,7 @@ paths:
       summary: Infer a document's creation date from its content, before upload.
       description: |
         Best-effort pre-upload date inference used by the frontend's `llm` prefill tier
-        for the upload date field (see ../contracts/entity-dates.md and
+        for the upload date field (see docs/contracts/entity-dates.md and
         frontend-specification.md FR-012-3a). The client posts the staged file; the
         endpoint uses the document-date role of BEDROCK_MODEL_FAMILY: Claude Haiku
         through non-streaming Converse, GPT_LUNA through Bedrock Runtime Responses,
@@ -695,7 +695,7 @@ paths:
       summary: Stream assistant replies through AWS Bedrock or LiteLLM with knowledge-base tools.
       description: |
         Streams newline-delimited JSON over `text/plain`. Normal model text is
-        emitted as `{"data":"..."}` lines. Additional information may be emitted as other types of lines (`status`, `toolData`, etc.). See ./contracts/llm-chat-streaming-protocol.md for more details. Tool calls are
+        emitted as `{"data":"..."}` lines. Additional information may be emitted as other types of lines (`status`, `toolData`, etc.). See docs/contracts/llm-chat-streaming-protocol.md for more details. Tool calls are
         executed server-side and the endpoint resumes the selected model's
         conversation until the selected model returns final text. Claude uses Converse;
         configured GPT_SOL/GPT_LUNA use Bedrock Runtime Responses with AWS credentials.
@@ -703,12 +703,12 @@ paths:
         authenticates with LITELLM_API_KEY. BEDROCK_MODEL_FAMILY defaults to
         claude and accepts openai or litellm. Direct Bedrock uses AWS_REGION
         and compatible BEDROCK_*_MODEL_ID settings. See
-        ./contracts/llm-chat-streaming-protocol.md for the full role table.
+        docs/contracts/llm-chat-streaming-protocol.md for the full role table.
 
         System prompt: the workspace's `skills/{typeId}/system-prompt.txt`
         template (`typeId` = the customization's `model.typeId`; falls back to
         `skills/board/system-prompt.txt` when the folder or the file is missing,
-        see ./contracts/assistant-skill-catalog.md) frames the turn by default
+        see docs/contracts/assistant-skill-catalog.md) frames the turn by default
         (`clientName` is substituted into it). The
         optional top-level `systemPrompt` field replaces it for a single turn
         (see `ClaudeToolsRequest`). The messages array is NOT a system-prompt
@@ -723,11 +723,11 @@ paths:
         `tools: []` both arm the full catalog without an error.
 
         Tool results: the three knowledge-base retrieval tools return the item
-        view described in ./contracts/assistant-tool-results.md.
+        view described in docs/contracts/assistant-tool-results.md.
 
         Error handling: every line the endpoint emits is valid JSON, and any
         failure is reported as a single typed `{"error":"..."}` line that ends
-        the turn (see ./contracts/llm-chat-streaming-protocol.md for the full
+        the turn (see docs/contracts/llm-chat-streaming-protocol.md for the full
         envelope). PHP warnings/notices are logged server-side and never injected
         into the body, and an otherwise-fatal error is still delivered as a
         trailing `error` line instead of truncating the stream or returning HTML.
@@ -776,7 +776,7 @@ paths:
             A model/region or configuration error never invokes another answer model.
 
             The `modelSelection` debug diagnostic (see
-            contracts/llm-chat-streaming-protocol.md) reports
+            docs/contracts/llm-chat-streaming-protocol.md) reports
             `requested`/`resolved`/`mode`/`thinking` for the turn, plus additive
             family/adapter/region/effort diagnostics. LiteLLM identifies the gateway
             provider and reports reasoningMode=requested with the effort sent to
@@ -909,7 +909,7 @@ paths:
         `callClaudeAPIWithStreaming` verbatim, so the two systems this
         endpoint exists to compare differ only in how they reach material.
         The one addition is the two-phase `retrieval` envelope (see
-        ./contracts/llm-chat-streaming-protocol.md, "The `retrieval`
+        docs/contracts/llm-chat-streaming-protocol.md, "The `retrieval`
         envelope") plus, on a generating turn, the baseline's own system
         prompt grounded with the retrieved passages on the **last user
         message** — never the system block, so a consumer can hash
@@ -949,7 +949,7 @@ paths:
         is written and flushed **before** the Bedrock `Retrieve` call, a
         failed retrieve is always a mid-stream failure (`200` plus a
         trailing `error` line, no `completed` line) — see
-        ./contracts/llm-chat-streaming-protocol.md for why a `started` line
+        docs/contracts/llm-chat-streaming-protocol.md for why a `started` line
         with no `completed` line is the failure case and
         `passageCount: 0` on a `completed` line is a result.
       parameters:
@@ -1556,7 +1556,7 @@ components:
             The inferred document date in the normalized day-precision shape
             `YYYY-MM-DD`, or null when no confident date was produced (including the
             oversized/unsupported-file guards). Only day precision is returned; the
-            vaguer shapes of ../contracts/entity-dates.md come from extraction, not from
+            vaguer shapes of docs/contracts/entity-dates.md come from extraction, not from
             this endpoint.
         confidence:
           type: string
@@ -1997,7 +1997,7 @@ components:
             `{"debug": ...}` diagnostic lines may appear. With `debug`
             absent or false the stream is byte-for-byte identical to the
             non-debug contract. See
-            ./contracts/llm-chat-streaming-protocol.md, "Debug mode".
+            docs/contracts/llm-chat-streaming-protocol.md, "Debug mode".
         workspace:
           type: string
           description: Workspace id. Tool calls use `workspace:<id>`; absent value falls back to `user`.
@@ -2129,7 +2129,7 @@ components:
             additionally, `modelSelection`/`claudeApiParams` on a
             *generating* turn only (they concern model resolution and the
             call to Bedrock, neither of which happens when `generate` is
-            `false`). See ./contracts/llm-chat-streaming-protocol.md, "The
+            `false`). See docs/contracts/llm-chat-streaming-protocol.md, "The
             `retrieval` envelope". With `debug` absent or false,
             `retrieval.completed` still always carries `context` and
             `passageCount` — those two are not trace-only.
