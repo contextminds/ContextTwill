@@ -8,7 +8,7 @@ Defines what the assistant's agent can activate: the catalog of skill files asse
 
 ### Requirement: Catalog is composed of skill files, which agent-available tasks point at
 
-A workspace's skill catalog SHALL be composed of the skill files for the workspace's model type (`twill-apache/scripts/llm-api/tools/skills/{typeId}/*.md`). A skill file's name SHALL be its filename without the `.md` extension, its agent-facing description SHALL be resolved as described below, and its body — what the agent receives on activation — SHALL be the file's contents.
+A workspace's skill catalog SHALL be composed of the skill files for the workspace's model type (the `*.md` files in the `skills/` folder of the type, from the image and from the installation). A skill file's name SHALL be its filename without the `.md` extension, its agent-facing description SHALL be resolved as described below, and its body — what the agent receives on activation — SHALL be the file's contents.
 
 A configured AI task available to agents SHALL enter the catalog only through the skill file whose name matches the task's id. When no such file exists, the system SHALL record the omission in its logs and exclude the task from the catalog, leaving the rest of the catalog intact. A task's prompt SHALL NOT be used as a skill body: the prompt is what a member sends as their own message, and a skill is a workflow written for an agent.
 

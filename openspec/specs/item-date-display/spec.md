@@ -22,7 +22,7 @@ The frontend SHALL render an `itemDate`/`itemEnteredKB` property value of shape 
 - **THEN** every surface shows the text "2024-Q2", never a specific day in that quarter
 
 ### Requirement: createdAt serves ordering only
-`dc:created` (the inherent timestamp `createdAt`) SHALL serve ordering only in the workspace templates shipped in `twill-apache/lifecycle/`: they MUST NOT name `createdAt` in `cardLayout.datePropertyId` or `itemDetail.propertyOrder`, where they use `itemDate` or another declared date. Views that list the newest items first SHALL order by `createdAt desc`, which follows the date the item is about. `itemDate` MUST NOT be used in `orderBy`, because its values have mixed shapes and don't sort.
+`dc:created` (the inherent timestamp `createdAt`) SHALL serve ordering only in the workspace templates shipped in `customizations/`: they MUST NOT name `createdAt` in `cardLayout.datePropertyId` or `itemDetail.propertyOrder`, where they use `itemDate` or another declared date. Views that list the newest items first SHALL order by `createdAt desc`, which follows the date the item is about. `itemDate` MUST NOT be used in `orderBy`, because its values have mixed shapes and don't sort.
 
 #### Scenario: Card shows itemDate, sorts by createdAt
 - **WHEN** a dashboard view renders items with `orderBy: createdAt desc` and `cardLayout.datePropertyId: itemDate`
@@ -33,11 +33,11 @@ The frontend SHALL render an `itemDate`/`itemEnteredKB` property value of shape 
 - **THEN** the decision appears at its 2019 position in newest-first lists and its card shows "2019", not an upload date
 
 ### Requirement: Shipped templates declare the date properties
-Every workspace template in `twill-apache/lifecycle/` SHALL declare `itemDate` and `itemEnteredKB` as node properties with `role: dateTime`, datatype `string`, and English and Czech labels, and SHALL assign both to every item type. The templates MUST pass `validate-customization.py`.
+Every workspace template in `customizations/` SHALL declare `itemDate` and `itemEnteredKB` as node properties with `role: dateTime`, datatype `string`, and English and Czech labels, and SHALL assign both to every item type. The templates MUST pass `validate-customization.py`.
 
 #### Scenario: Validation passes
-- **WHEN** `python3 twill-apache/lifecycle/validate-customization.py twill-apache/lifecycle/*.customization.json` runs
-- **THEN** it reports every file as OK
+- **WHEN** `python3 twill-apache/lifecycle/validate-customization.py customizations` runs
+- **THEN** it reports every type as OK
 
 ### Requirement: The origin of a date is not shown
 Cards, tables and the item detail SHALL show the date value alone. They MUST NOT fail or show a placeholder because the metadata that records where the date came from is present or missing.

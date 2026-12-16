@@ -1,3 +1,13 @@
+# Collect the extraction prompts of each bundled type. The folder customizations/ of the
+# repository is a separate build context, see compose.yaml.
+FROM python:3.12-slim AS type-prompts
+COPY --from=customizations . /source
+RUN mkdir /prompts && cd /source && \
+    for type_dir in */; do \
+      type_id="${type_dir%/}" && \
+      cp -a "$type_id/prompts" "/prompts/$type_id" || exit 1; \
+    done
+
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -17,6 +27,7 @@ RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/wh
     mkdir emb-model
 
 COPY prompts ./default-prompts
+COPY --from=type-prompts /prompts/ ./default-prompts/
 COPY generated_grpc ./generated_grpc
 COPY cm ./cm
 COPY api.py ./

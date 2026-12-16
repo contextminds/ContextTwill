@@ -195,6 +195,8 @@ Run `docker compose --env-file local.env up -d twill-api` to apply the mount. Re
 
 Twill bundles five workspace templates: `board`, `clinic-rules-compliance-2`, `personal`, `product-dev`, and `school`. At startup, it creates missing `customization.json` files and fills missing or empty `prompts/` and `skills/` directories under `data/customizations/<typeId>/`. Existing JSON files and nonempty asset directories are preserved across restarts and image upgrades.
 
+Always edit the files under `data/customizations/`. The [customizations/](customizations/) folder of the repository is only the source for the images, and a running installation doesn't read it.
+
 Copy a template to create your own. If you set `TWILL_DATA_DIR`, use that path in place of `data`. On Linux, give your operator account write access if Docker created the directory as root. Keep the directories traversable and the files readable by the containers.
 
 ```bash
@@ -204,7 +206,7 @@ cp -n data/customizations/product-dev/customization.json data/customizations/my-
 
 Edit the new file and set `model.typeId` to `my-type` to match the directory name, which identifies the template.
 
-Add optional `prompts/` and `skills/` subdirectories under your type. Use the bundled [prompt examples](twill-ml/prompts/) (`.txt` and `.json`) and [skill examples](twill-apache/scripts/llm-api/tools/skills/) (`.md` and `system-prompt.txt`) as starting points. Edits to an existing prompt or skill file are picked up on the next read.
+Add optional `prompts/` and `skills/` subdirectories under your type. Use the prompts (`.txt` and `.json`) and skills (`.md` and `system-prompt.txt`) of the bundled types as starting points. They are in `data/customizations/` after the first start. Edits to an existing prompt or skill file are picked up on the next read.
 
 Restart the affected service after adding, renaming, or removing a prompt or skill file. If other entries remain in the directory, the service uses the image default or usual fallback for a removed override. To restore a full set of bundled files on the host, empty that asset directory before restarting the service.
 

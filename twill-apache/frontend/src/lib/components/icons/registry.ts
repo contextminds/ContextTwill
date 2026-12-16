@@ -39,7 +39,7 @@ import Wrench from './Wrench.svelte';
 /**
  * Generic icon-token registry (feature 004 research D-010: "icons are opaque tokens").
  *
- * `twill-apache/lifecycle/*.customization.json` presentation config (`itemType.icon`,
+ * `customizations/<typeId>/customization.json` presentation config (`itemType.icon`,
  * `presentation.fallback.icon`, node-property-value icons, …) carries icon identity as
  * free-form kebab-case strings the frontend never assigns meaning to (Constitution I: no
  * domain concept — including a specific icon name — is special-cased in code). This registry
@@ -50,7 +50,7 @@ import Wrench from './Wrench.svelte';
  * `constructor`, `toString`, `__proto__`, … — to leak through a lookup) and frozen, so it is
  * safe to index directly; `resolveIcon` additionally guards every lookup with
  * `Object.hasOwn` for defense in depth. Coverage is the vocabulary of the
- * templates in `twill-apache/lifecycle/`: known tokens reuse an existing house-style icon where
+ * templates in `customizations/`: known tokens reuse an existing house-style icon where
  * its shape already matches (`alert-triangle` → the existing `Warning` triangle, `shield-check`
  * → the existing `ShieldCheck` shield) and otherwise ship a new Phosphor-style component (see
  * `ATTRIBUTION.md`). `'circle'` doubles as the registry's own built-in fallback-of-last-resort

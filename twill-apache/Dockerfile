@@ -58,6 +58,17 @@ RUN find vendor -depth \( -name '.*' -o -name bin -o -name Tests -o -name tests 
     composer dump-autoload --no-dev --optimize --no-interaction --no-scripts && \
     composer check-platform-reqs --no-dev
 
+# Collect the skills and the template of each bundled type. The folder customizations/ of
+# the repository is a separate build context, see compose.yaml.
+FROM apache-base AS type-files
+COPY --from=customizations . /source
+RUN mkdir /skills /templates && cd /source && \
+    for type_dir in */; do \
+      type_id="${type_dir%/}" && \
+      cp -a "$type_id/skills" "/skills/$type_id" && \
+      cp -a "$type_id/customization.json" "/templates/$type_id.customization.json" || exit 1; \
+    done
+
 # Start from the common runtime base, without Composer, unzip, or build caches.
 FROM apache-base AS runtime
 COPY --from=frontend-build /build/frontend/build/ /var/www/html/
@@ -66,9 +77,10 @@ COPY local-scripts/ /var/www/html/local-scripts/
 COPY settings/httpd.conf /etc/apache2/sites-enabled/000-default.conf
 COPY settings/security.conf /etc/apache2/conf-enabled/twill-security.conf
 COPY lifecycle/ /opt/twill/lifecycle/
-RUN find /var/www/html/scripts /var/www/html/local-scripts -type d -exec chmod 755 {} + && \
-    find /var/www/html/scripts /var/www/html/local-scripts -type f -exec chmod 644 {} + && \
-    mv /var/www/html/scripts/llm-api/tools/skills /opt/twill/default-skills && \
+COPY --from=type-files /templates/ /opt/twill/lifecycle/
+COPY --from=type-files /skills/ /opt/twill/default-skills/
+RUN find /var/www/html/scripts /var/www/html/local-scripts /opt/twill/default-skills -type d -exec chmod 755 {} + && \
+    find /var/www/html/scripts /var/www/html/local-scripts /opt/twill/default-skills -type f -exec chmod 644 {} + && \
     chmod 755 /opt/twill/lifecycle/entrypoint /opt/twill/lifecycle/healthcheck \
         /opt/twill/lifecycle/apply-customizations.sh && \
     printf 'ready\n' > /opt/twill/ready.txt

@@ -21,6 +21,7 @@ ContextTwill is maintained by a small team, so replies to issues and pull reques
 | `twill-doc2pdf` | Office-to-PDF conversion and PDF splitting |
 | `twill-opensearch` | OpenSearch image used for full-text and vector search |
 | `twill-test` | Acceptance-test runner and the API contracts in `contracts/` |
+| `customizations` | The bundled types of workspaces: template, extraction prompts and assistant skills of each |
 
 The [README](README.md) describes what each service does.
 
@@ -35,6 +36,14 @@ The [README](README.md) describes what each service does.
    ```
 
    For `twill-doc2pdf`, add `--profile doc2pdf-build` to the build command. The backend starts conversion containers on demand, so it picks up the new image without a restart.
+
+The images of `twill-ml` and `twill-apache` also contain the files in `customizations/`. The build puts them in place, so the services don't find them when you start them from their source folders. Compose passes the folder to the build. If you build without Compose, pass it yourself:
+
+```bash
+docker build --build-context customizations=customizations twill-ml
+```
+
+An existing installation keeps its own copies in `data/customizations/`. To try a changed prompt, skill or template, change it there too, or remove the copy and restart the service.
 
 ### Frontend
 

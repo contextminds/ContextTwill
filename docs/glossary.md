@@ -291,7 +291,7 @@ The fixed structure that every domain model conforms to. It defines the customiz
 
 ### Core Domain Model
 
-One instantiation of the [Metamodel](#metamodel) for a specific domain: the concrete item types, node properties, status values, and views of that domain. The [Customization File](#customization-file) is its authoritative, machine-readable encoding. For an example, see the core domain model of board governance in [board.customization.json](../twill-apache/lifecycle/board.customization.json).
+One instantiation of the [Metamodel](#metamodel) for a specific domain: the concrete item types, node properties, status values, and views of that domain. The [Customization File](#customization-file) is its authoritative, machine-readable encoding. For an example, see the core domain model of board governance in [the `board` template](../customizations/board/customization.json).
 
 ### Customization File
 
@@ -299,7 +299,7 @@ The per-workspace configuration file `customization.json`. It is organized into 
 
 Its readers treat it as read-only, with these exceptions: from workspace administration, the workspace owner or a workspace admin can change the [Content Language](#content-language) (the `kbLanguage.default` key) or apply another template, and renaming the workspace updates `workspaceName`. Each of these rewrites the document and preserves what it doesn't change.
 
-[customization.schema.json](../twill-apache/lifecycle/customization.schema.json) is the schema of the file. The templates next to it are complete examples.
+[customization.schema.json](../twill-apache/lifecycle/customization.schema.json) is the schema of the file. The templates in [customizations/](../customizations/) are complete examples.
 
 Its `aiTasks` section declares the workspace's [AI Tasks](#ai-task); each carries a [Task Audience](#task-audience), and those available to agents join the workspace's [Skill Catalog](#skill-catalog).
 
@@ -307,7 +307,7 @@ The file is exchanged whole as the workspace settings document via `GET`/`PUT /a
 
 ### Customization Bundle
 
-Everything selected by one model type (`model.typeId` in a [Customization File](#customization-file)): the Customization File itself, the extraction prompts for that type in `twill-ml/prompts/`, and the assistant's skill files and system prompt for that type in `twill-apache/scripts/llm-api/tools/skills/`. The three are written by hand and share Item Type, Node Property, value and AI Task ids. A missing part falls back silently. See [customization-authoring.md](customization-authoring.md).
+Everything selected by one model type (`model.typeId` in a [Customization File](#customization-file)): the Customization File itself, the extraction prompts for that type, and the assistant's skill files and system prompt for that type. The bundles that come with Twill are in `customizations/<typeId>/`. The three parts are written by hand and share Item Type, Node Property, value and AI Task ids. A missing part falls back silently. See [customization-authoring.md](customization-authoring.md).
 
 ### Knowledge Base Kind
 

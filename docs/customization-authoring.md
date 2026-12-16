@@ -26,11 +26,11 @@ Terms used here:
 
 Everything selected by one `model.typeId`:
 
-| Part | Bundled with the image | Operator override | Read at run time from | When missing |
+| Part | Bundled types, in the repository | In an installation | Read at run time from | When missing |
 | --- | --- | --- | --- | --- |
-| Workspace template | `twill-apache/lifecycle/<typeId>.customization.json` | `data/customizations/<typeId>/customization.json` | `/opt/twill/customizations/<typeId>/customization.json`, through `GET /scripts/customizations.php` | the type is not offered when creating a workspace |
-| Extraction prompts | `twill-ml/prompts/<typeId>/` | `data/customizations/<typeId>/prompts/` | `/app/prompts/<typeId>/` in `twill-ml`. twill-apache sends `prompts_folder = prompts/<typeId>` with every extraction request | per file: the file of the same name in `twill-ml/prompts/` |
-| Assistant skills and persona (`*.md` skills, `system-prompt.txt`) | `twill-apache/scripts/llm-api/tools/skills/<typeId>/` | `data/customizations/<typeId>/skills/` | `/var/www/html/scripts/llm-api/tools/skills/<typeId>/` in `twill-apache`, chosen by `SkillCatalog::skillsDir()` | the whole folder, or `system-prompt.txt` alone: `skills/board` |
+| Workspace template | `customizations/<typeId>/customization.json` | `data/customizations/<typeId>/customization.json` | `/opt/twill/customizations/<typeId>/customization.json`, through `GET /scripts/customizations.php` | the type is not offered when creating a workspace |
+| Extraction prompts | `customizations/<typeId>/prompts/` | `data/customizations/<typeId>/prompts/` | `/app/prompts/<typeId>/` in `twill-ml`. twill-apache sends `prompts_folder = prompts/<typeId>` with every extraction request | per file: the file of the same name in `twill-ml/prompts/` |
+| Assistant skills and persona (`*.md` skills, `system-prompt.txt`) | `customizations/<typeId>/skills/` | `data/customizations/<typeId>/skills/` | `/var/www/html/scripts/llm-api/tools/skills/<typeId>/` in `twill-apache`, chosen by `SkillCatalog::skillsDir()` | the whole folder, or `system-prompt.txt` alone: `skills/board` |
 
 `data` is the default host directory. With `TWILL_DATA_DIR` set, use that path instead.
 
@@ -39,6 +39,11 @@ Every fallback is silent at run time. A workspace whose stored document is unusa
 `twill-apache/scripts/default.customization.json` (type id `board`).
 
 ### How the parts reach the running services
+
+The bundled types are in `customizations/` of the repository, with the same layout as in an
+installation. They are built into the images of `twill-ml` and `twill-apache`. A change there has
+an effect only in images built afterwards, and an installation that already has its own copies keeps
+them.
 
 The `twill-ml` and `twill-apache` containers run `apply-customizations.sh` on every start, before
 the service starts:
@@ -211,8 +216,8 @@ python3 twill-apache/lifecycle/check-customization.py data/customizations
 ### Validating the Customization File and the folder layout
 
 Instead of the whole customizations folder, the argument can be one type folder
-(`data/customizations/<typeId>`) or individual files such as
-`twill-apache/lifecycle/*.customization.json`. The script checks:
+(`data/customizations/<typeId>`) or an individual Customization File. To check the bundled types in
+the repository, use `customizations` as the argument. The script checks:
 
 - the document against `twill-apache/lifecycle/customization.schema.json`, if the Python package
   `jsonschema` is installed (`pip install jsonschema`); otherwise it skips this check and says so;
@@ -232,14 +237,15 @@ changes nothing.
 
 `check-customization.py` checks the [names that must agree](#names-that-must-agree) and the
 fallbacks. It compares each Customization File with the prompts and skills its workspaces get,
-assembled the way start-up assembles them: the type's bundled files from `twill-ml/prompts/` and
-`twill-apache/scripts/llm-api/tools/skills/`, the eligible override files linked over them, and the
-root prompts or the `board` skills where the type has none.
+assembled the way start-up assembles them: the type's bundled files from `customizations/<typeId>/`,
+the eligible override files linked over them, and the root prompts or the `board` skills where the
+type has none.
 
 Its arguments work like the validator's. A type folder, or a customizations folder, uses that
-folder's overrides. A loose JSON file, such as a bundled template in `twill-apache/lifecycle/`, is
-compared with the bundled files only, unless `--customizations <folder>` names the overrides to
-apply. Findings name the file they come from, with `(override)` for an operator's file:
+folder's overrides. With `customizations`, the folder of the bundled types, there are none to apply.
+A loose JSON file is compared with the bundled files only, unless `--customizations <folder>` names
+the overrides to apply. Findings name the file they come from, with `(override)` for an operator's
+file:
 
 - `MISMATCH`: the parts disagree. A type, property, value or task is named on one side only, a
   system prompt uses a token other than `${clientName}`, or a prompt or skill contains the literal
@@ -253,12 +259,12 @@ It reports and does not refuse: it exits 0 whenever it could run, 1 with `--stri
 is textual, so a finding is a prompt to look. When a difference is intended, record it with the
 customization instead of changing the prompt to silence it.
 
-The bundled templates declare `"$schema": "./customization.schema.json"`, which resolves in
-`twill-apache/lifecycle/`. In a seeded copy under `data/customizations/<typeId>/` it does not
-resolve. That only affects editor hints, not the validator or the services.
+The bundled templates declare `"$schema": "../../twill-apache/lifecycle/customization.schema.json"`,
+which resolves in `customizations/<typeId>/` of the repository. In a seeded copy under
+`data/customizations/<typeId>/` it does not resolve. That only affects editor hints, not the
+validator or the services.
 
 ## Reference
 
-`product-dev` is the customization to copy from: `twill-apache/lifecycle/product-dev.customization.json`,
-`twill-ml/prompts/product-dev/` and `twill-apache/scripts/llm-api/tools/skills/product-dev/`. They pass
+[`product-dev`](../customizations/product-dev/) is the customization to copy from. It passes
 `check-customization.py` with no findings. For a personal knowledge base, start from `personal`.

@@ -1,6 +1,6 @@
 # Entity dates
 
-How dates are derived, stored, and compared for [KB Items](../glossary.md#kb-item-or-just-item). This contract binds the document upload in the frontend, the PHP scripts that ingest documents and map them into graphs (`twill-apache/scripts/docmap-api/`), the extraction prompts (`twill-ml/prompts/`), and every consumer that reads `dc:created` or the `itemDate` / `itemEnteredKB` [Node Properties](../glossary.md#node-property).
+How dates are derived, stored, and compared for [KB Items](../glossary.md#kb-item-or-just-item). This contract binds the document upload in the frontend, the PHP scripts that ingest documents and map them into graphs (`twill-apache/scripts/docmap-api/`), the extraction prompts (`twill-ml/prompts/` and `customizations/<typeId>/prompts/`), and every consumer that reads `dc:created` or the `itemDate` / `itemEnteredKB` [Node Properties](../glossary.md#node-property).
 
 The problem it solves: a document uploaded today may describe a decision made in 2019. Upload time, file timestamps, and the date the item itself carries are three different things, and only the last one is what a user means by "when is this item from". This contract keeps them separate, derives one always-present sort key from them, and records where each displayed date came from.
 

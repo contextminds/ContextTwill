@@ -76,6 +76,8 @@ services:
     image: twill-ml:2
     build:
       context: ./twill-ml
+      additional_contexts:
+        customizations: ./customizations
     restart: unless-stopped
     depends_on:
       twill-opensearch:
@@ -184,6 +186,8 @@ services:
     image: twill-apache:2
     build:
       context: ./twill-apache
+      additional_contexts:
+        customizations: ./customizations
     restart: unless-stopped
     depends_on:
       twill-postgresql:

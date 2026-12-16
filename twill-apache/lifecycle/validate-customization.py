@@ -5,15 +5,15 @@ Usage, from the repository root:
 
   python3 twill-apache/lifecycle/validate-customization.py data/customizations
   python3 twill-apache/lifecycle/validate-customization.py data/customizations/my-type
-  python3 twill-apache/lifecycle/validate-customization.py twill-apache/lifecycle/*.customization.json
+  python3 twill-apache/lifecycle/validate-customization.py customizations
 
 Each argument is one of:
   * a customizations root (the folder mounted at /opt/twill/customizations, by default
-    data/customizations): every type folder in it is checked;
+    data/customizations, or customizations/ in the repository, the source of the bundled
+    types): every type folder in it is checked;
   * one type folder, <root>/<typeId>/, holding customization.json and optional prompts/
     and skills/ folders;
-  * a single JSON file: a bundled template twill-apache/lifecycle/<typeId>.customization.json,
-    a <typeId>/customization.json, or any other Customization File.
+  * a single JSON file: a <typeId>/customization.json or any other Customization File.
 
 Checks:
   * JSON Schema (customization.schema.json beside this script), when the Python package
@@ -39,7 +39,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SCHEMA_PATH = os.path.join(HERE, "customization.schema.json")
 TYPE_ID_RE = re.compile(r"\A[A-Za-z0-9_-]+\Z")  # customizations.php isCustomizationType()
 TEMPLATE_NAME = "customization.json"
-BUNDLED_SUFFIX = ".customization.json"
 SUPPORTED_SCHEMA_MAJOR = 1  # WorkspaceCustomization::SUPPORTED_SCHEMA_MAJOR
 # Prompt files twill-ml reads; taken from twill-ml/prompts when this checkout has it.
 KNOWN_PROMPT_STEMS_FALLBACK = {
@@ -358,19 +357,11 @@ def check_type_dir(type_dir, schema_validator, from_root):
 def check_file(path, schema_validator):
     errors, warnings = [], []
     doc = check_document(path, schema_validator, errors)
-    base = os.path.basename(path)
     if doc is not None and is_valid_document(doc) is None:
         tid = type_id_of(doc)
         if not (isinstance(tid, str) and TYPE_ID_RE.match(tid)):
             warnings.append(f"model.typeId {tid!r} is missing or malformed: the workspace gets the "
                             f"board prompts and skills")
-        in_lifecycle = os.path.basename(os.path.dirname(os.path.abspath(path))) == "lifecycle"
-        if in_lifecycle and base.endswith(BUNDLED_SUFFIX) and base != BUNDLED_SUFFIX:
-            stem = base[: -len(BUNDLED_SUFFIX)]
-            if stem != tid:
-                errors.append(f"model.typeId {tid!r} differs from the file name {stem!r}: "
-                              f"start-up seeds it as template {stem!r}, which customizations.php "
-                              f"answers 500 for")
     return errors, warnings
 
 

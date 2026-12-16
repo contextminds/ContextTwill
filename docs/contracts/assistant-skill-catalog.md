@@ -13,9 +13,10 @@ those requests produce).
 
 ## Composition
 
-**Every catalog entry is a skill file.** The catalog is built from
-`twill-apache/scripts/llm-api/tools/skills/{typeId}/*.md`: a skill's name is its filename without
-`.md`, and its body — what `activate_skill` returns — is the file's contents.
+**Every catalog entry is a skill file.** The catalog is built from `skills/{typeId}/*.md`, the
+skill files of the workspace's type: a skill's name is its filename without `.md`, and its body —
+what `activate_skill` returns — is the file's contents. The files of the bundled types come from
+`customizations/{typeId}/skills/` in the repository.
 
 An `aiTasks[]` entry **available to agents is a pointer to the file named `{task.id}.md`**, not a
 skill of its own. Its `prompt` is never a skill body: a prompt is one or two sentences a user

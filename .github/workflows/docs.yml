@@ -21,4 +21,4 @@ jobs:
       - name: Validate OpenSpec specs and changes
         run: npx --yes @fission-ai/openspec@1.11.0 validate --all --strict
       - name: Check links and skills
-        run: uvx --with pyyaml pytest .agents/tests -q
+        run: uvx --with pyyaml --with jsonschema pytest .agents/tests -q

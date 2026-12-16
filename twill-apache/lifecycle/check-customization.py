@@ -4,20 +4,20 @@
 A customization is the three parts selected by one model.typeId (see
 docs/customization-authoring.md):
 
-  * the Customization File            twill-apache/lifecycle/<typeId>.customization.json,
-                                      or <customizations>/<typeId>/customization.json
-  * the extraction prompts            twill-ml/prompts/<typeId>/, overlaid by
+  * the Customization File            <customizations>/<typeId>/customization.json
+  * the extraction prompts            customizations/<typeId>/prompts/, overlaid by
                                       <customizations>/<typeId>/prompts/
-  * the assistant skills and persona  twill-apache/scripts/llm-api/tools/skills/<typeId>/,
-                                      overlaid by <customizations>/<typeId>/skills/
+  * the assistant skills and persona  customizations/<typeId>/skills/, overlaid by
+                                      <customizations>/<typeId>/skills/
 
-<customizations> is the folder mounted at /opt/twill/customizations (by default
-data/customizations). The prompts and skills are compared as container start-up
-(apply-customizations.sh) assembles them: the bundled files of the type, with every
-eligible override file linked over them, and the usual fallbacks (root prompts per file,
-the board skills folder) where the type has none. The three parts are written by hand and
-nothing at run time compares them, so their vocabularies drift. This script reports where
-they differ. It reads files only.
+customizations/ in the repository holds the bundled types. <customizations> is the folder
+mounted at /opt/twill/customizations (by default data/customizations), or customizations/
+itself. The prompts and skills are compared as container start-up (apply-customizations.sh)
+assembles them: the bundled files of the type, with every eligible override file linked
+over them, and the usual fallbacks (root prompts in twill-ml/prompts/ per file, the board
+skills folder) where the type has none. The three parts are written by hand and nothing at
+run time compares them, so their vocabularies drift. This script reports where they differ.
+It reads files only.
 
 Checks include item types, node properties and values, prompt variables, skill tasks,
 embedded company names, and organization wording in personal customizations. Unknown kbKind
@@ -30,9 +30,9 @@ Findings:
 
 Each argument is a customizations folder (every type folder with a customization.json in
 it is checked), one type folder, or a JSON file. A type folder or its customization.json
-uses the overrides of its own customizations folder. Any other JSON file, such as a bundled
-template, is compared with the bundled prompts and skills only, unless --customizations
-names a customizations folder whose overrides apply.
+uses the overrides of its own customizations folder; in customizations/ of the repository
+there are none. Any other JSON file is compared with the bundled prompts and skills only,
+unless --customizations names a customizations folder whose overrides apply.
 
 Exit status: 0 when the check ran (findings or not), 1 with --strict when there is any
 MISMATCH or FALLBACK, 2 when a check could not run (unreadable file, folder not found).
@@ -40,7 +40,7 @@ MISMATCH or FALLBACK, 2 when a check could not run (unreadable file, folder not 
 Usage, from the repository root:
   python3 twill-apache/lifecycle/check-customization.py data/customizations
   python3 twill-apache/lifecycle/check-customization.py data/customizations/my-type
-  python3 twill-apache/lifecycle/check-customization.py twill-apache/lifecycle/board.customization.json
+  python3 twill-apache/lifecycle/check-customization.py customizations
   python3 twill-apache/lifecycle/check-customization.py FILE --customizations data/customizations --strict
 """
 import argparse
@@ -111,7 +111,10 @@ class Layout:
 
     def __init__(self, repo, customizations=None):
         self.prompts_root = os.path.join(repo, "twill-ml", "prompts")
-        self.skills_root = os.path.join(repo, "twill-apache", "scripts", "llm-api", "tools", "skills")
+        self.bundled_root = os.path.join(repo, "customizations")
+        # The source folder of the bundled types doesn't override itself.
+        if customizations and os.path.realpath(customizations) == os.path.realpath(self.bundled_root):
+            customizations = None
         self.customizations = customizations
 
     def override_dir(self, type_id, asset_dir):
@@ -128,8 +131,7 @@ class Layout:
     def files(self, type_id, asset_dir):
         """{name: (path, label)} as start-up assembles <asset_dir>/<type_id>/, and whether the
         folder exists at run time at all."""
-        root = self.prompts_root if asset_dir == "prompts" else self.skills_root
-        bundled = os.path.join(root, type_id)
+        bundled = os.path.join(self.bundled_root, type_id, asset_dir)
         result, exists = {}, False
         if os.path.isdir(bundled):
             exists = True
@@ -379,15 +381,14 @@ def main():
     ap.add_argument("paths", nargs="+", metavar="PATH",
                     help="a customizations folder, a type folder, or a Customization File")
     ap.add_argument("--repo", default=os.path.normpath(os.path.join(HERE, "..", "..")),
-                    help="repository root holding twill-ml and twill-apache (default: this checkout)")
+                    help="repository root holding customizations and twill-ml (default: this checkout)")
     ap.add_argument("--customizations", metavar="DIR",
                     help="customizations folder whose overrides apply to loose JSON files")
     ap.add_argument("--strict", action="store_true", help="exit 1 on any MISMATCH or FALLBACK")
     args = ap.parse_args()
 
     for label, path in (("twill-ml prompts", os.path.join(args.repo, "twill-ml", "prompts")),
-                        ("twill-apache skills", os.path.join(args.repo, "twill-apache", "scripts",
-                                                             "llm-api", "tools", "skills"))):
+                        ("bundled customizations", os.path.join(args.repo, "customizations"))):
         if not os.path.isdir(path):
             print(f"cannot run: {label} folder not found at {path}", file=sys.stderr)
             return 2
