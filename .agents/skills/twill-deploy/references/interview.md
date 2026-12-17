@@ -30,7 +30,7 @@ How to handle the answers:
 
 After the first checks, send one list with only the points that apply:
 
-1. **The LLM key.** Open the `llm-credentials.env` you prepared for them (`open -t` on macOS, `xdg-open` on Linux, `notepad.exe` from WSL), and give its path too, where to create the key, and to add credits.
+1. **The LLM key.** Open the `llm-credentials.env` you prepared for them (`open -t` on macOS, `xdg-open` on Linux, `notepad` on Windows), and give its path too, where to create the key, and to add credits.
 2. **The firewall,** if the provider has one: allow TCP 80 and 443 from the list below and nothing else. Keep port 22 as it is.
 3. **Docker Desktop, Colima or OrbStack** on macOS and Windows: installed, running, with at least 8 GB of memory.
 4. **Commands that need their password.** If `sudo -n true` fails on the target, give them one block to paste into a terminal there. It contains everything in [platforms.md](platforms.md) for their system that uses `sudo`, including the `docker` group, and the address filter if it's needed (copy `twill-firewall.service` to the server's `/tmp` first). Nothing later needs `sudo`. Never ask for the password itself. Afterwards, check the results instead of `sudo`: `docker run --rm hello-world`, `sysctl -n vm.max_map_count`, `systemctl is-active twill-firewall`.

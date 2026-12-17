@@ -78,6 +78,6 @@ On Macs with Apple chips, the part that converts Office documents runs in emulat
 
 ## Windows
 
-Docker Desktop with the WSL 2 backend. Keep Twill's folder inside the Linux file system (`~/ContextTwill` in WSL), not under `/mnt/c`, and run all commands in WSL.
+Docker Desktop, with at least 8 GB of memory for Docker. The user installs and starts it in phase 1. Run all commands in Git Bash, which comes with Git for Windows.
 
 **Status:** not tested with these skills yet.

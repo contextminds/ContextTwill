@@ -21,7 +21,7 @@ Before you make Twill reachable from other machines, read [Running ContextTwill 
 
 ### Requirements
 
-- Docker Engine with Linux containers and Docker Compose v2. On Windows, use Docker Desktop with WSL integration and run the commands below in a Linux/WSL Bash shell.
+- Docker Engine with Linux containers and Docker Compose v2. On Windows, use Docker Desktop and run the commands below in Git Bash, which comes with Git for Windows.
 - Internet access for image and package downloads, plus access to your selected LLM provider.
 - For a few users and occasional use of one doc2pdf container, budget approximately **6 GiB of RAM available to Docker** (3.5 GiB in default OpenSearch/ML/backend limits, up to 2 GiB for doc2pdf, plus PostgreSQL, Apache, and overhead). For higher load with up to three concurrent doc2pdf containers, budget **12 GiB or more**.
 - On the Linux Docker Engine host, set `vm.max_map_count` to at least `262144`, for example with `sudo sysctl -w vm.max_map_count=262144`. [OpenSearch](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/index/) needs this limit for memory-mapped index files and can fail to start if it is too low. For Docker Desktop, apply this in the daemon's Linux VM.
