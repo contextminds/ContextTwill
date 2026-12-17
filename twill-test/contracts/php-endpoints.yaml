@@ -1352,6 +1352,12 @@ paths:
         are mirrored as `structuredContent`), `text` results become a plain
         text block, `document` results become a base64 embedded resource. Tool
         results whose payload carries an `error` key are flagged `isError`.
+
+        A `json` result that contains item URIs also carries the string
+        `itemLinkPrefix`. Followed by an item's unchanged `uri`, it is the
+        address of the item's page in the web app. It is absent without a
+        `workspace` or without a valid public origin
+        (`MCP_OAUTH_PUBLIC_ORIGIN`).
       parameters:
         - name: workspace
           in: query

@@ -572,6 +572,72 @@ def assistant(c):
     assert "alice" in "".join(text).lower(), "Assistant missed the known owner fact"
 
 
+class Mcp:
+    """One MCP session against the knowledge-base endpoint, for a workspace or without one."""
+
+    def __init__(self, c, workspace=None):
+        self.c, self.params, self.headers, self.id = c, {"workspace": workspace} if workspace else None, {}, 0
+        version = "2025-03-26"
+        response, _ = self.send("initialize", {"protocolVersion": version, "capabilities": {},
+                                               "clientInfo": {"name": "twill-test", "version": "1.0.0"}})
+        self.headers = {"Mcp-Session-Id": response.headers["Mcp-Session-Id"], "Mcp-Protocol-Version": version}
+        self.post({"jsonrpc": "2.0", "method": "notifications/initialized"}, expected=(202,))
+
+    def post(self, message, **kwargs):
+        return self.c.api.call("mcpJsonRpc", params=self.params, json_body=message,
+                               headers={"Accept": "application/json, text/event-stream", **self.headers}, **kwargs)
+
+    def send(self, method, params):
+        self.id += 1
+        response = self.post({"jsonrpc": "2.0", "id": self.id, "method": method, "params": params})
+        text = response.content.decode("utf-8")
+        if response.headers.get("Content-Type", "").startswith("text/event-stream"):
+            text = next(line[5:] for line in text.splitlines() if line.startswith("data:") and '"id"' in line)
+        message = json.loads(text)
+        assert "result" in message, method + ": MCP returned a protocol error"
+        return response, message["result"]
+
+    def tool(self, name, **arguments):
+        """The JSON payload of a tool call, checked to be the same as text and as structured content."""
+        _, result = self.send("tools/call", {"name": name, "arguments": arguments})
+        payload = json.loads(result["content"][0]["text"])
+        assert result["structuredContent"] == payload, name + ": text and structured content differ"
+        return payload
+
+    def descriptions(self):
+        _, result = self.send("tools/list", {})
+        return {tool["name"]: tool["description"] for tool in result["tools"]}
+
+
+def mcp_item_links(c):
+    """Results with items carry the prefix that turns an item's uri into a link to its page."""
+    challenge = c.api.call("mcpJsonRpc", actor=None, json_body={"jsonrpc": "2.0", "id": 1, "method": "ping"},
+                           expected=(401,)).headers["WWW-Authenticate"]
+    metadata = re.search(r'resource_metadata="([^"]+)"', challenge)
+    assert metadata, "The MCP endpoint names no public origin; check MCP_OAUTH_PUBLIC_ORIGIN"
+    origin = urlsplit(metadata.group(1))
+    prefix = f"{origin.scheme}://{origin.netloc}/w/{c.workspace}/resource?uri="
+
+    mcp = Mcp(c, c.workspace)
+    details = mcp.tool("knowledge_base_get_item_details", item_uris=[str(CEDAR)])
+    assert [item["uri"] for item in details["items"]] == [str(CEDAR)]
+    assert details.get("itemLinkPrefix") == prefix, "Item details carry no or a wrong itemLinkPrefix"
+    assert json.dumps(details).count("/resource?uri=") == 1, "The link prefix is repeated in the result"
+    assert "itemLinkPrefix" not in mcp.tool("get_current_datetime")
+    assert "itemLinkPrefix" not in mcp.tool("knowledge_base_get_item_details", item_uris=[])
+
+    item_tools = {"knowledge_base_open_topics_overview", "knowledge_base_get_items",
+                  "knowledge_base_get_item_details", "knowledge_base_get_strategy_context"}
+    descriptions = mcp.descriptions()
+    assert ({name for name, text in descriptions.items() if "itemLinkPrefix" in text}
+            == item_tools & descriptions.keys()), "Not exactly the tools that return items explain the link"
+
+    # Without a workspace there is no item page to link to.
+    unscoped = Mcp(c)
+    assert "itemLinkPrefix" not in unscoped.tool("knowledge_base_get_item_details", item_uris=[str(CEDAR)])
+    assert not [name for name, text in unscoped.descriptions().items() if "itemLinkPrefix" in text]
+
+
 def scenarios():
     """Stable selectors. Cleanup runs unconditionally outside this dependency graph."""
     return [
@@ -603,4 +669,5 @@ def scenarios():
         Scenario("ingestion.date", dates, ("setup.accounts",), ("inferDocumentDate",)),
         Scenario("ml.text", text_ml, ("graph.rdf",), ("createGraphFromText", "createGraphStatus", "similarResourcesFromText")),
         Scenario("chat.assistant", assistant, ("graph.rdf",), ("streamClaudeWithTools",)),
+        Scenario("mcp.item-links", mcp_item_links, ("graph.rdf",), ("mcpJsonRpc",)),
     ]

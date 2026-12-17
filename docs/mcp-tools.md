@@ -61,7 +61,7 @@ Tool definitions and tool implementations live in one shared layer. Two endpoint
 - **The chat assistant.** ContextTwill calls the model itself, executes the tools the model asks for, and streams the answer to the web app.
 - **The MCP endpoint.** An external app brings its own model. It lists the tools and calls them over MCP, and ContextTwill only executes them.
 
-Both build the same catalog for the same workspace and run the same code for each call. An answer from an external app therefore rests on the same data, the same permissions and the same result shapes as an answer from the built-in assistant, and a change to a tool description or a result shape reaches both at once.
+Both build the same catalog for the same workspace and run the same code for each call. An answer from an external app therefore rests on the same data, the same permissions and the same result shapes as an answer from the built-in assistant (MCP results only add a [link prefix](#citations)), and a change to a tool description or a result shape reaches both at once.
 
 | | Chat assistant | MCP |
 |---|---|---|
@@ -145,6 +145,8 @@ Every document is itself an item in the graph. When the items extracted from a d
 ### Citations
 
 Every item in every result carries its URI. The bundled system prompts tell the agent to link each statement to the items it rests on, and the web app opens the item beside the conversation when the user follows such a link. Together with the source documents listed on each item, an answer can be traced back to the files it came from.
+
+An external app can't open a bare URI. Results with items over MCP therefore carry `itemLinkPrefix`, the address of the workspace's item page up to the URI. The app puts the prefix in front of an item's URI and gets a link that opens the item in the web app, for users who have access to the workspace. The MCP endpoint adds a sentence about this to the descriptions of the tools that return items. The prefix is left out when the connection names no workspace or the installation has no valid public origin.
 
 ## One item view, three levels of detail
 
@@ -272,7 +274,7 @@ The token that the app receives is a time-limited token of that user. This keeps
 
 | Tool result | Chat assistant | MCP |
 |---|---|---|
-| Structured data (search, overview, details, strategy) | A JSON object in the tool result | A text block with the JSON, and the same object as structured content |
+| Structured data (search, overview, details, strategy) | A JSON object in the tool result | A text block with the JSON, and the same object as structured content. With items, it also has `itemLinkPrefix` (see [Citations](#citations)) |
 | Text (a skill's instructions) | Text | A text block |
 | A source document | A document passed to the model | An embedded resource with the file's media type |
 | An error | A JSON object with `error` | The same, flagged as an error |
@@ -294,7 +296,8 @@ The repository ships one client skill, `twill-assistant-tools`, written for the 
 - **An opening sentence** says that the text stands in for the system prompt and holds for the whole conversation.
 - **Placeholders are written out.** ContextTwill fills in the name of the organization or person for the built-in assistant. The skill names it or rewords the sentence.
 - **`ask_user` becomes a question in plain text,** with a short numbered list when the user has to choose. `ask_user` is not offered over MCP, because the question would have to be shown by the client. An app that has its own way of asking the user can use that.
-- **Rules that only the web app can honour are left out,** such as the layout of an answer and the item links that the web app opens beside the conversation.
+- **Rules that only the web app can honour are left out,** such as the layout of an answer.
+- **Item links are built from `itemLinkPrefix`.** The web app opens a bare item URI beside the conversation. Other apps can't, so the skill says how to link to the item's page instead.
 - **Rules for what only an external app has are added.** An app may remember the user from other conversations, so the skill says that the knowledge base stays the source of truth.
 
 Everything else is carried over as it is. A client skill belongs to a workspace type, not to a connection. An app that is connected to workspaces of different types needs one skill per type, each with its own name and a description that says which knowledge base it is for.

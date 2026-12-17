@@ -45,6 +45,13 @@ def test_assistant_skill_matches_current_overview_limits():
     assert "up to 500 with `limit`" in text and 'itemView: "lean"' in text
 
 
+def test_assistant_skill_explains_item_links():
+    text = (ROOT / "skills/twill-assistant-tools/SKILL.md").read_text()
+    section = text.split("<links_to_items>")[1].split("</links_to_items>")[0]
+    assert "`itemLinkPrefix`" in section and "exactly as given" in section
+    assert "no `itemLinkPrefix`" in section
+
+
 DEPLOY = ROOT / ".agents/skills/twill-deploy"
 LLM = ROOT / ".agents/skills/twill-connect-llm"
 LITELLM_IMAGE = (

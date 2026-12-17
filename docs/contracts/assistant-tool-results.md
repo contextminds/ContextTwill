@@ -2,7 +2,8 @@
 
 What `knowledge_base_open_topics_overview`, `knowledge_base_get_items` and `knowledge_base_get_item_details` return to the
 [Agent](../glossary.md#agent) — the same payload over the Bedrock chat endpoint (`toolResult.content[0].json`) and over MCP
-(`tools/call` JSON text + `structuredContent`). The `assistant-tool-results` spec has the requirements; this page is the
+(`tools/call` JSON text + `structuredContent`), except that results over MCP also carry
+`itemLinkPrefix` (see [Envelopes](#envelopes)). The `assistant-tool-results` spec has the requirements; this page is the
 field reference. Implemented in `kb-item-view.php` and `tool-service.php` in `twill-apache/scripts/llm-api/tools/`, and for the
 strategy context in `CM_Backend::buildKnowledgeBaseStrategyContext()` (`twill-apache/scripts/cm_backend_client.php`).
 
@@ -38,8 +39,9 @@ Never emitted: `S3Key`/`AccessibleUrl` bodies, `summaryUpdate` chains, and any K
 - **Sources and documents.** `sources[]` lists only the documents the item's notes name. A document neighbour
   (`authoredText`) contributes nothing but the full view's `sources[].uri` for a name the notes already carry; it is never
   listed under `related` and appears nowhere else.
-- **Links to items.** When the workspace ID is known, use it with the item's `uri` to build a frontend link.
-  The `workspace-resource-detail-page` spec has an example and the encoding rule.
+- **Links to items.** Over MCP, the link to an item is the result's `itemLinkPrefix` followed by the item's `uri`,
+  unchanged. Elsewhere, build the link from the workspace ID and the `uri`: the `workspace-resource-detail-page` spec has
+  examples and says when the `uri` has to be encoded.
 - **Importance.** Every boolean-typed property is rendered as a JSON boolean, but only the domain's importance-role property
   orders the overview, and only when it is boolean-typed (`needsBoard` in the `board` template). An enum importance such as
   `priority` in the `product-dev` template stays verbatim under `properties` and orders nothing.
@@ -47,6 +49,11 @@ Never emitted: `S3Key`/`AccessibleUrl` bodies, `summaryUpdate` chains, and any K
 ## Envelopes
 
 `scope` is `"workspace:<id>"` or `"user"` (the strategy context keeps its list of scopes).
+
+Over MCP, every result below that holds at least one item `uri` starts with `itemLinkPrefix`, for example
+`"https://twill.example.com/w/aB3xY/resource?uri="`: the installation's public origin (`MCP_OAUTH_PUBLIC_ORIGIN`) and the
+workspace of the connection. It is absent when the connection names no workspace or no valid public origin is configured, and
+from errors and results without items. Results of the chat assistant never carry it. Added in `mcp.php`.
 
 - overview: `{type: "KnowledgeBaseOpenItemsOverview", scope, statusFilter, ordering, limit, itemView, counts: {<type>: {open, returned, omitted}}, truncated, warnings?, nextStep?, items: {<type>: [...]}}`.
   `limit` (1–500, default 100; larger values are treated as 500) is shared round-robin across the requested types, newest `createdAt` first; closed lifecycle

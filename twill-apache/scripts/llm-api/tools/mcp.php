@@ -40,6 +40,44 @@ use Mcp\Server\Transport\Http\Middleware\DnsRebindingProtectionMiddleware;
 use Mcp\Server\Transport\Http\Middleware\ProtocolVersionMiddleware;
 use Mcp\Server\Transport\StreamableHttpTransport;
 
+/** Tools whose results contain items; their descriptions explain how to link one. */
+const MCP_ITEM_TOOLS = [
+    'knowledge_base_open_topics_overview',
+    'knowledge_base_get_items',
+    'knowledge_base_get_item_details',
+    'knowledge_base_get_strategy_context'
+];
+
+const MCP_ITEM_LINK_INSTRUCTION = "\n\nTo link an item, write itemLinkPrefix (in the result) followed by the item's uri exactly as given, without decoding or encoding it. The uri alone is not a working link.";
+
+/**
+ * Address of the web app's item page up to the item's uri, or null when no working
+ * link can be built: the connection has no workspace, or no valid public origin is
+ * configured. The origin never comes from the request, which a client controls.
+ */
+function mcpItemLinkPrefix($settings, $workspaceId) {
+    $origin = twillOAuthOrigin($settings);
+    if ($origin === null || $workspaceId === null || $workspaceId === '') {
+        return null;
+    }
+    return $origin . '/w/' . rawurlencode($workspaceId) . '/resource?uri=';
+}
+
+/**
+ * Add the link prefix to a JSON result that contains item uris. It goes first, so
+ * that an app that shortens long results keeps it. Only MCP results get it: the chat
+ * assistant links items by their bare uri, which the web app opens itself.
+ */
+function mcpWithItemLinkPrefix($tool_result, $linkPrefix) {
+    $result = $tool_result['result'] ?? null;
+    if ($linkPrefix === null || ($tool_result['contentType'] ?? 'json') !== 'json'
+        || !is_array($result) || isset($result['error']) || empty(collectResultItemUris($result))) {
+        return $tool_result;
+    }
+    $tool_result['result'] = ['itemLinkPrefix' => $linkPrefix] + $result;
+    return $tool_result;
+}
+
 function mcpMimeTypeForFormat($format) {
     $map = [
         'pdf' => 'application/pdf',
@@ -106,22 +144,28 @@ function mcpBuildServer($tool_context) {
         ->setServerInfo('Twill Knowledge Base', '1.0.0')
         ->setSession(new FileSessionStore(sys_get_temp_dir() . '/twill-mcp-sessions'));
 
+    $linkPrefix = mcpItemLinkPrefix($tool_context['settings'] ?? [], $tool_context['workspace'] ?? null);
+
     foreach (loadToolDefinitions($tool_context['customization'] ?? null) as $toolDef) {
         if (!isset($toolDef['name'])) continue;
         // clientOnly tools (e.g. ask_user) are handled inside the chat streaming loop
         // and have no server-side implementation; do not expose them over MCP.
         if (!empty($toolDef['clientOnly'])) continue;
         $toolName = $toolDef['name'];
+        $description = $toolDef['description'] ?? null;
+        if ($linkPrefix !== null && in_array($toolName, MCP_ITEM_TOOLS, true)) {
+            $description .= MCP_ITEM_LINK_INSTRUCTION;
+        }
 
         $builder = $builder->addTool(
-            handler: function (RequestContext $requestContext) use ($toolName, $tool_context) {
+            handler: function (RequestContext $requestContext) use ($toolName, $tool_context, $linkPrefix) {
                 $request = $requestContext->getRequest();
                 $arguments = $request instanceof CallToolRequest ? $request->arguments : [];
                 $tool_result = executeToolCall('mcp_' . bin2hex(random_bytes(4)), $toolName, $arguments, $tool_context);
-                return mcpToolResultFromInternal($tool_result);
+                return mcpToolResultFromInternal(mcpWithItemLinkPrefix($tool_result, $linkPrefix));
             },
             name: $toolName,
-            description: $toolDef['description'] ?? null,
+            description: $description,
             inputSchema: $toolDef['input_schema'] ?? null
         );
     }

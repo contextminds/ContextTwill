@@ -11,7 +11,7 @@ import yaml
 EMAIL_EXCLUSIONS = {"activateAccount", "resetPassword", "changePassword",
                     "validateInvitationCode", "loginWithInvitationCode"}
 PHP_REQUIRED = {"ingestDocument", "listMappingTasks", "getMappingResult",
-                "inferDocumentDate", "streamClaudeWithTools", "deleteMappingTasks"}
+                "inferDocumentDate", "streamClaudeWithTools", "deleteMappingTasks", "mcpJsonRpc"}
 
 
 def pointer(parts):

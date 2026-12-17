@@ -35,6 +35,7 @@ there is no implicit cross-run reuse or recovery/resume mode.
 | `ingestion.text`, `ingestion.pdf-default`, `ingestion.pdf-compression`, `ingestion.office` | Real PHP ingestion, original source link, folder, task result and graph facts; default request and real DOCX/LibreOffice conversion |
 | `ingestion.validation`, `ingestion.date` | Rejected query limits and date inference; disclose valid null-date degradation |
 | `ml.text`, `chat.assistant` | Direct text extraction/status, similarity, assistant NDJSON and known owner fact/tool use |
+| `mcp.item-links` | MCP session, tool list and tool calls; the link prefix on results with items, and none without a workspace |
 
 The focused `ingestion.pdf-compression` closure contains only `setup.accounts`,
 `setup.workspace`, the selected ingestion and mandatory finalization. It submits
@@ -45,7 +46,7 @@ The plain-text request uses the existing text extraction path. Only successful
 PDF/Office workflows claim indirect `createGraphFromFile` coverage.
 
 The operation inventory comes from the bundled contracts, including the five
-frontend PHP routes and task DELETE. The five email-code operations are
+frontend PHP routes, task DELETE and the MCP endpoint. The five email-code operations are
 explicitly excluded. Extra backend operations that have no assigned scenario
 fail coverage and remain visible in reports; update the scenarios deliberately
 after reviewing changed contracts. A focused run requires only its assigned
