@@ -444,7 +444,8 @@ strategy categories, the skill catalog and `kbKind` wording.
 
 The system prompt reaches the built-in assistant only. An app connected over MCP gets the same
 knowledge-base tools and the same skill catalog, but not the system prompt, so the instructions
-it should follow have to be installed in the app separately.
+it should follow have to be installed in the app separately, as a client skill. See
+[Agent tools and the MCP server](mcp-tools.md#instructions-for-the-app-the-client-skill).
 
 ## 8. Validation and fallbacks
 

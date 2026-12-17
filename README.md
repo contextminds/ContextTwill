@@ -10,6 +10,7 @@ Read more:
 
 - [Knowledge graph extraction pipeline](docs/extraction-pipeline.md): how a document becomes nodes, relations and properties in the graph.
 - [Customizing ContextTwill](docs/customization.md): how `customization.json`, prompts and skills together define a domain.
+- [Agent tools and the MCP server](docs/mcp-tools.md): the tools agents use to read and write the graph, and how an AI app connects over MCP.
 - [ContextTwill and the GraphRAG state of the art](docs/graphrag-comparison.md): what is similar to other systems, what is unique, and where the gaps are.
 
 ## Getting started
@@ -230,7 +231,9 @@ Select a template when creating a workspace in the Twill UI. To switch templates
 
 ## MCP server
 
-To use Twill as an MCP server, add `https://{servername}/scripts/llm-api/tools/mcp.php` to your MCP client, replacing `{servername}` with your Twill hostname. Use the Streamable HTTP transport and OAuth. Your client must support dynamic client registration and PKCE (S256). When prompted, sign in to Twill in your browser and approve access.
+To use Twill as an MCP server, add `https://{servername}/scripts/llm-api/tools/mcp.php?workspace={workspaceId}` to your MCP client. Replace `{servername}` with your Twill hostname and `{workspaceId}` with the ID from the workspace's address in the web app (`/w/{workspaceId}/…`). Each connection belongs to one workspace. Use the Streamable HTTP transport and OAuth. Your client must support dynamic client registration and PKCE (S256). When prompted, sign in to Twill in your browser and approve access.
+
+For what the tools do and how an agent uses them, see [Agent tools and the MCP server](docs/mcp-tools.md). The connection gives an app the tools but not the assistant's instructions. Those are installed in the app as a skill, see [Instructions for the app](docs/mcp-tools.md#instructions-for-the-app-the-client-skill).
 
 ## Protected operations
 

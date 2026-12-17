@@ -328,6 +328,10 @@ The per-workspace set of skills an [Agent](#agent) may activate while answering.
 
 The catalog is presented to the agent in the `activate_skill` tool definition, whose accepted names are exactly the catalog's; a skill not in the catalog cannot be activated, even by an exactly guessed name. A workspace with no skill files has no catalog, and is offered no activation tool at all. See [contracts/assistant-skill-catalog.md](contracts/assistant-skill-catalog.md).
 
+### Client Skill
+
+A skill file installed in an external AI app that is connected to a [Workspace](#workspace) over MCP. It carries the content of the assistant's system prompt for the workspace's type, which an MCP connection does not deliver, and the app loads it whenever a conversation uses the knowledge-base tools. It is installed in the app in a separate step, and ContextTwill neither reads nor serves it. It is not an entry in the [Skill Catalog](#skill-catalog) and not a part of the [Customization Bundle](#customization-bundle). The repository ships one, `skills/twill-assistant-tools/`, written for the `personal` type; the installation skills call it the assistant skill. See [mcp-tools.md](mcp-tools.md#instructions-for-the-app-the-client-skill).
+
 ### Task Audience
 
 Which surfaces an [AI Task](#ai-task) is offered on, declared as the customization's `aiTasks[].availableTo` over the values `agent` (its skill file is in the [Skill Catalog](#skill-catalog), activatable by name) and `user` (a one-click suggestion on a new or empty chat). Omitting it means both; an empty list parks the task — configured, offered nowhere. A task governs the skill file named after it, so dropping `agent` takes that file out of the catalog even though the file still exists. Task audience is routing, not authorization: it decides what is offered, while every tool call is still authorized independently, and a task hidden from users remains readable in the served customization document.

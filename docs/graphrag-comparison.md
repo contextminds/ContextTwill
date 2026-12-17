@@ -1,6 +1,6 @@
 # ContextTwill and the GraphRAG state of the art
 
-This page compares ContextTwill with current GraphRAG systems, using the community's own terms. The system itself is described, without comparison, in [Knowledge graph extraction pipeline](extraction-pipeline.md) and [Customizing ContextTwill](customization.md). Statements about other systems come from their papers and documentation, listed under [Sources](#sources).
+This page compares ContextTwill with current GraphRAG systems, using the community's own terms. The system itself is described, without comparison, in [Knowledge graph extraction pipeline](extraction-pipeline.md), [Customizing ContextTwill](customization.md) and [Agent tools and the MCP server](mcp-tools.md). Statements about other systems come from their papers and documentation, listed under [Sources](#sources).
 
 ## TL;DR
 
