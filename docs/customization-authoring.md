@@ -100,9 +100,11 @@ Both get the same bundle options. `prompts_folder`, `language` and `company_name
 `DocumentMapper::withBundleOptions()` (`twill-apache/scripts/docmap-api/document_mapper.php`).
 `ingest_doc.php` calls it for uploads, and `DocumentMapper::uploadAndMapText()` calls it for every
 text document, including the ones the assistant writes with `knowledge_base_write`. The remaining
-extraction options differ: uploads start from `docmap-api/settings/default_llm_options.json.php`,
-and assistant-written documents from a fixed set inside `uploadAndMapText()`. The extraction model
-is not part of a customization. It comes from the installation's model configuration.
+extraction options are the same too: both start from
+`docmap-api/settings/default_llm_options.json.php`, which `docmapDefaultExtractionOptions()`
+(`document-model-options.php`) loads. An upload request can override single keys with its
+`options` field; the assistant sends none. The extraction model is not part of a customization.
+It comes from the installation's model configuration.
 
 ### Root prompts
 

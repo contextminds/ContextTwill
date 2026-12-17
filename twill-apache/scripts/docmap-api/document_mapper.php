@@ -68,22 +68,18 @@ class DocumentMapper extends CM_Backend {
     }
 
     function uploadAndMapText($text, $documentName, $workspace, $debug = false, $_options = null, $folderId = null, $docCreatedDate = null, $customizationDoc = null, $docCreatedDateSource = null) {
-        $options = docmapExtractionOptions($_options ?? [
-            'mapping_llm' => true,
-            'mapping_llm_reasoning' => true,
-            'mapping_llm_thinking' => true,
-            'status_extraction' => true,
-            'status_extraction_reasoning' => true,
-            'status_extraction_thinking' => true,
-            'kg_extraction_thinking' => true,
-            'relation_extraction' => true,
-            'relation_extraction_thinking' => true,
-            'relation_extraction_with_context' => true,
-            'relation_extraction_with_context_thinking' => true,
-            'summary_extraction' => true,
-            'summary_extraction_thinking' => true,
-            'llm_max_output_tokens' => 64000
-        ]);
+        if ($_options === null) {
+            // Callers without options (the assistant's knowledge_base_write) get
+            // the same defaults as an upload in ingest_doc.php. There is no
+            // fallback set: a second copy of the defaults drifts apart.
+            try {
+                $_options = docmapDefaultExtractionOptions();
+            } catch (DefaultExtractionOptionsException $e) {
+                error_log('DocumentMapper::uploadAndMapText: ' . $e->getMessage());
+                return ['error' => 'Failed to load default extraction options'];
+            }
+        }
+        $options = docmapExtractionOptions($_options);
         $fileName = round(microtime(true) * 1000) . '.txt';
         $filePath = sys_get_temp_dir() . "/$fileName";
         file_put_contents($filePath, $text);

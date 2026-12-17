@@ -427,6 +427,22 @@ The upload page MUST NOT send the extraction `options` field. The ingestion endp
 - **WHEN** the member retries it
 - **THEN** the new ingestion request contains no `options` field
 
+### Requirement: Documents written by the assistant get the same extraction options as uploads
+
+A document that the assistant writes with `knowledge_base_write` SHALL be extracted with the same options as a plain-text or Markdown document uploaded to the same workspace without an `options` field. Both SHALL start from the ingestion endpoint's one set of default options, `docmap-api/settings/default_llm_options.json.php`, and both SHALL get the workspace's bundle options and the extraction model in the same way. When the default options cannot be read, the write SHALL fail with an error, without creating a graph or queuing a task, and SHALL NOT fall back to another set of options.
+
+#### Scenario: Written and uploaded text are extracted alike
+
+- **GIVEN** a workspace
+- **WHEN** the assistant writes a document with `knowledge_base_write`, and a member uploads the same text as a `.md` file
+- **THEN** both queued tasks carry the same extraction options
+
+#### Scenario: The default options cannot be read
+
+- **GIVEN** the default options file is missing or holds no JSON object
+- **WHEN** the assistant writes a document with `knowledge_base_write`
+- **THEN** the tool result contains an error, and no graph is created and no task is queued
+
 ### Requirement: The ingestion response depends on the document type
 For a plain-text or Markdown document, the success response SHALL contain `taskId` without `graphId` and `accessibleUrl`. For a PDF or Office document it SHALL contain all three. Both MAY contain `warnings`. The schema in `twill-test/contracts/php-endpoints.yaml` SHALL describe the two as separate variants that never both match.
 

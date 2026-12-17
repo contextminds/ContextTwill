@@ -177,12 +177,10 @@ if ($uploadedSize > $maxUploadSizeBytes) {
 
 // 3) Build $options: start from the shared defaults, then let any request-provided
 // keys override them (unspecified keys keep their default value).
-$defaultOptionsRaw = file_get_contents(__DIR__ . '/settings/default_llm_options.json.php');
-$defaultOptions = $defaultOptionsRaw !== false ? json_decode($defaultOptionsRaw, true) : null;
-if (!is_array($defaultOptions)) {
-    $reason = $defaultOptionsRaw === false ? 'file_get_contents failed' : ('invalid JSON: ' . json_last_error_msg());
-    error_log('ingest_doc.php: Failed to load default LLM options from '
-        . __DIR__ . '/settings/default_llm_options.json.php (' . $reason . ')');
+try {
+    $defaultOptions = docmapDefaultExtractionOptions();
+} catch (DefaultExtractionOptionsException $e) {
+    error_log('ingest_doc.php: ' . $e->getMessage());
     respond(500, 'Failed to load default LLM options');
 }
 
