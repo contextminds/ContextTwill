@@ -179,9 +179,9 @@ Each value keeps its source: any status, description or summary change can be tr
 
 Two layers control the pipeline.
 
-**Pipeline options** (the values sent with uploaded documents; see the [Code map](#code-map) for the file):
+**Pipeline options** (the values sent with every document, uploaded or written by an agent; see the [Code map](#code-map) for the file):
 
-| Option | Value for uploads | Effect |
+| Option | Value | Effect |
 |---|---|---|
 | `relation_extraction` | on | Step 3.2 |
 | `mapping_llm`, `mapping_llm_reasoning` | on | LLM adjudication in step 3.3 |
@@ -210,7 +210,6 @@ The extraction service has its own defaults for options that a request leaves ou
 - **No community detection or community summaries.** Global questions rely on inferred parent topics, strategic tags and the open-items overview instead.
 - **Cost and latency.** Up to seven LLM calls per document (more with compression), most with extended thinking on by default.
 - **Very long documents** are compressed, which can drop details, and a document that splits into more than 20 parts fails.
-- **Documents written by an agent get different options.** A document written through `knowledge_base_write` is currently sent with a shorter set of options than an upload, so the candidate filter of step 3.3 uses the service defaults (0.7 for all three limits) and step 3.7 does not run. This is not intended and will be aligned with uploads.
 - **Running extractions do not survive a restart.** A DocToGraph task lives in the memory of the ML service, so a restart of that service loses the tasks in progress.
 - **No published evaluation yet.** Evaluation of extraction and resolution quality is in progress; earlier experiments were inconclusive.
 
