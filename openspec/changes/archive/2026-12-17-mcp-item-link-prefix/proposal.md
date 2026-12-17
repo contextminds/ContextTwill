@@ -2,7 +2,7 @@
 
 ## Why
 
-AI apps connected over MCP get items identified by URIs such as `http://rknown.com/data/RKnownObject/…`, and the tool descriptions tell them to cite these URIs as links. In the web app such a link opens the item. In any other app it leads nowhere, so users can't get from an answer to the item it rests on. Twill already has a page with its own address for every item, `/w/{workspaceId}/resource?uri={uri}` ([workspace-resource-detail-page](../../specs/workspace-resource-detail-page/spec.md)), but an external app doesn't know that address.
+AI apps connected over MCP get items identified by URIs such as `http://rknown.com/data/RKnownObject/…`, and the tool descriptions tell them to cite these URIs as links. In the web app such a link opens the item. In any other app it leads nowhere, so users can't get from an answer to the item it rests on. Twill already has a page with its own address for every item, `/w/{workspaceId}/resource?uri={uri}` ([workspace-resource-detail-page](../../../specs/workspace-resource-detail-page/spec.md)), but an external app doesn't know that address.
 
 ## What Changes
 

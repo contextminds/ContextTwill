@@ -26,6 +26,13 @@ For the resource URI `http://rknown.com/data/RKnownObject/graph-123/Budget%20for
 https://twill.example.com/w/ws-123/resource?uri=http%3A%2F%2Frknown.com%2Fdata%2FRKnownObject%2Fgraph-123%2FBudget%2520for%2520R%2526D
 ```
 
+A resource URI that consists only of letters, digits, `-`, `.`, `_`, `~`, `:`, `/` and percent escapes MAY instead be appended
+to `?uri=` unchanged. Document extraction creates resource URIs in this form. For the resource URI above, that link is
+
+```text
+https://twill.example.com/w/ws-123/resource?uri=http://rknown.com/data/RKnownObject/graph-123/Budget%20for%20R%26D
+```
+
 #### Scenario: Open a shared URL
 
 - **GIVEN** a workspace member with access to the linked resource
