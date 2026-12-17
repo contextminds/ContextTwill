@@ -140,7 +140,7 @@ is the author's job and is checked by `check-customization.py` (see [Checks](#ch
 
 | In the Customization File | Must appear in | Form |
 | --- | --- | --- |
-| `model.itemTypes[].id` | `kg-extraction.txt` | the `"type": "a" \| "b" \| …` line of the output structure. The Item Type `entity` is written `"named entity"` (twill-ml maps it back). `authoredText` is created by the platform and is not extracted. |
+| `model.itemTypes[].id` | `kg-extraction.txt` | the `"type": "a" \| "b" \| …` line of the output structure. The Item Type `entity` is written `"named entity"` (twill-ml maps it back). `authoredText` is the Item Type of a document. The platform creates the item of the ingested document itself, so a prompt never extracts that one. A prompt that lists `authoredText` extracts the documents the text refers to, as the prompts of `product-dev`, `school` and `clinic-rules-compliance-2` do. `check-customization.py` does not report `authoredText` when a prompt leaves it out. |
 | `model.nodeProperties[].id` extracted with the item | `kg-extraction.txt` | a key of the `MetadataSchema = { … }` line |
 | `model.nodeProperties[].id` assigned after extraction (the `lifecycle` property, importance flags, stage-like enums) | `status-extraction.txt`, and `includeMetadata` in `status-extraction-schema.json` so the current value is shown to the model | named in the instructions and in the output schema |
 | every `values[].id` of an enum property | the prompt that sets the property | quoted, with a sentence on when to use it |

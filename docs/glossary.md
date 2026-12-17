@@ -160,7 +160,7 @@ A text record attached to a node (formerly Text Property). A node can have multi
 
 ### Node Summary
 
-A node summary is a special type of property containing an AI-generated summary of all notes for a given item identified by the node URI. When retrieving an item description, the latest node summary is always returned. Each graph node summary also includes information about what changed compared with the previous summary after a new note was added or a status was changed.
+A node summary is a special type of property containing an AI-generated summary of all notes for a given item identified by the node URI. When retrieving an item description, the latest node summary is always returned. Each update of a node summary also records what changed about the item in the real world since the previous summary: new events, changed facts, a changed state. It does not describe how the wording of the summary changed.
 
 ### Item Date
 

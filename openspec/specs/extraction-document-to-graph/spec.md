@@ -128,14 +128,14 @@ With `status_extraction`, the extraction SHALL decide from the document what sta
 
 ### Requirement: Summaries
 
-With `summary_extraction`, every entity mapped to an existing item that has more than one description to combine SHALL get a new summary in the property `summary`. Its current summary counts as one. What changed compared with the current summary SHALL be kept in `summaryDiff`. Entities that aren't mapped SHALL get no summary.
+With `summary_extraction`, every entity mapped to an existing item that has more than one description to combine SHALL get a new summary in the property `summary`. Its current summary counts as one. What the new information changes about the entity in the real world, compared with what the current summary says, SHALL be kept in `summaryDiff`. It describes new events and changed facts or states, not changes of the wording. Entities that aren't mapped SHALL get no summary.
 
 With `doc_summary_extraction`, the result SHALL contain a plain-text summary of the document of about `doc_summary_extraction_length` words, 200 by default.
 
 #### Scenario: A document adds to an item
 
 - **WHEN** an item has a summary and the document adds a new description of it
-- **THEN** the entity has a summary that covers both, and a text about what changed
+- **THEN** the entity has a summary that covers both, and a text about what changed for the entity in the real world
 
 ### Requirement: Prompts of the workspace template
 

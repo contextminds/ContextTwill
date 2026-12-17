@@ -2,6 +2,16 @@
 
 ContextTwill (Twill or ctxTwill for short) creates and manages a shared context for humans and AI agents. It is a GraphRAG knowledge base for companies, teams, or just you.
 
+## How it works
+
+ContextTwill builds its knowledge graph incrementally, one document at a time. Like Graphiti, it resolves each new document against the existing graph instead of re-indexing a corpus, using lexical and embedding candidate retrieval, a neighbourhood-aware similarity score and LLM confirmation. Like iText2KG, it extracts from whole documents, compressing long ones instead of chunking them. Unlike most GraphRAG systems, it tracks the *state* of what it knows: items move through a domain lifecycle with an LLM-stated reason, and every update records what changed in the real world. The graph is stored as plain RDF files, one per document. The files are the source of truth, and the merged view is a set of search indexes derived from them. A single `customization.json` defines the item types, lifecycles and views for each domain.
+
+Read more:
+
+- [Knowledge graph extraction pipeline](docs/extraction-pipeline.md): how a document becomes nodes, relations and properties in the graph.
+- [Customizing ContextTwill](docs/customization.md): how `customization.json`, prompts and skills together define a domain.
+- [ContextTwill and the GraphRAG state of the art](docs/graphrag-comparison.md): what is similar to other systems, what is unique, and where the gaps are.
+
 ## Getting started
 
 An AI agent that can run commands, such as Codex or Claude Code, can install Twill for you. Ask it: *"Follow https://github.com/contextminds/ContextTwill/blob/main/install-instructions-for-llm.md and install Twill for me."* To install it yourself, continue below.
@@ -196,6 +206,8 @@ Run `docker compose --env-file local.env up -d twill-api` to apply the mount. Re
 Twill bundles five workspace templates: `board`, `clinic-rules-compliance-2`, `personal`, `product-dev`, and `school`. At startup, it creates missing `customization.json` files and fills missing or empty `prompts/` and `skills/` directories under `data/customizations/<typeId>/`. Existing JSON files and nonempty asset directories are preserved across restarts and image upgrades.
 
 Always edit the files under `data/customizations/`. The [customizations/](customizations/) folder of the repository is only the source for the images, and a running installation doesn't read it.
+
+[Customizing ContextTwill](docs/customization.md) explains the format of `customization.json` and how each part is used. [Authoring a customization](docs/customization-authoring.md) describes how to write and check a new type.
 
 Copy a template to create your own. If you set `TWILL_DATA_DIR`, use that path in place of `data`. On Linux, give your operator account write access if Docker created the directory as root. Keep the directories traversable and the files readable by the containers.
 
